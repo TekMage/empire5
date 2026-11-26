@@ -249,8 +249,9 @@ mod tests {
             xcap: 0, ycap: 0, xorg: 0, yorg: 0,
             money: 20_000, reserve: 0,
             tech: 10.5, research: 0.0, education: 0.0, happiness: 50.0,
-            login_count: 3, tele_cnt: 0,
+            login_count: 3, tele_cnt: 0, ann_cnt: 0, last_ann_read: 0,
             passwd_hash: "".into(), last_login: 0, last_logout: 0,
+            news_time: 0,
         }
     }
 

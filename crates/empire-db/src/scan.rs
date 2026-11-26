@@ -299,10 +299,10 @@ mod tests {
         let db = test_db().await;
         let make = |uid, own, eff| Sector {
             uid, own, x: uid as i16, y: 0,
-            sector_type: SectorType::Land, effic: eff, mobil: 0,
+            sector_type: SectorType::Plains, effic: eff, mobil: 0,
             off: false, loyal: 0, terr: [0;4], dterr: 0,
             dist_x: 0, dist_y: 0, avail: 0, flags: 0, elev: 0,
-            work: 100, coastal: false, new_type: SectorType::Land,
+            work: 100, coastal: false, new_type: SectorType::Plains,
             min: 0, gmin: 0, fertil: 0, oil: 0, uran: 0, old_own: 0,
             che: 0, che_target: 0,
             items: Inventory::zero(), del: [DistEntry::default(); 26],
