@@ -20,9 +20,33 @@ Empire is a text-based multiplayer strategy wargame dating to 1986. Players conn
 
 ---
 
-## Current Status: Feature-Complete Beta
+## Current Status: Feature-Complete? No — Audited Beta
 
-All major game systems are implemented. The server is running live on **TekBot** (192.168.40.95:6665) with an active 6-player game world. The original Empire C client connects and plays against the Rust server without modification.
+All major game systems work, and the server runs live on **TekBot**
+(192.168.40.95:6665) with an active 6-player game world. The original Empire C
+client connects and plays against the Rust server without modification.
+
+The command surface, however, is **not** complete. A machine-generated audit
+(`scripts/parity_audit.py`) compares the reference command table
+`player_coms[]` in `empire4.4.1/src/lib/player/empmod.c` against the Rust
+dispatcher in `crates/empire-server/src/commands/mod.rs`:
+
+| | |
+|---|---|
+| Reference player commands | 182 |
+| Ported | 81 |
+| **Unported** | **98** (~16,300 lines of reference C) |
+
+The full gap matrix, grouped by functional area, is in
+[docs/PARITY_AUDIT.md](docs/PARITY_AUDIT.md). Regenerate it after landing work:
+
+```
+python3 scripts/parity_audit.py --markdown docs/PARITY_AUDIT.md
+```
+
+Until that number reaches zero, treat the tables below as "what works", not
+"what exists" — a command missing from this README is almost certainly one of
+the 98 unported ones rather than an oversight in the docs.
 
 ### What's Working Right Now
 
