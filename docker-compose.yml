@@ -19,7 +19,10 @@ services:
       PM: "5"    # 5% mountains per landmass for gold/resource variety
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "nc -z localhost 6665 || exit 1"]
+      # The runtime image is debian:trixie-slim, which has no `nc`; a check
+      # using it fails forever and leaves the container permanently unhealthy.
+      # bash is present, so use its /dev/tcp pseudo-device instead.
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6665' || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
