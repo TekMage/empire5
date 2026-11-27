@@ -255,11 +255,12 @@ Core commands (port of `src/lib/commands/`, 151 C files):
 - [x] `pconfig` — print effective config values
 
 ### Phase 7 — Docker Deployment ✅
-- [x] Multi-stage `Dockerfile` (rust:1.87-slim builder → debian:bookworm-slim runtime)
+- [x] Multi-stage `Dockerfile` (rust:1.96-slim-trixie builder → debian:trixie-slim runtime, non-root `empire` uid 10001)
 - [x] `docker-compose.yml` with named volume `tekbot-empire-data` at `/srv/empire/data`
 - [x] `docker/empire.toml` — production config: 96×64 world, 6 nations, 60 ETU
 - [x] `docker/entrypoint.sh` — auto-runs world gen on first start, then starts server
-- [x] Live deployment on TekBot (192.168.40.95:6665), 6 active player slots
+- [x] `scripts/bootstrap_world.py` — runs the generated `newcap_script` as deity over the wire protocol and verifies every nation can log in
+- [x] Live deployment on TekBot (`tekbot.tailf81ede.ts.net:6665`), 6 player nations with capitals placed
 - [x] 85 official Wolfpack Empire info pages installed in `info/`
 
 ### Phase 8 — Open Items
@@ -371,18 +372,57 @@ docker-compose logs -f
 ../empire4.4.1/src/client/empire -s localhost:6665 1 1
 ```
 
-### Build and deploy to a remote host
+### Build and deploy to TekBot
+
+TekBot is x86_64; a development Mac is usually arm64.  Building locally and
+piping the image over with `docker save | ssh docker load` therefore means a
+Rust release compile under QEMU emulation, so build **on the host** instead —
+the layer cache makes repeat builds take seconds:
 
 ```bash
-# Build image locally
-docker build -t tekbot-empire:latest .
+# One-time on the host
+git clone https://github.com/TekMage/empire5.git ~/empire5-build
 
-# Push to remote host (e.g. TekBot at 192.168.40.95)
-docker save tekbot-empire:latest | ssh user@192.168.40.95 "docker load"
-
-# On the remote host, start the container
-ssh user@192.168.40.95 "docker stop tekbot; docker start tekbot"
+# Every deploy
+ssh tekbot.tailf81ede.ts.net 'bash -s' <<'REMOTE'
+set -e
+cd ~/empire5-build && git pull --ff-only origin main
+docker build -t empire5:improve .          # cached layers, so this is quick
+docker tag  empire5:improve empire5:latest # compose uses image empire5:latest
+docker compose up -d
+REMOTE
 ```
+
+`docker compose up -d` only regenerates the world when `empire.db` is absent,
+so an existing game keeps its state.  To start a *new* world, archive the old
+one inside the volume first (the entrypoint generates a fresh map when it finds
+no database) — and move the `-wal`/`-shm` files too, since a stale WAL left
+beside a new `empire.db` would be replayed against it:
+
+```bash
+V=/mnt/4TB/var-lib-docker/volumes/tekbot-empire-data/_data
+sudo tar -C $V -cf ~/empire-backup-$(date +%Y%m%d).tar .   # full rollback copy
+sudo mv $V/empire.db     $V/empire.db.bak-$(date +%Y%m%d)
+sudo mv $V/empire.db-wal $V/empire.db-wal.bak-$(date +%Y%m%d)
+sudo mv $V/empire.db-shm $V/empire.db-shm.bak-$(date +%Y%m%d)
+sudo mv $V/journal       $V/journal.bak-$(date +%Y%m%d)
+sudo mv $V/tele          $V/tele.bak-$(date +%Y%m%d)
+```
+
+World generation writes `newcap_script`, but creating the nations is a deity's
+job and has to happen over a live connection — `scripts/bootstrap_world.py`
+does it and then logs into every nation to prove the world is playable:
+
+```bash
+ssh tekbot.tailf81ede.ts.net \
+  'sudo cat /mnt/4TB/var-lib-docker/volumes/tekbot-empire-data/_data/newcap_script' \
+  > /tmp/newcap_script
+python3 scripts/bootstrap_world.py --host tekbot.tailf81ede.ts.net \
+  --script /tmp/newcap_script
+```
+
+Re-running it is refused by design: `add` resets a nation (capital, money and
+password included), so the script stops rather than clobbering a live world.
 
 ### Data volume
 

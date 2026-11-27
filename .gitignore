@@ -6,3 +6,4 @@
 server.pid
 journal
 .DS_Store
+__pycache__/
