@@ -355,6 +355,11 @@ cargo test --workspace
 cargo run -p empire-server -- --config config/empire.toml
 ```
 
+> **Don't run `cargo fmt --all`.**  The codebase aligns related assignments
+> and character-table columns by hand; rustfmt collapses that alignment and
+> rewrites around 140 files, burying real changes in noise.  Nothing here
+> pins a `rustfmt.toml`, so match the surrounding file by hand instead.
+
 ---
 
 ## Docker Deployment (Recommended)

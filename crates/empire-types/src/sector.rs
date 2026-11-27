@@ -252,7 +252,8 @@ impl Sector {
                 cost
             }
             MobType::Rail => {
-                if !crate::infra::Infra::Rail.enabled() || self.rail <= 0 {
+                // `rail` is unsigned, so "no rail" is exactly zero.
+                if !crate::infra::Infra::Rail.enabled() || self.rail == 0 {
                     return -1.0;
                 }
                 // Linear function in rail: base at 0%, base/100 at 100%.

@@ -50,7 +50,7 @@ use std::sync::Arc;
 use clap::Parser;
 use tokio::net::TcpListener;
 use tokio::sync::RwLock;
-use tracing::{info, warn, error};
+use tracing::{debug, info, warn, error};
 use tracing_subscriber::EnvFilter;
 
 use empire_config::{Config, load_or_default};
@@ -168,7 +168,14 @@ async fn main() -> anyhow::Result<()> {
                     if let Err(e) = session::handle(
                         socket, peer_addr, state, sessions, journal, cfg, conn_id
                     ).await {
-                        warn!(%peer_addr, conn_id, error = %e, "Session ended with error");
+                        // Hanging up mid-session is ordinary client behaviour
+                        // (abandoned logins, scanners, the container healthcheck),
+                        // so keep it out of the warning stream.
+                        if error::is_hangup(&e) {
+                            debug!(%peer_addr, conn_id, error = %e, "Client hung up");
+                        } else {
+                            warn!(%peer_addr, conn_id, error = %e, "Session ended with error");
+                        }
                     }
                 });
             }

@@ -38,3 +38,53 @@ pub enum ServerError {
 }
 
 pub type ServerResult<T> = Result<T, ServerError>;
+
+/// True when the client simply hung up: it closed or reset the connection
+/// while the server was reading from or writing to it.
+///
+/// This is routine traffic, not a fault.  Players abandon a login prompt, port
+/// scanners probe 6665, and the Docker healthcheck opens a socket purely to
+/// confirm something is listening — each of which surfaces as an I/O error on
+/// the session task.  Logging them as warnings buries real problems in noise
+/// (the healthcheck alone fires twice a minute), so callers use this to drop
+/// them to debug level instead.
+pub fn is_hangup(err: &ServerError) -> bool {
+    matches!(
+        err,
+        ServerError::Io(e) if matches!(
+            e.kind(),
+            std::io::ErrorKind::ConnectionReset
+                | std::io::ErrorKind::ConnectionAborted
+                | std::io::ErrorKind::BrokenPipe
+                | std::io::ErrorKind::UnexpectedEof
+        )
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{Error, ErrorKind};
+
+    fn io_err(kind: ErrorKind) -> ServerError {
+        ServerError::Io(Error::new(kind, "test"))
+    }
+
+    /// A client hanging up must not reach the warning stream.
+    #[test]
+    fn hangups_are_recognised() {
+        for kind in [ErrorKind::ConnectionReset, ErrorKind::ConnectionAborted,
+                     ErrorKind::BrokenPipe, ErrorKind::UnexpectedEof] {
+            assert!(is_hangup(&io_err(kind)), "{kind:?} should count as a hangup");
+        }
+    }
+
+    /// Real faults stay loud.
+    #[test]
+    fn real_errors_are_not_hangups() {
+        assert!(!is_hangup(&io_err(ErrorKind::PermissionDenied)));
+        assert!(!is_hangup(&io_err(ErrorKind::TimedOut)));
+        assert!(!is_hangup(&ServerError::Protocol("bad line".into())));
+        assert!(!is_hangup(&ServerError::SessionClosed));
+    }
+}
