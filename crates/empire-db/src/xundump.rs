@@ -195,11 +195,16 @@ fn row_to_nation(row: &HashMap<String, String>) -> UndumpResult<Nation> {
         money: get_i32(row, "money")?, reserve: get_i32(row, "reserve")?,
         tech: get_f64(row, "tech")?, research: get_f64(row, "research")?,
         education: get_f64(row, "education")?, happiness: get_f64(row, "happiness")?,
-        login_count: get_i32(row, "login_count")?, tele_cnt: 0, ann_cnt: 0, last_ann_read: 0,
+        login_count: get_i32(row, "login_count")?,
+        // These four are absent from dumps written before they were tracked;
+        // fall back to 0 rather than failing the whole load.
+        tele_cnt: get_i32(row, "tele_cnt").unwrap_or(0),
+        ann_cnt: get_i32(row, "ann_cnt").unwrap_or(0),
+        last_ann_read: get_i64(row, "last_ann_read").unwrap_or(0),
         passwd_hash: row.get("passwd_hash").cloned().unwrap_or_default(),
         last_login: get_i64(row, "last_login").unwrap_or(0),
         last_logout: get_i64(row, "last_logout").unwrap_or(0),
-        news_time: 0,
+        news_time: get_i64(row, "news_time").unwrap_or(0),
     })
 }
 
@@ -216,6 +221,10 @@ fn row_to_sector(row: &HashMap<String, String>) -> UndumpResult<Sector> {
         min: 0, gmin: 0,
         fertil: get_u8(row, "fertil")?, oil: get_u8(row, "oil")?,
         uran: get_u8(row, "uran")?, old_own: 0,
+        // Absent from dumps written before infrastructure existed.
+        road: get_u8(row, "road").unwrap_or(0),
+        rail: get_u8(row, "rail").unwrap_or(0),
+        defense: get_u8(row, "defense").unwrap_or(0),
         che: 0, che_target: 0,
         items: inventory_from_row(row)?,
         del: [DistEntry::default(); 26],
@@ -338,7 +347,7 @@ pub async fn load(db: &Db, input: &str) -> Result<usize, Box<dyn std::error::Err
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{test_db, xdump, nations};
+    use crate::{test_db, xdump, nations, sectors};
     use empire_types::nation::{NatStatus, NatFlags, Nation};
 
     fn sample_nation() -> Nation {
@@ -350,9 +359,9 @@ mod tests {
             xcap: 0, ycap: 0, xorg: 0, yorg: 0,
             money: 20_000, reserve: 0,
             tech: 10.5, research: 0.0, education: 0.0, happiness: 50.0,
-            login_count: 3, tele_cnt: 0, ann_cnt: 0, last_ann_read: 0,
+            login_count: 3, tele_cnt: 7, ann_cnt: 2, last_ann_read: 1_700_000_000,
             passwd_hash: "".into(), last_login: 0, last_logout: 0,
-            news_time: 0,
+            news_time: 1_700_000_123,
         }
     }
 
@@ -374,5 +383,54 @@ mod tests {
         assert_eq!(restored.name, "Testland");
         assert_eq!(restored.money, 20_000);
         assert!((restored.tech - 10.5).abs() < 0.01);
+        // These four used to be hardcoded to 0 on restore, so every player
+        // silently lost their unread counts and news position on a save/reload.
+        assert_eq!(restored.tele_cnt, 7);
+        assert_eq!(restored.ann_cnt, 2);
+        assert_eq!(restored.last_ann_read, 1_700_000_000);
+        assert_eq!(restored.news_time, 1_700_000_123);
+    }
+
+    #[tokio::test]
+    async fn round_trip_sector_infrastructure() {
+        use empire_types::commodity::Inventory;
+        use empire_types::sector::{DistEntry, Sector, SectorType};
+
+        let db = test_db().await;
+        let s = Sector {
+            uid: 0, own: 1, x: 0, y: 0,
+            sector_type: SectorType::Capital, effic: 100, mobil: 60,
+            off: false, loyal: 0, terr: [0; 4], dterr: 0,
+            dist_x: 0, dist_y: 0, avail: 0, flags: 0, elev: 0,
+            work: 100, coastal: false, new_type: SectorType::Capital,
+            min: 0, gmin: 0, fertil: 80, oil: 0, uran: 0, old_own: 0,
+            che: 0, che_target: 0, road: 45, rail: 30, defense: 60,
+            items: Inventory::zero(), del: [DistEntry::default(); 26],
+            mines: 0, pstage: 0, ptime: 0, fallout: 0,
+        };
+        sectors::put(&db, &s).await.unwrap();
+
+        let dump = xdump::dump_sectors(
+            &[sectors::get(&db, 0).await.unwrap().unwrap()], 1234);
+
+        let db2 = test_db().await;
+        assert_eq!(load(&db2, &dump).await.unwrap(), 1);
+
+        let restored = sectors::get(&db2, 0).await.unwrap().unwrap();
+        assert_eq!((restored.road, restored.rail, restored.defense), (45, 30, 60));
+    }
+
+    #[tokio::test]
+    async fn old_dump_without_infrastructure_still_loads() {
+        // Dumps written before road/rail/defense existed must stay loadable.
+        let db = test_db().await;
+        let dump = "XDUMP sector 1234\n\
+                    x y uid own type eff mobil work loyal fertil oil uran mines fallout\n\
+                    0 0 0 1 5 100 60 100 0 80 0 0 0 0\n\
+                    /\n\
+                    1 records\n";
+        assert_eq!(load(&db, dump).await.unwrap(), 1);
+        let s = sectors::get(&db, 0).await.unwrap().unwrap();
+        assert_eq!((s.road, s.rail, s.defense), (0, 0, 0));
     }
 }

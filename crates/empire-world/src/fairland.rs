@@ -921,6 +921,11 @@ impl Fairland {
                     old_own:     0,
                     che:         0,
                     che_target:  0 as NatId,
+                    // A generated world starts bare: fairland lays no roads,
+                    // rails or defences, exactly as the reference generator.
+                    road:        0,
+                    rail:        0,
+                    defense:     0,
                     items:       Inventory::default(),
                     del:         [DistEntry::default(); 26],
                     mines:       0,

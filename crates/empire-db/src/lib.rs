@@ -214,6 +214,25 @@ impl Db {
                 .execute(pool).await?;
         }
 
+        let version: i64 =
+            sqlx::query_scalar("SELECT COALESCE(MAX(version), 1) FROM schema_version")
+                .fetch_one(pool).await?;
+
+        if version < 10 {
+            // Sector infrastructure: road / rail / defense, the three values
+            // `improve` raises.  See migrations/010_infrastructure.sql.
+            for stmt in &[
+                "ALTER TABLE sectors ADD COLUMN road    INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE sectors ADD COLUMN rail    INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE sectors ADD COLUMN defense INTEGER NOT NULL DEFAULT 0",
+            ] {
+                // Ignore "duplicate column" errors from idempotent re-runs.
+                let _ = sqlx::raw_sql(stmt).execute(pool).await;
+            }
+            sqlx::query("INSERT OR IGNORE INTO schema_version(version) VALUES (10)")
+                .execute(pool).await?;
+        }
+
         Ok(())
     }
 
@@ -225,61 +244,10 @@ impl Db {
 #[cfg(test)]
 pub(crate) async fn test_db() -> Db {
     let pool = SqlitePool::connect("sqlite::memory:").await.unwrap();
-    sqlx::raw_sql(include_str!("migrations/001_initial.sql"))
-        .execute(&pool).await.unwrap();
-    sqlx::raw_sql(include_str!("migrations/002_passwords.sql"))
-        .execute(&pool).await.unwrap();
-    sqlx::raw_sql(include_str!("migrations/003_che_fields.sql"))
-        .execute(&pool).await.unwrap();
-    sqlx::raw_sql(include_str!("migrations/004_thresholds_and_relations.sql"))
-        .execute(&pool).await.unwrap();
-    sqlx::raw_sql(include_str!("migrations/005_trade_loans.sql"))
-        .execute(&pool).await.unwrap();
-    for stmt in &[
-        "ALTER TABLE telegrams ADD COLUMN tel_type INTEGER NOT NULL DEFAULT 0",
-        "ALTER TABLE nations   ADD COLUMN ann_cnt       INTEGER NOT NULL DEFAULT 0",
-        "ALTER TABLE nations   ADD COLUMN last_ann_read INTEGER NOT NULL DEFAULT 0",
-    ] {
-        let _ = sqlx::raw_sql(stmt).execute(&pool).await;
-    }
-    sqlx::query("INSERT OR IGNORE INTO schema_version(version) VALUES (6)")
-        .execute(&pool).await.unwrap();
-    for stmt in &[
-        "CREATE TABLE IF NOT EXISTS news (\
-            id      INTEGER PRIMARY KEY AUTOINCREMENT,\
-            actor   INTEGER NOT NULL,\
-            verb    INTEGER NOT NULL,\
-            victim  INTEGER NOT NULL DEFAULT 0,\
-            times   INTEGER NOT NULL DEFAULT 1,\
-            when_ts INTEGER NOT NULL\
-        )",
-        "CREATE INDEX IF NOT EXISTS news_when ON news(when_ts)",
-        "ALTER TABLE nations ADD COLUMN news_time INTEGER NOT NULL DEFAULT 0",
-    ] {
-        let _ = sqlx::raw_sql(stmt).execute(&pool).await;
-    }
-    sqlx::query("INSERT OR IGNORE INTO schema_version(version) VALUES (7)")
-        .execute(&pool).await.unwrap();
-    for stmt in &[
-        "DROP TABLE IF EXISTS news",
-        "CREATE TABLE news (\
-            id      INTEGER PRIMARY KEY AUTOINCREMENT,\
-            actor   INTEGER NOT NULL,\
-            verb    INTEGER NOT NULL,\
-            victim  INTEGER NOT NULL DEFAULT 0,\
-            times   INTEGER NOT NULL DEFAULT 1,\
-            when_ts INTEGER NOT NULL\
-        )",
-        "CREATE INDEX IF NOT EXISTS news_when ON news(when_ts)",
-    ] {
-        let _ = sqlx::raw_sql(stmt).execute(&pool).await;
-    }
-    sqlx::query("INSERT OR IGNORE INTO schema_version(version) VALUES (8)")
-        .execute(&pool).await.unwrap();
-    let _ = sqlx::raw_sql(
-        "ALTER TABLE nations ADD COLUMN bmap BLOB NOT NULL DEFAULT X''"
-    ).execute(&pool).await;
-    sqlx::query("INSERT OR IGNORE INTO schema_version(version) VALUES (9)")
-        .execute(&pool).await.unwrap();
+    // Run the production migration path.  This used to be a hand-maintained
+    // copy of every migration, which meant tests could pass against a schema
+    // the server would never actually produce (and every new migration had to
+    // be written twice).
+    Db::migrate(&pool).await.unwrap();
     Db { pool }
 }

@@ -49,6 +49,7 @@ pub fn dump_nations(nations: &[Nation], ts: i64) -> String {
         "xcap", "ycap", "xorg", "yorg",
         "money", "reserve", "tech", "research", "education", "happiness",
         "login_count", "passwd_hash", "last_login", "last_logout",
+        "tele_cnt", "ann_cnt", "last_ann_read", "news_time",
     ];
     let mut out = header("nation", ts);
     out.push_str(&fields.join(" "));
@@ -66,6 +67,8 @@ pub fn dump_nations(nations: &[Nation], ts: i64) -> String {
             n.login_count.to_string(),
             quote_str(&n.passwd_hash),
             n.last_login.to_string(), n.last_logout.to_string(),
+            n.tele_cnt.to_string(), n.ann_cnt.to_string(),
+            n.last_ann_read.to_string(), n.news_time.to_string(),
         ];
         out.push_str(&row.join(" "));
         out.push('\n');
@@ -80,6 +83,7 @@ pub fn dump_sectors(sectors: &[Sector], ts: i64) -> String {
         "work", "loyal", "fertil", "oil", "uran", "mines",
         "fallout", "civil", "milit", "food", "shell", "gun",
         "petrol", "iron", "dust", "bar", "lcm", "hcm", "rad",
+        "road", "rail", "defense",
     ];
     let mut out = header("sector", ts);
     out.push_str(&fields.join(" "));
@@ -98,6 +102,7 @@ pub fn dump_sectors(sectors: &[Sector], ts: i64) -> String {
             inv.get(Item::Iron).to_string(), inv.get(Item::Dust).to_string(),
             inv.get(Item::Bar).to_string(), inv.get(Item::Lcm).to_string(),
             inv.get(Item::Hcm).to_string(), inv.get(Item::Rad).to_string(),
+            s.road.to_string(), s.rail.to_string(), s.defense.to_string(),
         ];
         out.push_str(&row.join(" "));
         out.push('\n');
@@ -272,12 +277,14 @@ mod tests {
             dist_x: 0, dist_y: 0, avail: 0, flags: 0, elev: 0,
             work: 100, coastal: false, new_type: SectorType::Capital,
             min: 0, gmin: 0, fertil: 80, oil: 0, uran: 0, old_own: 0,
-            che: 0, che_target: 0,
+            che: 0, che_target: 0, road: 45, rail: 30, defense: 60,
             items: Inventory::zero(), del: [DistEntry::default(); 26],
             mines: 0, pstage: 0, ptime: 0, fallout: 0,
         };
         let out = dump_sectors(&[s], 0);
         assert!(out.contains("XDUMP sector 0\n"));
+        // Infrastructure must survive a dump, or roads/rails are lost on save.
+        assert!(out.contains("road rail defense"));
         assert!(out.ends_with("1 records\n"));
     }
 

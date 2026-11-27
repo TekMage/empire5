@@ -146,6 +146,7 @@ mod tests {
             min: 0, gmin: 0, fertil: 0, oil: 0, uran: 0,
             old_own: own,
             che: 0, che_target: 0,
+            road: 0, rail: 0, defense: 0,
             items: Inventory::zero(),
             del: [DistEntry::default(); 26],
             mines: 0, pstage: 0, ptime: 0, fallout: 0,

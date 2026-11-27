@@ -133,6 +133,19 @@ pub struct Sector {
     pub loyal: u8,           // updates until civilians "converted"
     pub terr: [u8; 4],       // territory labels 0-3
     pub dterr: u8,           // deity territory
+
+    /// Road quality 0-100% (`improve road`).  C: sct_road.
+    /// Reduces overland movement cost: cost = base - base * 0.009 * road,
+    /// i.e. a 100% road takes movement cost down to a tenth of base.
+    pub road: u8,
+    /// Rail quality 0-100% (`improve rail`).  C: sct_rail.
+    /// Rail movement (trains) is only possible where this is non-zero, and
+    /// costs base - base * 0.0099 * rail.
+    pub rail: u8,
+    /// Defense factor 0-100% (`improve defense`).  C: sct_defense.
+    /// When the "defense factor" infrastructure is enabled this replaces raw
+    /// efficiency as the defensive value of the sector (see sect.h SCT_DEFENSE).
+    pub defense: u8,
     pub dist_x: Coord,
     pub dist_y: Coord,
     pub avail: i16,          // available workforce

@@ -45,6 +45,7 @@ struct SectorRow {
     work: i64, coastal: i64, new_type: i64,
     min_ore: i64, gmin: i64, fertil: i64, oil: i64, uran: i64,
     old_own: i64, che: i64, che_target: i64,
+    road: i64, rail: i64, defense: i64,
     items: String,           // JSON [i16; 14]
     mines: i64, pstage: i64, ptime: i64, fallout: i64,
     thresholds_json: String, // JSON [i16; 14] — per-item distribution thresholds
@@ -138,6 +139,7 @@ impl From<SectorRow> for Sector {
             min: r.min_ore as u8, gmin: r.gmin as u8,
             fertil: r.fertil as u8, oil: r.oil as u8, uran: r.uran as u8,
             old_own: r.old_own as NatId,
+            road: r.road as u8, rail: r.rail as u8, defense: r.defense as u8,
             che: r.che as u8, che_target: r.che_target as NatId,
             items: items_from_json(&r.items),
             del: {
@@ -207,8 +209,8 @@ pub async fn put(db: &Db, s: &Sector) -> DbResult<()> {
          (uid,own,x,y,sector_type,effic,mobil,off,loyal,\
           terr0,terr1,terr2,terr3,dterr,dist_x,dist_y,avail,flags,elev,\
           work,coastal,new_type,min_ore,gmin,fertil,oil,uran,old_own,che,che_target,\
-          items,mines,pstage,ptime,fallout,thresholds_json,updated_at) \
-         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,strftime('%s','now'))",
+          items,mines,pstage,ptime,fallout,thresholds_json,road,rail,defense,updated_at) \
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,strftime('%s','now'))",
     )
     .bind(s.uid).bind(s.own as i64)
     .bind(s.x as i64).bind(s.y as i64)
@@ -228,6 +230,7 @@ pub async fn put(db: &Db, s: &Sector) -> DbResult<()> {
     .bind(s.mines as i64).bind(s.pstage as i64)
     .bind(s.ptime as i64).bind(s.fallout as i64)
     .bind(thresholds_to_json(&s.del))
+    .bind(s.road as i64).bind(s.rail as i64).bind(s.defense as i64)
     .execute(db.pool()).await?;
     Ok(())
 }
@@ -241,8 +244,8 @@ pub async fn put_many(db: &Db, sectors: &[Sector]) -> DbResult<()> {
              (uid,own,x,y,sector_type,effic,mobil,off,loyal,\
               terr0,terr1,terr2,terr3,dterr,dist_x,dist_y,avail,flags,elev,\
               work,coastal,new_type,min_ore,gmin,fertil,oil,uran,old_own,che,che_target,\
-              items,mines,pstage,ptime,fallout,thresholds_json,updated_at) \
-             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,strftime('%s','now'))",
+              items,mines,pstage,ptime,fallout,thresholds_json,road,rail,defense,updated_at) \
+             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,strftime('%s','now'))",
         )
         .bind(s.uid).bind(s.own as i64)
         .bind(s.x as i64).bind(s.y as i64)
@@ -262,6 +265,7 @@ pub async fn put_many(db: &Db, sectors: &[Sector]) -> DbResult<()> {
         .bind(s.mines as i64).bind(s.pstage as i64)
         .bind(s.ptime as i64).bind(s.fallout as i64)
         .bind(thresholds_to_json(&s.del))
+        .bind(s.road as i64).bind(s.rail as i64).bind(s.defense as i64)
         .execute(&mut *tx).await?;
     }
     tx.commit().await?;
@@ -284,7 +288,7 @@ mod tests {
             dist_x: 0, dist_y: 0, avail: 50, flags: 0, elev: 0,
             work: 100, coastal: false, new_type: SectorType::Capital,
             min: 0, gmin: 0, fertil: 80, oil: 0, uran: 0, old_own: 0,
-            che: 0, che_target: 0,
+            che: 0, che_target: 0, road: 0, rail: 0, defense: 0,
             items: Inventory::zero(), del: [DistEntry::default();26],
             mines: 0, pstage: 0, ptime: 0, fallout: 0,
         };
@@ -310,5 +314,48 @@ mod tests {
         put(&db, &make_sector(1, 2, 0, 2)).await.unwrap();
         let s = get_at(&db, 2, 0).await.unwrap().unwrap();
         assert_eq!(s.own, 2);
+    }
+
+    // Infrastructure values must survive a write/read cycle with the *right*
+    // values in the *right* columns: every field here is distinct so a bind
+    // that drifted by one position would fail rather than silently swap.
+    #[tokio::test]
+    async fn infrastructure_round_trips() {
+        let db = test_db().await;
+        let mut s = make_sector(0, 0, 0, 1);
+        s.road = 45; s.rail = 30; s.defense = 60;
+        put(&db, &s).await.unwrap();
+        let got = get(&db, 0).await.unwrap().unwrap();
+        assert_eq!(got.road, 45);
+        assert_eq!(got.rail, 30);
+        assert_eq!(got.defense, 60);
+        // Neighbours of the new columns must be untouched.
+        assert_eq!(got.fertil, 80);
+        assert_eq!(got.effic, 100);
+    }
+
+    #[tokio::test]
+    async fn infrastructure_round_trips_via_put_many() {
+        let db = test_db().await;
+        let mut a = make_sector(0, 0, 0, 1);
+        a.road = 100; a.rail = 7; a.defense = 3;
+        let mut b = make_sector(1, 1, 0, 1);
+        b.road = 12; b.rail = 88; b.defense = 55;
+        put_many(&db, &[a, b]).await.unwrap();
+
+        let a = get(&db, 0).await.unwrap().unwrap();
+        assert_eq!((a.road, a.rail, a.defense), (100, 7, 3));
+        let b = get(&db, 1).await.unwrap().unwrap();
+        assert_eq!((b.road, b.rail, b.defense), (12, 88, 55));
+    }
+
+    #[tokio::test]
+    async fn infrastructure_defaults_to_zero() {
+        // Migration 010 adds the columns with DEFAULT 0, so a sector written
+        // before any `improve` reads back as no infrastructure.
+        let db = test_db().await;
+        put(&db, &make_sector(0, 0, 0, 1)).await.unwrap();
+        let got = get(&db, 0).await.unwrap().unwrap();
+        assert_eq!((got.road, got.rail, got.defense), (0, 0, 0));
     }
 }
