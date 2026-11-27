@@ -20,6 +20,7 @@
 pub mod ctx;
 mod version;
 mod info;
+mod improve;
 mod xdump;
 mod dump;
 mod census;
@@ -181,6 +182,7 @@ pub async fn dispatch(line: &str, cnum: u8, state: &GameState, cfg: &Config) -> 
 
         "explore" | "expl"  => explore::run(args, &ctx).await,
         "move"    | "mov"   => move_cmd::run(args, &ctx).await,
+        "improve" | "impr"  => improve::run(args, &ctx).await,
 
         "realm"   | "real"  => realm::run(args, &ctx).await,
         "report"  | "repo"  => report::run(args, &ctx).await,

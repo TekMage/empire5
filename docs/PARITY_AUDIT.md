@@ -10,11 +10,11 @@ python3 scripts/parity_audit.py --markdown docs/PARITY_AUDIT.md
 | Metric | Count |
 |---|---|
 | Reference player commands (`player_coms[]`) | 182 |
-| Rust dispatch verbs (`commands/mod.rs`) | 141 |
-| Ported | 81 |
+| Rust dispatch verbs (`commands/mod.rs`) | 143 |
+| Ported | 82 |
 | Handled in `session.rs` (not dispatch) | 2 |
-| **Unported** | **98** |
-| Unported reference C lines (approx.) | ~16334 |
+| **Unported** | **97** |
+| Unported reference C lines (approx.) | ~16164 |
 
 ## Gaps by functional area
 
@@ -23,11 +23,11 @@ python3 scripts/parity_audit.py --markdown docs/PARITY_AUDIT.md
 | Nation & world info | 12 | `country`, `financial`, `ledger`, `list`, `lost`, `market`, `motd`, `nuke`, `players`, `sinfrastructure`, `starvation`, `territory` |
 | Combat & standing orders | 9 | `anti`, `fortify`, `lmine`, `lretreat`, `mine`, `morale`, `retreat`, `sabotage`, `shoot` |
 | Deity | 9 | `edit`, `give`, `peek`, `reload`, `setresource`, `setsector`, `swapsector`, `turn`, `wipe` |
-| Economy & production | 9 | `bdes`, `convert`, `grind`, `improve`, `start`, `stop`, `supply`, `upgrade`, `work` |
 | Market & finance | 9 | `collect`, `consider`, `cutoff`, `offer`, `payoff`, `repay`, `reset`, `set`, `shark` |
 | Messaging & help | 9 | `apropos`, `flash`, `headlines`, `help`, `newspaper`, `origin`, `reject`, `wall`, `wire` |
 | Unit inspection | 9 | `cargo`, `lcargo`, `level`, `lstat`, `ndump`, `neweff`, `pstat`, `sstat`, `strength` |
 | Boarding & transport | 8 | `drop`, `lboard`, `lload`, `ltend`, `lunload`, `paradrop`, `pboard`, `transport` |
+| Economy & production | 8 | `bdes`, `convert`, `grind`, `start`, `stop`, `supply`, `upgrade`, `work` |
 | Map variants | 8 | `lbmap`, `lmap`, `nbmap`, `nmap`, `pbmap`, `pmap`, `sbmap`, `sharebmap` |
 | Nukes & hardening | 5 | `arm`, `disarm`, `harden`, `range`, `stockpile` |
 | Navigation & pathing | 4 | `bestpath`, `path`, `route`, `survey` |
@@ -70,7 +70,6 @@ reference gates behind `GOD`.  Sorted by size of the C source.
 | `upgrade` | Economy & production | 1 |  | `commands/upgr.c` | `upgrade <s\|p\|l> <SHIPS\|PLANES\|UNITS>` |
 | `start` | Economy & production | 1 |  | `commands/stop.c` | `start <TYPE> <SECTS\|PLANES\|SHIPS\|UNITS\|NUKES>` |
 | `stop` | Economy & production | 1 |  | `commands/stop.c` | `stop <TYPE> <SECTS\|PLANES\|SHIPS\|UNITS\|NUKES>` |
-| `improve` | Economy & production | 1 |  | `commands/improve.c` | `improve <road\|rail\|defense> <SECTS> <NUM>` |
 | `work` | Economy & production | 1 |  | `commands/work.c` | `work <LAND UNITS> <AMOUNT>` |
 | `convert` | Economy & production | 2 |  | `commands/conv.c` | `convert <SECTS> <NUM>` |
 | `grind` | Economy & production | 1 |  | `commands/grin.c` | `grind <SECTS> <NUM>` |
@@ -142,4 +141,4 @@ reference gates behind `GOD`.  Sorted by size of the C source.
 
 ## Ported verbs
 
-`add`, `announce`, `army`, `assault`, `attack`, `bmap`, `board`, `bomb`, `budget`, `build`, `buy`, `capital`, `census`, `change`, `commodity`, `declare`, `deliver`, `demobilize`, `designate`, `disable`, `distribute`, `dump`, `echo`, `enable`, `enlist`, `execute`, `explore`, `fire`, `fleetadd`, `fly`, `force`, `info`, `land`, `launch`, `ldump`, `llookout`, `load`, `lookout`, `lradar`, `map`, `march`, `mission`, `move`, `name`, `nation`, `navigate`, `newcap`, `pdump`, `plane`, `power`, `pray`, `production`, `radar`, `read`, `realm`, `recon`, `relations`, `report`, `resource`, `satellite`, `scrap`, `scuttle`, `sdump`, `sect`, `sell`, `ship`, `shutdown`, `smap`, `sonar`, `sweep`, `telegram`, `tend`, `threshold`, `toggle`, `torpedo`, `trade`, `unload`, `update`, `version`, `wingadd`, `xdump`
+`add`, `announce`, `army`, `assault`, `attack`, `bmap`, `board`, `bomb`, `budget`, `build`, `buy`, `capital`, `census`, `change`, `commodity`, `declare`, `deliver`, `demobilize`, `designate`, `disable`, `distribute`, `dump`, `echo`, `enable`, `enlist`, `execute`, `explore`, `fire`, `fleetadd`, `fly`, `force`, `improve`, `info`, `land`, `launch`, `ldump`, `llookout`, `load`, `lookout`, `lradar`, `map`, `march`, `mission`, `move`, `name`, `nation`, `navigate`, `newcap`, `pdump`, `plane`, `power`, `pray`, `production`, `radar`, `read`, `realm`, `recon`, `relations`, `report`, `resource`, `satellite`, `scrap`, `scuttle`, `sdump`, `sect`, `sell`, `ship`, `shutdown`, `smap`, `sonar`, `sweep`, `telegram`, `tend`, `threshold`, `toggle`, `torpedo`, `trade`, `unload`, `update`, `version`, `wingadd`, `xdump`

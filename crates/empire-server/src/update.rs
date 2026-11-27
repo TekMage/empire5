@@ -1726,7 +1726,9 @@ fn age_levels(
 
 // ── Utilities ─────────────────────────────────────────────────────────────────
 
-fn round_avg(v: f64) -> i32 {
+/// Round to nearest, breaking ties by chance so that repeated rounding is
+/// unbiased.  ref: roundavg() in the reference implementation.
+pub(crate) fn round_avg(v: f64) -> i32 {
     let floor = v as i32;
     let frac = v - floor as f64;
     if rand_f64() < frac { floor + 1 } else { floor }

@@ -187,6 +187,24 @@ pub enum MobType {
 }
 
 impl Sector {
+    /// Current quality of one infrastructure kind, 0-100%.
+    pub fn infra(&self, kind: crate::infra::Infra) -> u8 {
+        match kind {
+            crate::infra::Infra::Road => self.road,
+            crate::infra::Infra::Rail => self.rail,
+            crate::infra::Infra::Defense => self.defense,
+        }
+    }
+
+    /// Set the quality of one infrastructure kind.
+    pub fn set_infra(&mut self, kind: crate::infra::Infra, value: u8) {
+        match kind {
+            crate::infra::Infra::Road => self.road = value,
+            crate::infra::Infra::Rail => self.rail = value,
+            crate::infra::Infra::Defense => self.defense = value,
+        }
+    }
+
     /// True if trains may enter: rail infrastructure enabled and this sector
     /// has a rail rating.  ref: SCT_HAS_RAIL with opt_RAILWAYS off
     pub fn has_rail(&self) -> bool {

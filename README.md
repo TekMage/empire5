@@ -34,8 +34,8 @@ dispatcher in `crates/empire-server/src/commands/mod.rs`:
 | | |
 |---|---|
 | Reference player commands | 182 |
-| Ported | 81 |
-| **Unported** | **98** (~16,300 lines of reference C) |
+| Ported | 82 |
+| **Unported** | **97** (~16,200 lines of reference C) |
 
 The full gap matrix, grouped by functional area, is in
 [docs/PARITY_AUDIT.md](docs/PARITY_AUDIT.md). Regenerate it after landing work:
@@ -46,7 +46,7 @@ python3 scripts/parity_audit.py --markdown docs/PARITY_AUDIT.md
 
 Until that number reaches zero, treat the tables below as "what works", not
 "what exists" — a command missing from this README is almost certainly one of
-the 98 unported ones rather than an oversight in the docs.
+the 97 unported ones rather than an oversight in the docs.
 
 ### What's Working Right Now
 
@@ -221,7 +221,7 @@ Core commands (port of `src/lib/commands/`, 151 C files):
 - [x] `add` / `capital` / `newcap` / `enable` / `disable` / `shutdown` — deity commands
 - [x] `build s|l|p` — build ships, land units, planes
 - [x] `build b|t` — build bridge spans (`=`) and bridge towers (`@`)
-- [x] `march` — land unit movement
+- [x] `march` — land unit movement, charged by terrain, roads and unit speed
 - [x] `navigate` — ship navigation
 - [x] `attack` — ground combat
 - [x] `bomb` / `fly` / `launch` / `mission` — air operations
@@ -238,6 +238,7 @@ Core commands (port of `src/lib/commands/`, 151 C files):
 - [x] `commodity` — per-sector deliverable-commodity report (deliver directions, thresholds, inventory)
 - [x] `explore` — move civilians into adjacent wilderness to claim territory
 - [x] `move` — move commodities between owned sectors
+- [x] `improve` — raise a sector's road or rail rating, charged in LCM, HCM, mobility and dollars
 - [x] `telegram` / `read` / `announce` — player messaging and broadcasts
 
 ### Phase 6 — World Generator & Utilities ✅
