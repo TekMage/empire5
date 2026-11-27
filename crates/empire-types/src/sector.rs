@@ -174,9 +174,185 @@ pub struct Sector {
 
 pub const CHE_MAX: u8 = 255;
 
+/// How a mover is traversing land, which decides how terrain, roads and rails
+/// combine.  ref: MOB_* in include/path.h
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MobType {
+    /// Sector mobility spending (`MOB_MOVE`): `move`, `explore`, `tran`.
+    Move,
+    /// A land unit marching under its own power (`MOB_MARCH`).
+    March,
+    /// A train moving over rails (`MOB_RAIL`).
+    Rail,
+}
+
+impl Sector {
+    /// True if trains may enter: rail infrastructure enabled and this sector
+    /// has a rail rating.  ref: SCT_HAS_RAIL with opt_RAILWAYS off
+    pub fn has_rail(&self) -> bool {
+        crate::infra::Infra::Rail.enabled() && self.rail != 0
+    }
+
+    /// The sector's defensive value: the defence factor when that
+    /// infrastructure is enabled, otherwise plain efficiency.
+    /// ref: SCT_DEFENSE(sp) in sect.h
+    pub fn defense_value(&self) -> i8 {
+        crate::infra::sect_defense(self.effic, self.defense)
+    }
+
+    /// Mobility cost of entering this sector, or -1.0 if it cannot be entered.
+    ///
+    /// Direct port of `sector_mcost()` from src/lib/common/move.c:
+    /// terrain cost interpolates linearly in efficiency between `mob0` (0%)
+    /// and `mob1` (100%); a road then cuts the cost by up to 90%, and rails
+    /// cut it by up to 99% but only for trains.  A sector that changed hands
+    /// and has no mobility left costs an extra 0.2, which slows units down in
+    /// freshly captured ground.
+    pub fn mcost(&self, mobtype: MobType) -> f64 {
+        let d = crate::sector_chr::SectorChr::for_type(self.sector_type);
+
+        // Negative base means the terrain type can't be entered at all
+        // (sea, sanctuary, wasteland).
+        let mut base = d.mob0 as f64;
+        if base < 0.0 {
+            return -1.0;
+        }
+
+        // Linear function in eff: mob0 at 0%, mob1 at 100%.
+        base += (d.mob1 as f64 - base) * self.effic as f64 / 100.0;
+        if base < 0.0 {
+            base = 0.0;
+        }
+
+        let cost = match mobtype {
+            MobType::Move | MobType::March => {
+                // Linear function in road: base at 0%, base/10 at 100%.
+                let mut cost = base;
+                if crate::infra::Infra::Road.enabled() {
+                    cost -= base * 0.009 * self.road as f64;
+                }
+                cost
+            }
+            MobType::Rail => {
+                if !crate::infra::Infra::Rail.enabled() || self.rail <= 0 {
+                    return -1.0;
+                }
+                // Linear function in rail: base at 0%, base/100 at 100%.
+                base - base * 0.0099 * self.rail as f64
+            }
+        };
+        let cost = if cost < 0.0 { 0.0 } else { cost };
+
+        // Sector mobility spending has a much lower floor than marching, and
+        // never picks up the newly-captured penalty.
+        if mobtype == MobType::Move {
+            return cost.max(0.001);
+        }
+        if self.own != self.old_own && self.mobil <= 0 {
+            // Slow down land units in newly taken sectors.
+            return cost + 0.2;
+        }
+        cost.max(0.02)
+    }
+}
+
+
 /// One distribute entry (direction + threshold).  ref: struct diststr in sect.h
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
 pub struct DistEntry {
     pub path: u8,
     pub threshold: i16,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::commodity::Inventory;
+
+    fn sect(t: SectorType, effic: i8) -> Sector {
+        Sector {
+            uid: 0, own: 1, x: 0, y: 0,
+            sector_type: t, effic, mobil: 50,
+            off: false, loyal: 0, road: 0, rail: 0, defense: 0,
+            terr: [0; 4], dterr: 0, dist_x: 0, dist_y: 0,
+            avail: 0, flags: 0, elev: 0, work: 100, coastal: false,
+            new_type: t, min: 0, gmin: 0, fertil: 0, oil: 0, uran: 0,
+            old_own: 1, che: 0, che_target: 0,
+            items: Inventory::zero(), del: [DistEntry::default(); 26],
+            mines: 0, pstage: 0, ptime: 0, fallout: 0,
+        }
+    }
+
+    #[test]
+    fn impassable_terrain_costs_minus_one() {
+        for t in [SectorType::Sea, SectorType::Sanctuary, SectorType::Wasteland] {
+            assert_eq!(sect(t, 100).mcost(MobType::March), -1.0, "{t:?}");
+        }
+    }
+
+    #[test]
+    fn efficiency_lowers_cost_toward_mob1() {
+        // A city runs 0.4 at 0% down to 0.2 at 100%.
+        assert!((sect(SectorType::Capital, 0).mcost(MobType::March) - 0.4).abs() < 1e-6);
+        assert!((sect(SectorType::Capital, 50).mcost(MobType::March) - 0.3).abs() < 1e-6);
+        assert!((sect(SectorType::Capital, 100).mcost(MobType::March) - 0.2).abs() < 1e-6);
+    }
+
+    #[test]
+    fn road_cuts_cost_up_to_ninety_percent() {
+        let mut s = sect(SectorType::Capital, 100);
+        let bare = s.mcost(MobType::March);
+        s.road = 50;
+        let half = s.mcost(MobType::March);
+        s.road = 100;
+        let paved = s.mcost(MobType::March);
+        assert!((bare - 0.2).abs() < 1e-6);
+        assert!((half - 0.11).abs() < 1e-6);
+        // A first-class road leaves only a tenth of the cost, at the floor.
+        assert!((paved - 0.02).abs() < 1e-6);
+    }
+
+    #[test]
+    fn rails_only_help_trains() {
+        let mut s = sect(SectorType::Capital, 100);
+        s.rail = 100;
+        // Marching ignores the rail rating.
+        assert!((s.mcost(MobType::March) - 0.2).abs() < 1e-6);
+        // A train gets a 99% cut, held up to the marching floor.
+        assert!((s.mcost(MobType::Rail) - 0.02).abs() < 1e-6);
+    }
+
+    #[test]
+    fn train_cannot_enter_sector_without_rails() {
+        let s = sect(SectorType::Capital, 100);
+        assert_eq!(s.mcost(MobType::Rail), -1.0);
+        assert!(!s.has_rail());
+    }
+
+    #[test]
+    fn newly_captured_ground_slows_marching_only() {
+        let mut s = sect(SectorType::Capital, 100);
+        s.old_own = 2;   // taken from someone else
+        s.mobil = 0;     // and not yet pacified
+        assert!((s.mcost(MobType::March) - 0.4).abs() < 1e-6);
+        // Spending sector mobility never pays the occupation penalty.
+        assert!((s.mcost(MobType::Move) - 0.2).abs() < 1e-6);
+    }
+
+    #[test]
+    fn highway_is_cheap_but_never_free() {
+        // A finished highway interpolates to 0.0, then hits the floor.
+        let s = sect(SectorType::Highway, 100);
+        assert!((s.mcost(MobType::Move) - 0.001).abs() < 1e-6);
+        assert!((s.mcost(MobType::March) - 0.02).abs() < 1e-6);
+    }
+
+    #[test]
+    fn defense_value_follows_infrastructure_flag() {
+        let mut s = sect(SectorType::Capital, 73);
+        s.defense = 40;
+        // The defence factor ships disabled, so efficiency still rules.
+        assert_eq!(s.defense_value(), 73);
+    }
+}
+

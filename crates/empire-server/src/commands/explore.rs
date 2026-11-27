@@ -21,16 +21,15 @@
 // Sea, mountain, and occupied enemy sectors cannot be entered.
 //
 // Mobility cost: each step costs the destination sector's terrain movement
-// cost (SectorChr::mcost — scaled by the destination's efficiency, so
-// highways/bridges at high efficiency are cheap or free to enter).  The walk
+// cost (Sector::mcost — scaled by its efficiency and discounted by any road
+// built there, so highways/bridges at high efficiency are cheap or free).  The walk
 // stops as soon as the source sector can't afford the next step, mirroring
 // 4.4.1's move_ground() — mobility never goes negative.
 // The moved commodity arrives in the final (destination) sector.
 
 use empire_db::sectors;
 use empire_types::commodity::Item;
-use empire_types::sector::SectorType;
-use empire_types::sector_chr::SectorChr;
+use empire_types::sector::{MobType, SectorType};
 use crate::subs::geo;
 use super::ctx::CmdCtx;
 
@@ -134,10 +133,10 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             break;
         }
 
-        // Mobility check: cost is the destination's terrain movement cost at
-        // its current efficiency (SectorChr::mcost). Stop before going
-        // negative, same as 4.4.1's move_ground().
-        let step_cost = SectorChr::for_type(dest.sector_type).mcost(dest.effic);
+        // Mobility check: the destination's terrain cost at its efficiency,
+        // discounted by any road there.  Stop before going negative, as
+        // 4.4.1's move_ground() does.
+        let step_cost = dest.mcost(MobType::Move);
         if step_cost < 0.0 {
             out.push_str(&format!("1 {dest_rel} is impassable — can't explore there\n"));
             break;

@@ -23,7 +23,8 @@
 
 use rand::Rng;
 use empire_types::land::{LandUnit, LAND_MIN_EFF, LAND_MIN_FIRE_EFF};
-use empire_types::land_chr::LandChr;
+use empire_types::land_chr::{LandChr, LandChrFlags};
+use empire_types::sector::{MobType, Sector};
 use empire_types::commodity::Item;
 use crate::subs::tech::techfact;
 use super::damage;
@@ -168,6 +169,59 @@ pub fn lnd_support(units: &[LandUnit], lchr_table: &[LandChr]) -> i32 {
             _ => 0,
         }
     }).sum()
+}
+
+// ── Movement cost ─────────────────────────────────────────────────────────────
+
+/// Crossing speed of a unit type at a given tech level.  Extra tech above the
+/// type's build tech makes it faster, capped at 127.
+/// ref: l_spd() and LND_SPD in src/lib/global/land.c
+pub fn lnd_spd(lchr: &LandChr, tech: i16) -> f64 {
+    let t = (tech as i32 - lchr.tech).max(0) as f64;
+    (lchr.spd as f64 * (1.0 + (t.sqrt() / 100.0) * 2.1)).min(127.0)
+}
+
+/// Seconds-of-mobility per unit of terrain cost.  Faster units get a smaller
+/// factor and so spend less mobility for the same ground.
+/// ref: speed_factor() in src/lib/common/move.c
+pub fn speed_factor(effspd: f64, tech: i16) -> f64 {
+    if effspd <= 0.0 {
+        // The reference divides by zero here; treat it as "cannot move".
+        return f64::INFINITY;
+    }
+    480.0 / (effspd + techfact(effspd, tech as f64))
+}
+
+/// Scale a sector's terrain cost by how fast this unit travels.  Supply units
+/// move at a fraction of their speed matching their efficiency.
+/// ref: lnd_pathcost() in src/lib/subs/lndsub.c
+pub fn lnd_pathcost(unit: &LandUnit, lchr: &LandChr, pathcost: f64) -> f64 {
+    let mut effspd = lnd_spd(lchr, unit.tech);
+    if lchr.flags.contains(LandChrFlags::SUPPLY) {
+        effspd *= unit.effic as f64 * 0.01;
+    }
+    pathcost * 5.0 * speed_factor(effspd, unit.tech)
+}
+
+/// How a unit type travels: trains need rails, everything else marches.
+/// ref: lnd_mobtype() in src/lib/subs/lndsub.c
+pub fn lnd_mobtype(lchr: &LandChr) -> MobType {
+    if lchr.flags.contains(LandChrFlags::TRAIN) {
+        MobType::Rail
+    } else {
+        MobType::March
+    }
+}
+
+/// Mobility a unit spends marching into `sect`, or -1.0 if it cannot enter
+/// (sea, sanctuary, or a train with no rails).
+/// ref: lnd_mobcost() in src/lib/subs/lndsub.c
+pub fn lnd_mobcost(unit: &LandUnit, lchr: &LandChr, sect: &Sector) -> f64 {
+    let cost = sect.mcost(lnd_mobtype(lchr));
+    if cost < 0.0 {
+        return -1.0;
+    }
+    lnd_pathcost(unit, lchr, cost)
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -353,5 +407,101 @@ mod tests {
         assert!(!land_spec_matches("0-5", &make_unit_ua(6, ' ')));
         assert!(land_spec_matches("2,14,23", &make_unit_ua(14, ' ')));
         assert!(!land_spec_matches("2,14,23", &make_unit_ua(15, ' ')));
+    }
+
+    // ── Movement cost ─────────────────────────────────────────────────────
+
+    use empire_types::sector::{DistEntry, SectorType};
+
+    fn chr(spd: i32, flags: LandChrFlags) -> LandChr {
+        LandChr {
+            name: "test", sname: "tst",
+            lcm: 10, hcm: 5, bwork: 40, tech: 30, cost: 500,
+            att: 1.0, def: 0.5, vul: 80, spd, vis: 10, spy: 0, rad: 0,
+            frg: 0, acc: 0, dam: 0, ammo: 0, aaf: 0,
+            nxlight: 0, nland: 0, flags,
+        }
+    }
+
+    /// A city sector at full efficiency, with the requested road quality.
+    fn ground(road: u8) -> Sector {
+        Sector {
+            uid: 0, own: 1, x: 0, y: 0,
+            sector_type: SectorType::Capital, effic: 100, mobil: 50,
+            off: false, loyal: 0, road, rail: 0, defense: 0,
+            terr: [0; 4], dterr: 0, dist_x: 0, dist_y: 0,
+            avail: 0, flags: 0, elev: 0, work: 100, coastal: false,
+            new_type: SectorType::Capital, min: 0, gmin: 0,
+            fertil: 0, oil: 0, uran: 0, old_own: 1, che: 0, che_target: 0,
+            items: Inventory::zero(), del: [DistEntry::default(); 26],
+            mines: 0, pstage: 0, ptime: 0, fallout: 0,
+        }
+    }
+
+    #[test]
+    fn faster_units_pay_less_for_the_same_ground() {
+        let unit = make_unit(100, 0);
+        let sect = ground(0);
+        let slow = lnd_mobcost(&unit, &chr(16, LandChrFlags::empty()), &sect);
+        let fast = lnd_mobcost(&unit, &chr(32, LandChrFlags::empty()), &sect);
+        assert!(slow > fast && fast > 0.0, "slow={slow} fast={fast}");
+    }
+
+    #[test]
+    fn tech_above_build_tech_speeds_a_unit_up() {
+        let c = chr(32, LandChrFlags::empty()); // build tech 30
+        assert!(lnd_spd(&c, 100) > lnd_spd(&c, 30));
+        // Below the build tech there is no bonus at all.
+        assert_eq!(lnd_spd(&c, 10), lnd_spd(&c, 30));
+    }
+
+    #[test]
+    fn roads_cut_what_a_marcher_pays() {
+        let unit = make_unit(100, 0);
+        let c = chr(32, LandChrFlags::empty());
+        let bare = lnd_mobcost(&unit, &c, &ground(0));
+        let paved = lnd_mobcost(&unit, &c, &ground(100));
+        assert!(paved < bare, "bare={bare} paved={paved}");
+    }
+
+    #[test]
+    fn impassable_ground_costs_minus_one() {
+        let mut sect = ground(0);
+        sect.sector_type = SectorType::Sea;
+        sect.new_type = SectorType::Sea;
+        let unit = make_unit(100, 0);
+        assert_eq!(lnd_mobcost(&unit, &chr(32, LandChrFlags::empty()), &sect), -1.0);
+    }
+
+    #[test]
+    fn trains_need_rails_and_get_the_rail_discount() {
+        let train = chr(32, LandChrFlags::TRAIN);
+        assert_eq!(lnd_mobtype(&train), MobType::Rail);
+        let unit = make_unit(100, 0);
+
+        // No rails: a train cannot move at all.
+        assert_eq!(lnd_mobcost(&unit, &train, &ground(0)), -1.0);
+
+        // With rails it beats a marcher over the same ground.
+        let mut railed = ground(0);
+        railed.rail = 100;
+        let by_train = lnd_mobcost(&unit, &train, &railed);
+        let on_foot = lnd_mobcost(&unit, &chr(32, LandChrFlags::empty()), &railed);
+        assert!(by_train > 0.0 && by_train < on_foot, "train={by_train} march={on_foot}");
+    }
+
+    #[test]
+    fn supply_units_move_slower_when_battered() {
+        let supply = chr(32, LandChrFlags::SUPPLY);
+        let fit = make_unit(100, 0);
+        let battered = make_unit(20, 0);
+        let sect = ground(0);
+        assert!(lnd_mobcost(&battered, &supply, &sect) > lnd_mobcost(&fit, &supply, &sect));
+    }
+
+    #[test]
+    fn zero_speed_unit_cannot_move() {
+        let unit = make_unit(100, 0);
+        assert!(lnd_mobcost(&unit, &chr(0, LandChrFlags::empty()), &ground(0)).is_infinite());
     }
 }

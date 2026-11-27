@@ -28,6 +28,7 @@ pub mod commodity;
 pub mod nation;
 pub mod sector;
 pub mod sector_chr;
+pub mod infra;
 pub mod product_chr;
 pub mod item_chr;
 pub mod ship;

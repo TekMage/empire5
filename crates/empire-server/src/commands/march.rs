@@ -28,15 +28,18 @@
 //        geo::DIRCH, or a destination "X,Y" (player-relative) which
 //        triggers pathfinding.
 //
-// Mobility cost per step: 1 mob unit (simplified from C's terrain-based formula).
+// Mobility cost per step comes from the reference formula: terrain cost at the
+// sector's efficiency, discounted by its road (or rail, for a train), then
+// scaled by the unit's speed and tech.  See lnd_mobcost() in subs/lndsub.rs.
 // A unit with ship != -1 is considered loaded and cannot march.
 
 use empire_db::{sectors, land_units};
 use empire_types::coords::Coord;
-use empire_types::sector::SectorType;
+use empire_types::land_chr::LandChr;
+use empire_types::sector::MobType;
 use crate::subs::geo::{DIROFF, DIRCH, DIR_FIRST, DIR_LAST, x_norm, y_norm, dir_from_char};
-use crate::subs::pathfind::find_path;
-use crate::subs::lndsub::land_spec_matches;
+use crate::subs::pathfind::find_path_costed;
+use crate::subs::lndsub::{land_spec_matches, lnd_mobcost, lnd_mobtype};
 use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
 
@@ -80,8 +83,19 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
         processed += 1;
 
+        // What a step costs depends on the unit: its speed and tech scale the
+        // terrain cost, and a train needs rails to move at all.
+        let Some(lchr) = LandChr::for_type(unit.land_type as usize) else {
+            out.push_str(&format!(
+                "1 Unit {}: unknown unit type {}\n",
+                unit.uid, unit.land_type,
+            ));
+            continue;
+        };
+        let mobtype = lnd_mobtype(lchr);
+
         // Build direction list from route
-        let directions = match build_route(route_str, unit.x, unit.y, ctx).await {
+        let directions = match build_route(route_str, unit.x, unit.y, mobtype, ctx).await {
             Ok(d) => d,
             Err(msg) => {
                 out.push_str(&format!("1 Unit {}: {}\n", unit.uid, msg));
@@ -98,10 +112,13 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             continue;
         }
 
-        // March each step
+        // March each step.  Mobility accumulates as a fraction and is only
+        // written back truncated, matching the reference's double `llp->mobil`
+        // cast to `(int)` on every step.
+        let mut mob = unit.mobil as f64;
         let mut path_taken: Vec<char> = Vec::new();
         for dir_idx in directions {
-            if unit.mobil <= 0 {
+            if mob <= 0.0 {
                 out.push_str(&format!(
                     "1 Unit {} ran out of mobility at {}\n",
                     unit.uid,
@@ -131,10 +148,14 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 }
             };
 
-            // Passability: not sea, and either unowned or owned by us or allied
-            if dest_sect.sector_type == SectorType::Sea {
+            // Terrain decides both whether the unit can enter and what the
+            // step costs.  A negative cost covers sea, sanctuary, wasteland
+            // and a train with no rails — the same -1.0 sentinel the reference
+            // uses, so no separate sea check is needed.
+            let step_cost = lnd_mobcost(&unit, lchr, &dest_sect);
+            if step_cost < 0.0 {
                 out.push_str(&format!(
-                    "1 Unit {}: {} is a sea sector — cannot march\n",
+                    "1 Unit {}: can't go to {}\n",
                     unit.uid,
                     ctx.format_xy(nx, ny),
                 ));
@@ -155,10 +176,14 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 break;
             }
 
-            // Deduct 1 mobility
-            unit.mobil = unit.mobil.saturating_sub(1);
+            // Pay for the step.  The reference lets mobility go negative and
+            // stops on the next iteration rather than refusing the move.
+            mob -= step_cost;
+            unit.mobil = mob.clamp(-128.0, 127.0) as i8;
             unit.x = nx;
             unit.y = ny;
+            // Fortification is lost as soon as a unit moves.  ref: lnd_mar_put
+            unit.harden = 0;
             path_taken.push(DIRCH[dir_idx as usize]);
         }
 
@@ -184,11 +209,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 }
 
 /// Parse the route string into a sequence of direction indices (1–6).
-/// If the route looks like "X,Y" coordinates, use pathfinding.
+/// If the route looks like "X,Y" coordinates, use cost-weighted pathfinding.
 async fn build_route(
     route_str: &str,
     from_x: Coord,
     from_y: Coord,
+    mobtype: MobType,
     ctx: &CmdCtx<'_>,
 ) -> Result<Vec<u8>, String> {
     // Check if the route is a destination coordinate
@@ -196,26 +222,26 @@ async fn build_route(
         let dx = ctx.x_abs(rx);
         let dy = ctx.y_abs(ry);
 
-        // Build passable closure: land sectors, not sea
-        // We need to snapshot sectors synchronously; clone is needed since
-        // find_path doesn't know about async.
+        // Route by real movement cost rather than hop count, so a unit takes
+        // the longer road over good ground instead of the shorter track over
+        // mountains.  Sectors are snapshotted because the pathfinder is sync.
         let all_sects = sectors::get_all(ctx.db)
             .await
             .map_err(|e| format!("db error: {e}"))?;
 
-        // Build a lookup map (x, y) -> SectorType
         use std::collections::HashMap;
-        let sect_map: HashMap<(Coord, Coord), SectorType> = all_sects
+        let cost_map: HashMap<(Coord, Coord), f64> = all_sects
             .iter()
-            .map(|s| ((s.x, s.y), s.sector_type))
+            .filter_map(|s| {
+                let c = s.mcost(mobtype);
+                (c >= 0.0).then_some(((s.x, s.y), c))
+            })
             .collect();
 
-        let dirs = find_path(from_x, from_y, dx, dy, ctx.world_x, ctx.world_y, |nx, ny| {
-            match sect_map.get(&(nx, ny)) {
-                Some(&SectorType::Sea) | None => false,
-                Some(_) => true,
-            }
-        });
+        let dirs = find_path_costed(
+            from_x, from_y, dx, dy, ctx.world_x, ctx.world_y,
+            |nx, ny| cost_map.get(&(nx, ny)).copied(),
+        );
 
         if dirs.is_empty() && (from_x != dx || from_y != dy) {
             return Err(format!(

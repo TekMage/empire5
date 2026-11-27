@@ -67,7 +67,7 @@ use empire_types::coords::Coord;
 use empire_types::item_chr::ItemChr;
 use empire_types::nation::NatStatus;
 use empire_types::product_chr::{NatLevel, ProductChr, Resource};
-use empire_types::sector::SectorType;
+use empire_types::sector::{MobType, SectorType};
 use empire_types::sector_chr::{SectorChr, PRD_NONE};
 use empire_types::ship_chr::{ShipChr, ShipChrFlags};
 use empire_types::plane_chr::PlaneChr;
@@ -1445,8 +1445,10 @@ fn dijkstra_dist(
             let ns = &sectors[ni];
             if ns.own != own { continue; }
 
-            let dchr = SectorChr::for_type(ns.sector_type);
-            let edge = dchr.mcost(ns.effic);
+            // Cost to enter, including any road discount: roads are what let a
+            // nation push commodities further from its distribution centre.
+            // ref: dist.c/supply.c path_find(..., MOB_MOVE)
+            let edge = ns.mcost(MobType::Move);
             if edge < 0.0 { continue; } // impassable
 
             let new_cost = cur_cost + edge;

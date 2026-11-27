@@ -27,8 +27,7 @@
 use std::collections::HashMap;
 use empire_db::sectors;
 use empire_types::commodity::Item;
-use empire_types::sector::SectorType;
-use empire_types::sector_chr::SectorChr;
+use empire_types::sector::{MobType, SectorType};
 use empire_types::coords::Coord;
 use crate::subs::geo::{self, DIRCH};
 use crate::subs::pathfind;
@@ -219,10 +218,10 @@ async fn execute_move(
             break;
         }
 
-        // Mobility check: destination's terrain movement cost at its
-        // current efficiency (highways/bridges are cheap-to-free at high
-        // eff). Stop before going negative, same as 4.4.1's move_ground().
-        let step_cost = SectorChr::for_type(dest.sector_type).mcost(dest.effic);
+        // Mobility check: the destination's terrain cost at its efficiency,
+        // discounted by any road built there (highways/bridges are close to
+        // free at high eff).  Stop before going negative, as move_ground() does.
+        let step_cost = dest.mcost(MobType::Move);
         if step_cost < 0.0 {
             out.push_str(&format!("1 {dest_rel} is impassable\n"));
             break;
