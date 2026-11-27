@@ -1,3 +1,8 @@
+# Pin the project name.  Compose otherwise derives it from the directory it is
+# run in, so deploying from a checkout named anything else claims the shared
+# volume for a new project and warns about it every single run.
+name: empire5
+
 services:
   empire:
     build: .
