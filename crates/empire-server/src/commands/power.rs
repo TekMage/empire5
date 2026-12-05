@@ -35,11 +35,11 @@ struct PowerEntry {
 pub async fn run(_args: &str, ctx: &CmdCtx<'_>) -> String {
     let all_nations = match nations::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
     let all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     // Count sectors and civilians per nation

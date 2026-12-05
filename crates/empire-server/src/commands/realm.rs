@@ -30,7 +30,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let realms = match nations::get_realms(ctx.db, ctx.cnum).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
 
     // Return existing realm or a default that displays as 0:0,0:0 (the capital).
@@ -57,7 +57,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         let num_str = parts[0].trim_start_matches('#');
         let n: u16 = match num_str.parse::<u16>() {
             Ok(v) if v < MAXNOR => v,
-            _ => return format!("10 Realm number must be in the range 0:{}\n", MAXNOR - 1),
+            _ => return format!("a Realm number must be in the range 0:{}\n", MAXNOR - 1),
         };
 
         if parts.len() == 1 {
@@ -68,11 +68,11 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                     let mut r = find_realm(n);
                     r.xl = xl; r.xh = xh; r.yl = yl; r.yh = yh;
                     if let Err(e) = nations::put_realm(ctx.db, &r).await {
-                        return format!("10 DB error: {e}\n");
+                        return format!("a DB error: {e}\n");
                     }
                     out.push_str(&fmt_realm(ctx, &r));
                 }
-                None => return format!("10 Bad area spec: {}\n", parts[1]),
+                None => return format!("a Bad area spec: {}\n", parts[1]),
             }
         }
     }

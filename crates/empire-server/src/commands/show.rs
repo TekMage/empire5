@@ -110,7 +110,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             "1 Topics: sect, ship, land, plane, item, product, updates\n0 show\n".to_string()
         }
         _ => {
-            format!("10 Unknown show topic '{}'. Try: sect, ship, land, plane, item, product, updates\n", topic)
+            format!("a Unknown show topic '{}'. Try: sect, ship, land, plane, item, product, updates\n", topic)
         }
     }
 }
@@ -122,7 +122,7 @@ fn show_sect(sub: &str) -> String {
         "b" => show_sect_build(),
         "s" => show_sect_stats(),
         "c" => show_sect_capabilities(),
-        _ => format!("10 Unknown sect sub-command '{}'. Try b, s, or c\n", sub),
+        _ => format!("a Unknown sect sub-command '{}'. Try b, s, or c\n", sub),
     }
 }
 
@@ -274,7 +274,7 @@ fn show_ship(sub: &str) -> String {
         "b" => show_ship_build(),
         "s" => show_ship_stats(),
         "c" => show_ship_caps(),
-        _ => format!("10 Unknown ship sub-command '{}'. Try b, s, or c\n", sub),
+        _ => format!("a Unknown ship sub-command '{}'. Try b, s, or c\n", sub),
     }
 }
 
@@ -340,7 +340,7 @@ fn show_land(sub: &str) -> String {
         "b" => show_land_build(),
         "s" => show_land_stats(),
         "c" => show_land_caps(),
-        _ => format!("10 Unknown land sub-command '{}'. Try b, s, or c\n", sub),
+        _ => format!("a Unknown land sub-command '{}'. Try b, s, or c\n", sub),
     }
 }
 
@@ -393,7 +393,7 @@ fn show_plane(sub: &str) -> String {
         "b" => show_plane_build(),
         "s" => show_plane_stats(),
         "c" => show_plane_caps(),
-        _ => format!("10 Unknown plane sub-command '{}'. Try b, s, or c\n", sub),
+        _ => format!("a Unknown plane sub-command '{}'. Try b, s, or c\n", sub),
     }
 }
 
@@ -458,7 +458,7 @@ fn show_updates(ctx: &CmdCtx<'_>, count: usize) -> String {
 
     let sched = match rdsched::read_schedule(sched_path, after, anchor, count.max(1)) {
         Ok(s) => s,
-        Err(e) => return format!("10 Cannot read schedule: {e}\n"),
+        Err(e) => return format!("a Cannot read schedule: {e}\n"),
     };
 
     let mut out = String::new();

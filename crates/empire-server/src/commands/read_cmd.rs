@@ -31,7 +31,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 async fn read_telegrams(ctx: &CmdCtx<'_>) -> String {
     let tels = match empire_db::telegrams::get_unread(ctx.db, ctx.cnum).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
 
     let mut out = String::new();
@@ -70,7 +70,7 @@ async fn read_telegrams(ctx: &CmdCtx<'_>) -> String {
 
     // Delete after reading (mirrors 4.4.1 behaviour — mailbox cleared on read)
     if let Err(e) = empire_db::telegrams::mark_read(ctx.db, ctx.cnum).await {
-        out.push_str(&format!("10 Warning: could not clear telegrams: {e}\n"));
+        out.push_str(&format!("a Warning: could not clear telegrams: {e}\n"));
     }
 
     out.push_str(&format!("1 {} telegram(s) read.\n", tels.len()));
@@ -87,7 +87,7 @@ async fn read_announces(args: &str, ctx: &CmdCtx<'_>) -> String {
                 .unwrap_or_default().as_secs() as i64;
             now - days * 86400
         } else {
-            return "10 Usage: read w [days]\n".to_string();
+            return "a Usage: read w [days]\n".to_string();
         }
     } else {
         ctx.nat.last_ann_read
@@ -95,7 +95,7 @@ async fn read_announces(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let anns = match empire_db::telegrams::get_announces(ctx.db, since_ts).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
 
     let mut out = String::new();
@@ -128,7 +128,7 @@ async fn read_announces(args: &str, ctx: &CmdCtx<'_>) -> String {
     }
 
     if let Err(e) = empire_db::telegrams::clear_announces(ctx.db, ctx.cnum).await {
-        out.push_str(&format!("10 Warning: could not clear announcement counter: {e}\n"));
+        out.push_str(&format!("a Warning: could not clear announcement counter: {e}\n"));
     }
 
     out.push_str(&format!("1 {} announcement(s).\n", anns.len()));

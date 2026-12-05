@@ -70,12 +70,12 @@ use crate::subs::plnsub::{pln_capable, pln_use_fuel, plane_spec_matches};
 pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.len() < 4 {
-        return "10 Usage: recon <spy-plane-spec> <escort-plane-spec> <ap-sect> <path|dest>\n".to_string();
+        return "a Usage: recon <spy-plane-spec> <escort-plane-spec> <ap-sect> <path|dest>\n".to_string();
     }
     let spy_spec = parts[0];
     let escort_spec = parts[1];
     let Some((rx, ry)) = parse_rel_xy(parts[2]) else {
-        return format!("10 Bad assembly point '{}'\n", parts[2]);
+        return format!("a Bad assembly point '{}'\n", parts[2]);
     };
     let ap_x = ctx.x_abs(rx);
     let ap_y = ctx.y_abs(ry);
@@ -83,7 +83,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
 
     let all_planes = match planes::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
     let chrs = PlaneChr::all();
 
@@ -116,7 +116,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
     };
 
     if spy_planes.is_empty() && escort_planes.is_empty() {
-        return "10 No capable planes match that specification at the assembly point.\n".to_string();
+        return "a No capable planes match that specification at the assembly point.\n".to_string();
     }
 
     // Build the flight path: a direction-string route, or a destination
@@ -124,7 +124,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
     // passability filter (unlike navigate.rs's ship routing).
     let path = match build_flight_path(route_str, ap_x, ap_y, ctx) {
         Ok(p) => p,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
 
     let trailer = if sweep_mode { "sweep" } else { "recon" };
@@ -181,11 +181,11 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
     // module doc for the carrier-selection simplification).
     let landing = match sectors::get_at(ctx.db, cx, cy).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
     let ships_here = match ships::get_at_xy(ctx.db, cx, cy).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
     let ship_chrs = ShipChr::all();
     let carriers = crate::subs::shipcarry::eligible_carriers(

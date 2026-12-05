@@ -44,8 +44,8 @@ const ALL_FLAGS: &[(char, &str, NatFlags)] = &[
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let mut nat = match nations::get_by_cnum(ctx.db, ctx.cnum).await {
         Ok(Some(n)) => n,
-        Ok(None) => return "10 Nation not found\n".to_string(),
-        Err(e) => return format!("10 database error: {e}\n"),
+        Ok(None) => return "a Nation not found\n".to_string(),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let parts: Vec<&str> = args.split_whitespace().collect();
@@ -63,7 +63,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         key.chars().next() == Some(*c) || key == *n
     }) else {
         return format!(
-            "10 Unknown flag '{}'. Try: inform, flash, beep, coastwatch, sonar, techlists\n",
+            "a Unknown flag '{}'. Try: inform, flash, beep, coastwatch, sonar, techlists\n",
             parts[0]
         );
     };
@@ -71,13 +71,13 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let pos = match parts.get(1).map(|s| s.to_ascii_lowercase()) {
         Some(s) if s == "on" => true,
         Some(s) if s == "off" => false,
-        Some(_) => return "10 Usage: toggle <flag> [on|off]\n".to_string(),
+        Some(_) => return "a Usage: toggle <flag> [on|off]\n".to_string(),
         None => !nat.flags.contains(flag),
     };
 
     nat.flags.set(flag, pos);
     if let Err(e) = nations::put(ctx.db, &nat).await {
-        return format!("10 database error: {e}\n");
+        return format!("a database error: {e}\n");
     }
 
     format!("1 {name} flag {}\n0 toggle\n", on_off(pos))

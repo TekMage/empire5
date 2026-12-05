@@ -27,13 +27,13 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     } else {
         match resolve_nation(args.trim(), ctx).await {
             Ok(c) => c,
-            Err(e) => return format!("10 {e}\n"),
+            Err(e) => return format!("a {e}\n"),
         }
     };
 
     let all_nations = match nations::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let subject_name = all_nations.iter()

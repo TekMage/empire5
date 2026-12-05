@@ -29,32 +29,32 @@ use super::ctx::CmdCtx;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Market gate
     if !ctx.config.game.opt_market {
-        return "10 The market is disabled\n".to_string();
+        return "a The market is disabled\n".to_string();
     }
 
     // Parse arguments: ITEM AMOUNT PRICE SECT
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.len() < 4 {
-        return "10 Usage: sell ITEM AMOUNT PRICE SECT\n".to_string();
+        return "a Usage: sell ITEM AMOUNT PRICE SECT\n".to_string();
     }
 
     // Parse commodity mnemonic
     let item_char = parts[0].chars().next().unwrap_or('\0');
     let item = match Item::from_mnemonic(item_char) {
         Some(i) => i,
-        None => return format!("10 Unknown commodity '{}'. Use c,m,s,g,p,i,d,b,f,o,l,h,u,r\n", parts[0]),
+        None => return format!("a Unknown commodity '{}'. Use c,m,s,g,p,i,d,b,f,o,l,h,u,r\n", parts[0]),
     };
 
     // Parse amount
     let amount: i32 = match parts[1].parse() {
         Ok(n) if n > 0 => n,
-        _ => return format!("10 Invalid amount '{}' — must be a positive integer\n", parts[1]),
+        _ => return format!("a Invalid amount '{}' — must be a positive integer\n", parts[1]),
     };
 
     // Parse price
     let price: f64 = match parts[2].parse() {
         Ok(p) if p > 0.0 => p,
-        _ => return format!("10 Invalid price '{}' — must be a positive number\n", parts[2]),
+        _ => return format!("a Invalid price '{}' — must be a positive number\n", parts[2]),
     };
     // Cap price to prevent overflow (mirrors C: price > 1000.0 → price = 1000.0)
     let price = price.min(1000.0);
@@ -62,7 +62,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Parse sector coordinates "x,y"
     let (sx, sy) = match parse_xy(parts[3]) {
         Some(pair) => pair,
-        None => return format!("10 Bad sector '{}' — expected x,y\n", parts[3]),
+        None => return format!("a Bad sector '{}' — expected x,y\n", parts[3]),
     };
 
     // Convert relative coords to absolute
@@ -72,19 +72,19 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Load the sector
     let mut sector = match sectors::get_at(ctx.db, abs_x, abs_y).await {
         Ok(Some(s)) => s,
-        Ok(None) => return format!("10 No sector at {},{}\n", sx, sy),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return format!("a No sector at {},{}\n", sx, sy),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     // Ownership check
     if sector.own != ctx.cnum && !ctx.is_deity {
-        return "10 You don't own that sector.\n".to_string();
+        return "a You don't own that sector.\n".to_string();
     }
 
     // Check available stock
     let available = sector.items.get(item) as i32;
     if available <= 0 {
-        return format!("10 You have no {} there to sell.\n", item.name());
+        return format!("a You have no {} there to sell.\n", item.name());
     }
 
     let to_sell = amount.min(available);
@@ -92,13 +92,13 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Deduct from sector inventory
     sector.items.set(item, (available - to_sell) as i16);
     if let Err(e) = sectors::put(ctx.db, &sector).await {
-        return format!("10 Failed to update sector: {e}\n");
+        return format!("a Failed to update sector: {e}\n");
     }
 
     // Create the trade lot
     let uid = match trades::next_uid(ctx.db).await {
         Ok(u) => u,
-        Err(e) => return format!("10 Failed to allocate lot ID: {e}\n"),
+        Err(e) => return format!("a Failed to allocate lot ID: {e}\n"),
     };
 
     let now = chrono::Utc::now().timestamp();
@@ -119,7 +119,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         // Rollback the sector deduction on failure
         sector.items.set(item, available as i16);
         let _ = sectors::put(ctx.db, &sector).await;
-        return format!("10 Failed to create market listing: {e}\n");
+        return format!("a Failed to create market listing: {e}\n");
     }
 
     let total = to_sell as f64 * price;

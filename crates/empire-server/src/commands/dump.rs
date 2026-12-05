@@ -55,14 +55,14 @@ pub async fn run(subcmd: &str, ctx: &CmdCtx<'_>) -> String {
         "sdump" => dump_ships(ts, ctx).await,
         "ldump" => dump_land_units(ts, ctx).await,
         "pdump" => dump_planes(ts, ctx).await,
-        _       => "10 Unknown dump subcommand\n".to_string(),
+        _       => "a Unknown dump subcommand\n".to_string(),
     }
 }
 
 async fn dump_sectors(ts: i64, ctx: &CmdCtx<'_>) -> String {
     let all = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     let mine: Vec<_> = all.into_iter()
@@ -166,7 +166,7 @@ c_del m_del c_cut m_cut\n");
 async fn dump_ships(ts: i64, ctx: &CmdCtx<'_>) -> String {
     let all = match ships::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     let mine: Vec<_> = all.into_iter()
@@ -233,7 +233,7 @@ async fn dump_ships(ts: i64, ctx: &CmdCtx<'_>) -> String {
 async fn dump_planes(ts: i64, ctx: &CmdCtx<'_>) -> String {
     let all = match planes::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     let mine: Vec<_> = all.into_iter()
@@ -273,7 +273,7 @@ async fn dump_planes(ts: i64, ctx: &CmdCtx<'_>) -> String {
 async fn dump_land_units(ts: i64, ctx: &CmdCtx<'_>) -> String {
     let all = match land_units::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     let mine: Vec<_> = all.into_iter()

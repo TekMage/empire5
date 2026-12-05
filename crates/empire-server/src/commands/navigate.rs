@@ -68,14 +68,14 @@ const SONAR_MARKER: u8 = 252;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.splitn(2, ' ').collect();
     if parts.len() < 2 {
-        return "10 Usage: navigate SHIP-SPEC ROUTE\n".to_string();
+        return "a Usage: navigate SHIP-SPEC ROUTE\n".to_string();
     }
     let ship_spec = parts[0].trim();
     let route_str = parts[1].trim();
 
     let all_ships = match ships::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
     // Read-only snapshot for the inline 'l'/'s' contact scans below, which
     // need to see every ship (including ones already advanced this same
@@ -83,7 +83,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let ships_snapshot = all_ships.clone();
     let mut all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
     let coord_map = build_coord_map(&all_sectors);
 

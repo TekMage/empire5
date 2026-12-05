@@ -39,23 +39,23 @@ pub async fn run(_args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let all_nations = match nations::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
     let mut sim_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
     let mut sim_ships = match ships::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
     let mut sim_planes = match planes::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
     let mut sim_land = match land_units::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     // Seed a fresh budget array exactly like update_main does, then run the

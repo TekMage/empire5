@@ -22,28 +22,28 @@ const MAX_NAME_LEN: usize = 24;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.splitn(2, char::is_whitespace).collect();
     if parts.len() < 2 || parts[0].is_empty() || parts[1].trim().is_empty() {
-        return "10 Usage: name SHIP# NAME  (use ~ to clear)\n".to_string();
+        return "a Usage: name SHIP# NAME  (use ~ to clear)\n".to_string();
     }
 
     let uid: i32 = match parts[0].trim().parse() {
         Ok(n) => n,
-        Err(_) => return format!("10 Invalid ship number '{}'\n", parts[0]),
+        Err(_) => return format!("a Invalid ship number '{}'\n", parts[0]),
     };
 
     let new_name = parts[1].trim().trim_matches('"');
 
     let mut all = match ships::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let ship = match all.iter_mut().find(|s| s.uid == uid) {
         Some(s) => s,
-        None => return format!("10 Ship #{uid} not found\n"),
+        None => return format!("a Ship #{uid} not found\n"),
     };
 
     if ship.own != ctx.cnum && !ctx.is_deity {
-        return format!("10 Ship #{uid} is not yours\n");
+        return format!("a Ship #{uid} is not yours\n");
     }
 
     if new_name == "~" {
@@ -54,7 +54,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     }
 
     if let Err(e) = ships::put(ctx.db, ship).await {
-        return format!("10 database error: {e}\n");
+        return format!("a database error: {e}\n");
     }
 
     let display = if ship.name.is_empty() {

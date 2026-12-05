@@ -29,7 +29,7 @@ use super::sector_sel::SectSpec;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.splitn(3, ' ').collect();
     if parts.len() < 2 {
-        return "10 Usage: designate <sector-spec> <type-char>\n".to_string();
+        return "a Usage: designate <sector-spec> <type-char>\n".to_string();
     }
     let area_spec = parts[0];
     let type_str  = parts[1].trim();
@@ -37,28 +37,28 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Parse new sector type from mnemonic character
     let new_type = match parse_sector_type(type_str) {
         Some(t) => t,
-        None => return format!("10 Unknown sector type: '{type_str}'\n"),
+        None => return format!("a Unknown sector type: '{type_str}'\n"),
     };
 
     // Validate: cannot redesignate to water, mountain, or any deity-only type
     {
         let dchr = SectorChr::for_type(new_type);
         if dchr.is_water {
-            return format!("10 Bad sector type '{}'\n", type_str);
+            return format!("a Bad sector type '{}'\n", type_str);
         }
         if dchr.is_deity && !ctx.is_deity {
-            return format!("10 Bad sector type '{}'\n", type_str);
+            return format!("a Bad sector type '{}'\n", type_str);
         }
     }
 
     let filter = match SectSpec::parse(area_spec, ctx).await {
         Ok(f) => f,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
 
     let sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let mut out = String::new();

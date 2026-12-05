@@ -50,23 +50,23 @@ use crate::subs::shipcarry;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.len() < 2 {
-        return "10 Usage: fly PLANE-SPEC DEST-SECT\n".to_string();
+        return "a Usage: fly PLANE-SPEC DEST-SECT\n".to_string();
     }
 
     let plane_spec = parts[0];
     let Some((rx, ry)) = parse_rel_xy(parts[1]) else {
-        return format!("10 Bad sector specification: '{}'\n", parts[1]);
+        return format!("a Bad sector specification: '{}'\n", parts[1]);
     };
     let dx = ctx.x_abs(rx);
     let dy = ctx.y_abs(ry);
 
     let dest = match sectors::get_at(ctx.db, dx, dy).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
     let ships_here = match ships::get_at_xy(ctx.db, dx, dy).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
     let ship_chrs = ShipChr::all();
     let carriers = shipcarry::eligible_carriers(&ships_here, ship_chrs, ctx.cnum, ctx.is_deity, dx, dy);
@@ -78,13 +78,13 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     if !sector_ok && carriers.is_empty() {
         return match &dest {
-            None => format!("10 Sector {} doesn't exist\n", ctx.format_xy(dx, dy)),
+            None => format!("a Sector {} doesn't exist\n", ctx.format_xy(dx, dy)),
             Some(s) if s.own != ctx.cnum && !ctx.is_deity => format!(
-                "10 {} is not a friendly sector — planes cannot land there.\n",
+                "a {} is not a friendly sector — planes cannot land there.\n",
                 ctx.format_xy(dx, dy),
             ),
             Some(_) => format!(
-                "10 {} is not a valid airfield/harbor — planes cannot land there.\n",
+                "a {} is not a valid airfield/harbor — planes cannot land there.\n",
                 ctx.format_xy(dx, dy),
             ),
         };
@@ -93,7 +93,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Load planes
     let all_planes = match planes::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
 
     let chrs = PlaneChr::all();
@@ -104,7 +104,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         .collect();
 
     if selected.is_empty() {
-        return "10 No planes match that specification.\n".to_string();
+        return "a No planes match that specification.\n".to_string();
     }
 
     let mut out = String::new();

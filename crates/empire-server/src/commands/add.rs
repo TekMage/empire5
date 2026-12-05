@@ -24,12 +24,12 @@ use super::ctx::CmdCtx;
 
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     if !ctx.is_deity {
-        return "10 Permission denied: deity only\n".to_string();
+        return "a Permission denied: deity only\n".to_string();
     }
 
     let parts: Vec<&str> = args.splitn(4, ' ').collect();
     if parts.len() < 4 {
-        return "10 Usage: add <cnum|?> <name> <representative> <v|p|g|d>\n".to_string();
+        return "a Usage: add <cnum|?> <name> <representative> <v|p|g|d>\n".to_string();
     }
 
     let cnum_str     = parts[0].trim();
@@ -39,10 +39,10 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     // Validate name and representative lengths
     if name_str.len() > 20 {
-        return "10 Name too long (max 20 chars)\n".to_string();
+        return "a Name too long (max 20 chars)\n".to_string();
     }
     if rep_str.len() > 20 {
-        return "10 Representative too long (max 20 chars)\n".to_string();
+        return "a Representative too long (max 20 chars)\n".to_string();
     }
 
     // Parse target status
@@ -51,7 +51,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         'p' | 'P' => NatStatus::Active,
         'g' | 'G' => NatStatus::Deity,
         'd' | 'D' => NatStatus::Unused,
-        _ => return format!("10 Unknown status char '{}'; use v/p/g/d\n", status_char),
+        _ => return format!("a Unknown status char '{}'; use v/p/g/d\n", status_char),
     };
 
     // Resolve target cnum
@@ -59,32 +59,32 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         // Find first unused slot (1..=99)
         let all = match nations::get_all(ctx.db).await {
             Ok(v) => v,
-            Err(e) => return format!("10 Database error: {e}\n"),
+            Err(e) => return format!("a Database error: {e}\n"),
         };
         let used: std::collections::HashSet<u8> = all.iter().map(|n| n.cnum).collect();
         match (1u8..=99).find(|c| !used.contains(c)) {
             Some(c) => c,
-            None => return "10 No free country slots available\n".to_string(),
+            None => return "a No free country slots available\n".to_string(),
         }
     } else {
         match cnum_str.parse::<u8>() {
             Ok(c) => c,
-            Err(_) => return format!("10 Invalid country number '{}'\n", cnum_str),
+            Err(_) => return format!("a Invalid country number '{}'\n", cnum_str),
         }
     };
 
     // Validate: cannot add or modify country 0 (deity slot)
     if target_cnum == 0 {
-        return "10 Cannot modify country 0\n".to_string();
+        return "a Cannot modify country 0\n".to_string();
     }
     if target_cnum > 99 {
-        return format!("10 Country number {} out of range (1-99)\n", target_cnum);
+        return format!("a Country number {} out of range (1-99)\n", target_cnum);
     }
 
     // Load existing nation or build a blank one
     let existing = match nations::get_by_cnum(ctx.db, target_cnum).await {
         Ok(opt) => opt,
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     let start_cash = ctx.config.game.start_cash;
@@ -124,7 +124,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     nat.passwd_hash  = String::new();  // force password reset
 
     if let Err(e) = nations::put(ctx.db, &nat).await {
-        return format!("10 Database error saving nation: {e}\n");
+        return format!("a Database error saving nation: {e}\n");
     }
 
     let action = if new_status == NatStatus::Unused { "deleted" } else { "created" };

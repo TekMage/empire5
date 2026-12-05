@@ -34,7 +34,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         "offer" | "o"  => cmd_offer(&parts[1..], ctx).await,
         "accept" | "a" => cmd_accept(&parts[1..], ctx).await,
         "repay" | "r"  => cmd_repay(&parts[1..], ctx).await,
-        _ => format!("10 Unknown loan sub-command '{sub}'. Use: list, offer, accept, repay\n"),
+        _ => format!("a Unknown loan sub-command '{sub}'. Use: list, offer, accept, repay\n"),
     }
 }
 
@@ -43,7 +43,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 async fn cmd_list(ctx: &CmdCtx<'_>) -> String {
     let all = match loans::get_for_nation(ctx.db, ctx.cnum).await {
         Ok(v) => v,
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     if all.is_empty() {
@@ -86,44 +86,44 @@ async fn cmd_list(ctx: &CmdCtx<'_>) -> String {
 async fn cmd_offer(parts: &[&str], ctx: &CmdCtx<'_>) -> String {
     // loan offer NATION AMOUNT RATE DAYS
     if parts.len() < 4 {
-        return "10 Usage: loan offer NATION AMOUNT RATE DAYS\n".to_string();
+        return "a Usage: loan offer NATION AMOUNT RATE DAYS\n".to_string();
     }
 
     // Resolve borrower nation
     let loanee_cnum = match resolve_nation(parts[0], ctx).await {
         Ok(c) => c,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
 
     if loanee_cnum == ctx.cnum {
-        return "10 You cannot offer a loan to yourself.\n".to_string();
+        return "a You cannot offer a loan to yourself.\n".to_string();
     }
 
     let amount: f64 = match parts[1].parse() {
         Ok(v) if v > 0.0 => v,
-        _ => return format!("10 Invalid amount '{}'\n", parts[1]),
+        _ => return format!("a Invalid amount '{}'\n", parts[1]),
     };
 
     let rate_pct: f64 = match parts[2].parse() {
         Ok(v) if v >= 0.0 => v,
-        _ => return format!("10 Invalid interest rate '{}'\n", parts[2]),
+        _ => return format!("a Invalid interest rate '{}'\n", parts[2]),
     };
 
     let days: i64 = match parts[3].parse() {
         Ok(v) if v > 0 => v,
-        _ => return format!("10 Invalid duration '{}' — must be positive integer\n", parts[3]),
+        _ => return format!("a Invalid duration '{}' — must be positive integer\n", parts[3]),
     };
 
     // Ensure lender has the money
     let lender = match nations::get_by_cnum(ctx.db, ctx.cnum).await {
         Ok(Some(n)) => n,
-        Ok(None) => return "10 Internal error: your nation not found\n".to_string(),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return "a Internal error: your nation not found\n".to_string(),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     if (lender.money as f64) < amount {
         return format!(
-            "10 You don't have ${amount:.2} to offer. You have ${}\n",
+            "a You don't have ${amount:.2} to offer. You have ${}\n",
             lender.money
         );
     }
@@ -133,13 +133,13 @@ async fn cmd_offer(parts: &[&str], ctx: &CmdCtx<'_>) -> String {
         .map(|r| r.is_none())
         .unwrap_or(true)
     {
-        return format!("10 Nation #{loanee_cnum} not found\n");
+        return format!("a Nation #{loanee_cnum} not found\n");
     }
 
     let now = chrono::Utc::now().timestamp();
     let uid = match loans::next_uid(ctx.db).await {
         Ok(u) => u,
-        Err(e) => return format!("10 Failed to allocate loan ID: {e}\n"),
+        Err(e) => return format!("a Failed to allocate loan ID: {e}\n"),
     };
 
     let loan = Loan {
@@ -155,7 +155,7 @@ async fn cmd_offer(parts: &[&str], ctx: &CmdCtx<'_>) -> String {
     };
 
     if let Err(e) = loans::put(ctx.db, &loan).await {
-        return format!("10 Failed to save loan offer: {e}\n");
+        return format!("a Failed to save loan offer: {e}\n");
     }
 
     let _ = telegrams::send(
@@ -176,39 +176,39 @@ async fn cmd_accept(parts: &[&str], ctx: &CmdCtx<'_>) -> String {
     // loan accept LOT#
     let uid: i32 = match parts.first().and_then(|s| s.parse().ok()) {
         Some(v) => v,
-        None => return "10 Usage: loan accept LOT#\n".to_string(),
+        None => return "a Usage: loan accept LOT#\n".to_string(),
     };
 
     let mut loan = match loans::get_by_uid(ctx.db, uid).await {
         Ok(Some(l)) => l,
-        Ok(None) => return format!("10 Loan #{uid} not found\n"),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return format!("a Loan #{uid} not found\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     if loan.loanee != ctx.cnum {
-        return format!("10 Loan #{uid} was not offered to you\n");
+        return format!("a Loan #{uid} was not offered to you\n");
     }
 
     if loan.status != LoanStatus::Offered {
-        return format!("10 Loan #{uid} is not in Offered status\n");
+        return format!("a Loan #{uid} is not in Offered status\n");
     }
 
     // Transfer funds from loaner to loanee
     let mut loaner_nat = match nations::get_by_cnum(ctx.db, loan.loaner).await {
         Ok(Some(n)) => n,
-        Ok(None) => return "10 Internal error: lender nation not found\n".to_string(),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return "a Internal error: lender nation not found\n".to_string(),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     let mut loanee_nat = match nations::get_by_cnum(ctx.db, ctx.cnum).await {
         Ok(Some(n)) => n,
-        Ok(None) => return "10 Internal error: your nation not found\n".to_string(),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return "a Internal error: your nation not found\n".to_string(),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     if (loaner_nat.money as f64) < loan.amount {
         return format!(
-            "10 The lender no longer has ${:.2} — loan offer cancelled\n",
+            "a The lender no longer has ${:.2} — loan offer cancelled\n",
             loan.amount
         );
     }
@@ -223,7 +223,7 @@ async fn cmd_accept(parts: &[&str], ctx: &CmdCtx<'_>) -> String {
 
     for r in [r1, r2, r3] {
         if let Err(e) = r {
-            return format!("10 Database error during accept: {e}\n");
+            return format!("a Database error during accept: {e}\n");
         }
     }
 
@@ -242,51 +242,51 @@ async fn cmd_accept(parts: &[&str], ctx: &CmdCtx<'_>) -> String {
 async fn cmd_repay(parts: &[&str], ctx: &CmdCtx<'_>) -> String {
     // loan repay LOT# AMOUNT
     if parts.len() < 2 {
-        return "10 Usage: loan repay LOT# AMOUNT\n".to_string();
+        return "a Usage: loan repay LOT# AMOUNT\n".to_string();
     }
 
     let uid: i32 = match parts[0].parse() {
         Ok(v) => v,
-        Err(_) => return format!("10 Invalid lot number '{}'\n", parts[0]),
+        Err(_) => return format!("a Invalid lot number '{}'\n", parts[0]),
     };
 
     let payment: f64 = match parts[1].parse() {
         Ok(v) if v > 0.0 => v,
-        _ => return format!("10 Invalid amount '{}'\n", parts[1]),
+        _ => return format!("a Invalid amount '{}'\n", parts[1]),
     };
 
     let mut loan = match loans::get_by_uid(ctx.db, uid).await {
         Ok(Some(l)) => l,
-        Ok(None) => return format!("10 Loan #{uid} not found\n"),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return format!("a Loan #{uid} not found\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     if loan.loanee != ctx.cnum {
-        return format!("10 Loan #{uid} does not belong to you\n");
+        return format!("a Loan #{uid} does not belong to you\n");
     }
 
     if loan.status != LoanStatus::Active {
-        return format!("10 Loan #{uid} is not active (status: {:?})\n", loan.status);
+        return format!("a Loan #{uid} is not active (status: {:?})\n", loan.status);
     }
 
     // Check borrower has the money
     let mut loanee_nat = match nations::get_by_cnum(ctx.db, ctx.cnum).await {
         Ok(Some(n)) => n,
-        Ok(None) => return "10 Internal error: your nation not found\n".to_string(),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return "a Internal error: your nation not found\n".to_string(),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     if (loanee_nat.money as f64) < payment {
         return format!(
-            "10 You don't have ${payment:.2} to repay. You have ${}\n",
+            "a You don't have ${payment:.2} to repay. You have ${}\n",
             loanee_nat.money
         );
     }
 
     let mut loaner_nat = match nations::get_by_cnum(ctx.db, loan.loaner).await {
         Ok(Some(n)) => n,
-        Ok(None) => return "10 Internal error: lender nation not found\n".to_string(),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return "a Internal error: lender nation not found\n".to_string(),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     // Compute how much is actually still owed
@@ -309,7 +309,7 @@ async fn cmd_repay(parts: &[&str], ctx: &CmdCtx<'_>) -> String {
 
     for r in [r1, r2, r3] {
         if let Err(e) = r {
-            return format!("10 Database error during repayment: {e}\n");
+            return format!("a Database error during repayment: {e}\n");
         }
     }
 

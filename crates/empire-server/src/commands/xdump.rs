@@ -26,12 +26,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let spec = match parse_scan_spec(input) {
         Ok(s) => s,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
 
     let result = match scan::scan(ctx.db, &spec).await {
         Ok(r) => r,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let ts = std::time::SystemTime::now()

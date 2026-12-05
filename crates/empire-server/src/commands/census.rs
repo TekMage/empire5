@@ -38,12 +38,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let spec_str = args.trim();
     let filter = match SectSpec::parse(if spec_str.is_empty() { "*" } else { spec_str }, ctx).await {
         Ok(f) => f,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
 
     let sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let mut matching: Vec<&Sector> = sectors.iter()

@@ -22,12 +22,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let spec = args.trim();
     let filter = match SectSpec::parse(if spec.is_empty() { "*" } else { spec }, ctx).await {
         Ok(f) => f,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
 
     let all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
 
     let mut out = String::new();

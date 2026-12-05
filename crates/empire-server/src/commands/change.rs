@@ -26,14 +26,14 @@ const MAX_NAME_LEN: usize = 19;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.splitn(2, ' ').collect();
     if parts.len() < 2 {
-        return "10 Usage: change country|representative <new-name>\n".to_string();
+        return "a Usage: change country|representative <new-name>\n".to_string();
     }
 
     let which = parts[0].trim().to_lowercase();
     let new_name = parts[1].trim();
 
     if new_name.is_empty() {
-        return "10 Name cannot be blank.\n".to_string();
+        return "a Name cannot be blank.\n".to_string();
     }
     let new_name = &new_name[..new_name.len().min(MAX_NAME_LEN)];
 
@@ -53,7 +53,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 Ok(Some(existing)) if existing.cnum != ctx.cnum => {
                     return format!("1 Country name '{}' is already in use.\n0 change\n", new_name);
                 }
-                Err(e) => return format!("10 DB error: {e}\n"),
+                Err(e) => return format!("a DB error: {e}\n"),
                 _ => {}
             }
 
@@ -62,7 +62,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             }
             nat.name = new_name.to_string();
             if let Err(e) = nations::put(ctx.db, &nat).await {
-                return format!("10 DB error: {e}\n");
+                return format!("a DB error: {e}\n");
             }
             let msg = if charge > 0 {
                 format!("1 Country name changed to '{}' (cost: ${charge}).\n0 change\n", nat.name)
@@ -74,10 +74,10 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         "representative" | "rep" | "r" | "p" => {
             nat.representative = new_name.to_string();
             if let Err(e) = nations::put(ctx.db, &nat).await {
-                return format!("10 DB error: {e}\n");
+                return format!("a DB error: {e}\n");
             }
             format!("1 Representative name changed to '{}'.\n0 change\n", nat.representative)
         }
-        _ => "10 Usage: change country|representative <new-name>\n".to_string(),
+        _ => "a Usage: change country|representative <new-name>\n".to_string(),
     }
 }

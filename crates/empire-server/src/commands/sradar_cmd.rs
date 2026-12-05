@@ -39,11 +39,11 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let all_ships = match ships::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
     let all_sectors = match empire_db::sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
     let coord_map = build_coord_map(&all_sectors);
 
@@ -52,7 +52,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let mut bm = match bmap::get_bmap(ctx.db, ctx.cnum, wx as usize, wy as usize).await {
         Ok(b) => b,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
     seed_bmap_if_blank(&mut bm, &all_sectors, ctx.cnum);
 

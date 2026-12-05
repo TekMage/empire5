@@ -38,12 +38,12 @@ use super::sector_sel::parse_rel_xy;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.splitn(3, ' ').collect();
     if parts.len() < 2 {
-        return "10 Usage: assault SECT SHIP-SPEC [TROOPS]\n".to_string();
+        return "a Usage: assault SECT SHIP-SPEC [TROOPS]\n".to_string();
     }
 
     // Parse target sector
     let Some((rx, ry)) = parse_rel_xy(parts[0]) else {
-        return format!("10 Bad sector: {}\n", parts[0]);
+        return format!("a Bad sector: {}\n", parts[0]);
     };
     let tx = ctx.x_abs(rx);
     let ty = ctx.y_abs(ry);
@@ -54,7 +54,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     // Load target sector
     let Ok(Some(mut target)) = sectors::get_at(ctx.db, tx, ty).await else {
-        return format!("10 Sector {},{} doesn't exist\n", rx, ry);
+        return format!("a Sector {},{} doesn't exist\n", rx, ry);
     };
 
     // Cannot assault mountains, sea, sanctuaries
@@ -75,7 +75,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     //   (c) is in a sea sector adjacent to the target (or at target if coastal)
     let all_ships = match ships::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let mut out = String::new();

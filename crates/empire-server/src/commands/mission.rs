@@ -53,7 +53,7 @@ mod mission_code {
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.len() < 3 {
-        return "10 Usage: mission UNIT-TYPE UNIT-SPEC MISSION-TYPE [RADIUS]\n".to_string();
+        return "a Usage: mission UNIT-TYPE UNIT-SPEC MISSION-TYPE [RADIUS]\n".to_string();
     }
 
     let unit_type = parts[0].to_lowercase();
@@ -66,7 +66,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let mission_code = match parse_mission(mission_char) {
         Some(m) => m,
         None => return format!(
-            "10 Unknown mission type '{}'. Use o/i/s/e/r/a/p/b.\n",
+            "a Unknown mission type '{}'. Use o/i/s/e/r/a/p/b.\n",
             mission_char
         ),
     };
@@ -80,7 +80,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         "s" | "ship" => {
             let all = match ships::get_all(ctx.db).await {
                 Ok(v) => v,
-                Err(e) => return format!("10 DB error: {e}\n"),
+                Err(e) => return format!("a DB error: {e}\n"),
             };
             for mut ship in all {
                 if ship.own != ctx.cnum && !ctx.is_deity { continue; }
@@ -97,7 +97,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         "p" | "plane" => {
             let all = match planes::get_all(ctx.db).await {
                 Ok(v) => v,
-                Err(e) => return format!("10 DB error: {e}\n"),
+                Err(e) => return format!("a DB error: {e}\n"),
             };
             for mut plane in all {
                 if plane.own != ctx.cnum && !ctx.is_deity { continue; }
@@ -114,7 +114,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         "l" | "land" => {
             let all = match land_units::get_all(ctx.db).await {
                 Ok(v) => v,
-                Err(e) => return format!("10 DB error: {e}\n"),
+                Err(e) => return format!("a DB error: {e}\n"),
             };
             for mut unit in all {
                 if unit.own != ctx.cnum && !ctx.is_deity { continue; }
@@ -130,7 +130,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         }
         other => {
             return format!(
-                "10 Unknown unit type '{other}'. Use s(ship), p(lane), l(and).\n"
+                "a Unknown unit type '{other}'. Use s(ship), p(lane), l(and).\n"
             );
         }
     }

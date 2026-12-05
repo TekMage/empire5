@@ -46,7 +46,7 @@ use super::sector_sel::parse_rel_xy;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.splitn(2, ' ').collect();
     if parts.len() < 2 {
-        return "10 Usage: march UNIT-SPEC ROUTE\n".to_string();
+        return "a Usage: march UNIT-SPEC ROUTE\n".to_string();
     }
     let unit_spec = parts[0].trim();
     let route_str = parts[1].trim();
@@ -54,7 +54,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Load matching land units
     let all_units = match land_units::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let mut out = String::new();

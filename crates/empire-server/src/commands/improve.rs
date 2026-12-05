@@ -144,7 +144,7 @@ fn plan_improve(
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.is_empty() {
-        return "10 Usage: improve <road|rail|defense> SECT-SPEC [AMOUNT]\n".to_string();
+        return "a Usage: improve <road|rail|defense> SECT-SPEC [AMOUNT]\n".to_string();
     }
 
     // The reference matches a two-letter prefix: ro/ad, ra/il, de/fense.
@@ -156,16 +156,16 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     } else if kind.starts_with("de") {
         Infra::Defense
     } else {
-        return "10 Improve what ('road', 'rail' or 'defense')?\n".to_string();
+        return "a Improve what ('road', 'rail' or 'defense')?\n".to_string();
     };
 
     let chr = infra.chr();
     if !chr.enabled {
-        return format!("10 {} improvement is disabled.\n", chr.name);
+        return format!("a {} improvement is disabled.\n", chr.name);
     }
 
     let Some(&spec_str) = parts.get(1) else {
-        return "10 Usage: improve <road|rail|defense> SECT-SPEC [AMOUNT]\n".to_string();
+        return "a Usage: improve <road|rail|defense> SECT-SPEC [AMOUNT]\n".to_string();
     };
 
     // Percentage points to buy; None means "as much as the sector can afford".
@@ -173,17 +173,17 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         None => None,
         Some(s) => match s.parse::<i32>() {
             Ok(n) if n >= 0 => Some(n),
-            _ => return format!("10 Invalid amount '{s}'\n"),
+            _ => return format!("a Invalid amount '{s}'\n"),
         },
     };
 
     let filter = match SectSpec::parse(spec_str, ctx).await {
         Ok(f) => f,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
     let all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let mut out = String::new();
@@ -276,7 +276,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     }
 
     if improved == 0 {
-        out.push_str(&format!("10 {}: No sector(s)\n", parts[0]));
+        out.push_str(&format!("a {}: No sector(s)\n", parts[0]));
         return out;
     }
 

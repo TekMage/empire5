@@ -27,14 +27,14 @@ use super::ctx::CmdCtx;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.splitn(3, ' ').collect();
     if parts.len() < 2 {
-        return "10 Usage: declare <alliance|friendly|neutral|hostile|war> <country>\n".to_string();
+        return "a Usage: declare <alliance|friendly|neutral|hostile|war> <country>\n".to_string();
     }
 
     let rel_word = parts[0].trim();
     let rel = match relations::Relation::from_char(rel_word.chars().next().unwrap_or(' ')) {
         Some(r) => r,
         None => return format!(
-            "10 Unknown declaration: '{}' (use alliance/friendly/neutral/hostile/war)\n",
+            "a Unknown declaration: '{}' (use alliance/friendly/neutral/hostile/war)\n",
             rel_word
         ),
     };
@@ -43,7 +43,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let as_cnum = if ctx.is_deity && parts.len() >= 3 {
         match parts[2].trim().parse::<u8>() {
             Ok(n) => n,
-            Err(_) => return "10 Invalid deity cnum argument.\n".to_string(),
+            Err(_) => return "a Invalid deity cnum argument.\n".to_string(),
         }
     } else {
         ctx.cnum
@@ -51,7 +51,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let all_nations = match nations::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let targets: Vec<u8> = if target_spec == "*" {
@@ -73,7 +73,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     };
 
     if targets.is_empty() {
-        return format!("10 No such country: '{}'\n", target_spec);
+        return format!("a No such country: '{}'\n", target_spec);
     }
 
     let mut out = String::new();

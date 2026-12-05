@@ -37,7 +37,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Parse: <x,y> <path> <comm> <amount>
     let parts: Vec<&str> = args.splitn(4, ' ').collect();
     if parts.len() < 4 {
-        return "10 Usage: explore <x,y> <path> <comm> <amount>\n".to_string();
+        return "a Usage: explore <x,y> <path> <comm> <amount>\n".to_string();
     }
     let xy_str   = parts[0];
     let path_str = parts[1];
@@ -46,42 +46,42 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let (rel_x, rel_y) = match parse_xy(xy_str) {
         Some(v) => v,
-        None => return format!("10 Bad sector: {xy_str}\n"),
+        None => return format!("a Bad sector: {xy_str}\n"),
     };
     let abs_x = ctx.x_abs(rel_x);
     let abs_y = ctx.y_abs(rel_y);
 
     let item = match item_from_str(comm_str) {
         Some(i) => i,
-        None => return format!("10 Unknown commodity: {comm_str}\n"),
+        None => return format!("a Unknown commodity: {comm_str}\n"),
     };
 
     let amount: i16 = match amt_str.parse() {
         Ok(n) if n > 0 => n,
-        _ => return format!("10 Bad amount: {amt_str}\n"),
+        _ => return format!("a Bad amount: {amt_str}\n"),
     };
 
     // Load starting sector — must be owned by this player
     let mut src = match sectors::get_at(ctx.db, abs_x, abs_y).await {
         Ok(Some(s)) => s,
-        Ok(None)    => return format!("10 Sector {rel_x},{rel_y} does not exist\n"),
-        Err(e)      => return format!("10 DB error: {e}\n"),
+        Ok(None)    => return format!("a Sector {rel_x},{rel_y} does not exist\n"),
+        Err(e)      => return format!("a DB error: {e}\n"),
     };
     if src.own != ctx.cnum {
-        return format!("10 You don't own {rel_x},{rel_y}\n");
+        return format!("a You don't own {rel_x},{rel_y}\n");
     }
 
     // Check source has enough of the commodity
     let have = src.items.get(item);
     if have < amount {
         return format!(
-            "10 {rel_x},{rel_y} has only {have} {}, need {amount}\n",
+            "a {rel_x},{rel_y} has only {have} {}, need {amount}\n",
             item.name()
         );
     }
 
     if src.mobil <= 0 {
-        return format!("10 No mobility in {rel_x},{rel_y}\n");
+        return format!("a No mobility in {rel_x},{rel_y}\n");
     }
 
     // Parse path string and walk it
@@ -107,7 +107,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         let dest = match sectors::get_at(ctx.db, nx, ny).await {
             Ok(Some(s)) => s,
             Ok(None)    => { out.push_str("1 Off the world\n"); break; }
-            Err(e)      => { out.push_str(&format!("10 DB error: {e}\n")); break; }
+            Err(e)      => { out.push_str(&format!("a DB error: {e}\n")); break; }
         };
 
         let dest_rel = ctx.format_xy(dest.x, dest.y);
@@ -178,7 +178,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     src.items.add(item, -amount);
     src.mobil = mobility_left.round().clamp(0.0, 127.0) as i8;
     if let Err(e) = sectors::put(ctx.db, &src).await {
-        out.push_str(&format!("10 DB error updating source: {e}\n"));
+        out.push_str(&format!("a DB error updating source: {e}\n"));
         out.push_str("0 explore\n");
         return out;
     }
@@ -188,7 +188,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         Ok(Some(mut dest)) => {
             dest.items.add(item, amount);
             if let Err(e) = sectors::put(ctx.db, &dest).await {
-                out.push_str(&format!("10 DB error depositing at {final_rel}: {e}\n"));
+                out.push_str(&format!("a DB error depositing at {final_rel}: {e}\n"));
             } else {
                 out.push_str(&format!(
                     "1 {} {} moved to {}\n",
@@ -196,8 +196,8 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 ));
             }
         }
-        Ok(None) => out.push_str(&format!("10 Destination {final_rel} vanished\n")),
-        Err(e)   => out.push_str(&format!("10 DB error at destination: {e}\n")),
+        Ok(None) => out.push_str(&format!("a Destination {final_rel} vanished\n")),
+        Err(e)   => out.push_str(&format!("a DB error at destination: {e}\n")),
     }
 
     out.push_str("0 explore\n");

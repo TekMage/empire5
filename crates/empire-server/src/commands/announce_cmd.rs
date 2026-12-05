@@ -19,7 +19,7 @@ use super::ctx::CmdCtx;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let body = args.trim();
     if body.is_empty() {
-        return "10 Usage: announce <message>\n".to_string();
+        return "a Usage: announce <message>\n".to_string();
     }
 
     let dated = {
@@ -39,6 +39,6 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     match empire_db::telegrams::announce(ctx.db, ctx.cnum, &full_body).await {
         Ok(_)  => format!("1 Announcement sent to all nations.\n0 announce\n"),
-        Err(e) => format!("10 Failed to send announcement: {e}\n"),
+        Err(e) => format!("a Failed to send announcement: {e}\n"),
     }
 }

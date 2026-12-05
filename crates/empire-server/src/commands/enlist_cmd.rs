@@ -34,26 +34,26 @@ use super::sector_sel::SectSpec;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.len() < 2 {
-        return "10 Usage: enlist <sector-spec> <amount>\n".to_string();
+        return "a Usage: enlist <sector-spec> <amount>\n".to_string();
     }
 
     let sect_spec = parts[0];
     let wanted: i16 = match parts[1].parse() {
         Ok(n) => n,
-        Err(_) => return format!("10 Invalid amount '{}'\n", parts[1]),
+        Err(_) => return format!("a Invalid amount '{}'\n", parts[1]),
     };
     if wanted <= 0 {
-        return "10 Amount must be positive\n".to_string();
+        return "a Amount must be positive\n".to_string();
     }
 
     let filter = match SectSpec::parse(sect_spec, ctx).await {
         Ok(f) => f,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
 
     let all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let mut out = String::new();

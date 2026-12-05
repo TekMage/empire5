@@ -96,12 +96,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Direction may be a char (u j n b g y $ .) or +N numeric (ptkei: +0..+6, +$).
     let parts: Vec<&str> = args.splitn(4, ' ').collect();
     if parts.len() < 3 {
-        return "10 Usage: deliver <item> <sect-spec> [threshold] <direction>\n".to_string();
+        return "a Usage: deliver <item> <sect-spec> [threshold] <direction>\n".to_string();
     }
 
     let item = match parse_item(parts[0].trim()) {
         Some(i) => i,
-        None => return format!("10 Unknown commodity: '{}'\n", parts[0]),
+        None => return format!("a Unknown commodity: '{}'\n", parts[0]),
     };
 
     let area_spec = parts[1].trim();
@@ -111,7 +111,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let (set_threshold, threshold_val, dir_str) = if parts.len() == 4 {
         let t: i16 = match parts[2].trim().parse() {
             Ok(v) => v,
-            Err(_) => return format!("10 Invalid threshold '{}'\n", parts[2]),
+            Err(_) => return format!("a Invalid threshold '{}'\n", parts[2]),
         };
         (true, t, parts[3].trim())
     } else {
@@ -121,17 +121,17 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let dir: u8 = match parse_dir_str(dir_str) {
         Some(d) => d,
-        None => return format!("10 Unknown direction '{}'; use: . u j n b g y $ or +0..+7\n", dir_str),
+        None => return format!("a Unknown direction '{}'; use: . u j n b g y $ or +0..+7\n", dir_str),
     };
 
     let filter = match SectSpec::parse(area_spec, ctx).await {
         Ok(f) => f,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
 
     let all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     let item_idx = item as usize;

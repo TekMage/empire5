@@ -60,8 +60,8 @@ pub mod code {
     pub const NOECHO: &str = "5";   // C_NOECHO — suppress client echo
     pub const PROMPT: &str = "6";   // C_PROMPT — ready for command
     pub const ABORT:  &str = "7";   // C_ABORT  — command aborted
-    pub const CMDERR: &str = "10";  // C_CMDERR — command error (0xA)
-    pub const BADCMD: &str = "11";  // C_BADCMD — unknown command (0xB)
+    pub const CMDERR: &str = "a";   // C_CMDERR — command error (0xA; ids are base 36)
+    pub const BADCMD: &str = "b";   // C_BADCMD — unknown command (0xB)
 }
 
 /// Protocol version sent to the client after a successful play command.

@@ -25,12 +25,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let _ = args; // no arguments used
 
     if !ctx.config.game.opt_market {
-        return "10 The market is disabled\n".to_string();
+        return "a The market is disabled\n".to_string();
     }
 
     let lots = match trades::get_active(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     let mut out = String::new();

@@ -22,7 +22,7 @@ use super::ctx::CmdCtx;
 /// `enable` — allow the update engine to run ticks.
 pub async fn run_enable(ctx: &CmdCtx<'_>) -> String {
     if !ctx.is_deity {
-        return "10 Permission denied: deity only\n".to_string();
+        return "a Permission denied: deity only\n".to_string();
     }
     ctx.state.updates_enabled.store(true, Ordering::Relaxed);
     "1 Updates are enabled\n0 enable\n".to_string()
@@ -31,7 +31,7 @@ pub async fn run_enable(ctx: &CmdCtx<'_>) -> String {
 /// `disable` — prevent the update engine from running ticks.
 pub async fn run_disable(ctx: &CmdCtx<'_>) -> String {
     if !ctx.is_deity {
-        return "10 Permission denied: deity only\n".to_string();
+        return "a Permission denied: deity only\n".to_string();
     }
     ctx.state.updates_enabled.store(false, Ordering::Relaxed);
     "1 Updates are disabled\n0 disable\n".to_string()

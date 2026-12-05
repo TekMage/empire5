@@ -43,12 +43,12 @@ use crate::subs::takeover::takeover_sector;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.is_empty() {
-        return "10 Usage: attack SECT [UNIT-SPEC] [EXTRA-MIL]\n".to_string();
+        return "a Usage: attack SECT [UNIT-SPEC] [EXTRA-MIL]\n".to_string();
     }
 
     // Parse target sector coordinate
     let Some((rx, ry)) = parse_rel_xy(parts[0]) else {
-        return format!("10 Bad sector specification: '{}'\n", parts[0]);
+        return format!("a Bad sector specification: '{}'\n", parts[0]);
     };
     let tx = ctx.x_abs(rx);
     let ty = ctx.y_abs(ry);
@@ -64,14 +64,14 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Load target sector
     let target_sector = match sectors::get_at(ctx.db, tx, ty).await {
         Ok(Some(s)) => s,
-        Ok(None) => return format!("10 Sector {} doesn't exist\n", ctx.format_xy(tx, ty)),
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Ok(None) => return format!("a Sector {} doesn't exist\n", ctx.format_xy(tx, ty)),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
 
     // Cannot attack own sector
     if target_sector.own == ctx.cnum {
         return format!(
-            "10 Sector {} is your own sector.\n",
+            "a Sector {} is your own sector.\n",
             ctx.format_xy(tx, ty)
         );
     }
@@ -79,7 +79,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Cannot attack unowned sectors (nothing to conquer from no one)
     if target_sector.own == 0 && !ctx.is_deity {
         return format!(
-            "10 Sector {} is unowned — use 'march' to occupy it.\n",
+            "a Sector {} is unowned — use 'march' to occupy it.\n",
             ctx.format_xy(tx, ty)
         );
     }
@@ -88,7 +88,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     if !ctx.is_deity && target_sector.own != 0 {
         let rel = match relations::get(ctx.db, ctx.cnum, target_sector.own).await {
             Ok(r)  => r,
-            Err(e) => return format!("10 DB error: {e}\n"),
+            Err(e) => return format!("a DB error: {e}\n"),
         };
         if !at_war(ctx.nat.status, rel) {
             // Load defender name for message
@@ -97,7 +97,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 _ => format!("nation #{}", target_sector.own),
             };
             return format!(
-                "10 You are not at war with {def_name}. Declare war first.\n"
+                "a You are not at war with {def_name}. Declare war first.\n"
             );
         }
     }
@@ -105,7 +105,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Gather attacking land units (owned by player, not on a ship, matching spec)
     let all_units = match land_units::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
 
     let att_units: Vec<_> = all_units.iter()

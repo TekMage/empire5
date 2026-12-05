@@ -27,7 +27,7 @@ use super::sector_sel::{SectSpec, parse_rel_xy};
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.splitn(2, ' ').collect();
     if parts.is_empty() || parts[0].is_empty() {
-        return "10 Usage: distribute <sect-spec> [<X,Y>|.|h]\n".to_string();
+        return "a Usage: distribute <sect-spec> [<X,Y>|.|h]\n".to_string();
     }
 
     let area_spec = parts[0].trim();
@@ -35,12 +35,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let filter = match SectSpec::parse(area_spec, ctx).await {
         Ok(f) => f,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
 
     let all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     let mut out = String::new();
@@ -77,7 +77,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 Some((rx, ry)) => (ctx.x_abs(rx), ctx.y_abs(ry)),
                 None => {
                     out.push_str(&format!(
-                        "10 Bad destination '{}'\n", dest_spec
+                        "a Bad destination '{}'\n", dest_spec
                     ));
                     return out;
                 }

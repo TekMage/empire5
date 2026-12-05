@@ -43,13 +43,13 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let realm = match resolve_realm_filter(&filters, ctx).await {
         Ok(r) => r,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
     let type_filter = filters.iter().find(|(k, _)| *k == "type").map(|(_, v)| *v);
 
     let all = match land_units::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let mine: Vec<_> = all.into_iter()

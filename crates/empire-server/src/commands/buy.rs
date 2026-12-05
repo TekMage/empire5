@@ -24,7 +24,7 @@ use super::ctx::CmdCtx;
 
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     if !ctx.config.game.opt_market {
-        return "10 The market is disabled\n".to_string();
+        return "a The market is disabled\n".to_string();
     }
 
     let arg = args.trim();
@@ -33,7 +33,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     } else {
         match arg.parse::<i32>() {
             Ok(lot_uid) => purchase_lot(lot_uid, ctx).await,
-            Err(_) => "10 Usage: buy [LOT#]\n".to_string(),
+            Err(_) => "a Usage: buy [LOT#]\n".to_string(),
         }
     }
 }
@@ -42,7 +42,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 async fn list_market(ctx: &CmdCtx<'_>) -> String {
     let lots = match trades::get_active(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     if lots.is_empty() {
@@ -78,16 +78,16 @@ async fn purchase_lot(uid: i32, ctx: &CmdCtx<'_>) -> String {
     // Load the lot
     let mut lot = match trades::get_by_uid(ctx.db, uid).await {
         Ok(Some(l)) => l,
-        Ok(None) => return format!("10 Lot #{uid} does not exist.\n"),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return format!("a Lot #{uid} does not exist.\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     if lot.bought {
-        return format!("10 Lot #{uid} has already been purchased.\n");
+        return format!("a Lot #{uid} has already been purchased.\n");
     }
 
     if lot.seller == ctx.cnum && !ctx.is_deity {
-        return "10 You can't buy your own lot.\n".to_string();
+        return "a You can't buy your own lot.\n".to_string();
     }
 
     let cost = lot.amount as f64 * lot.price;
@@ -95,13 +95,13 @@ async fn purchase_lot(uid: i32, ctx: &CmdCtx<'_>) -> String {
     // Load buyer nation
     let mut buyer_nat = match nations::get_by_cnum(ctx.db, ctx.cnum).await {
         Ok(Some(n)) => n,
-        Ok(None) => return "10 Internal error: your nation not found\n".to_string(),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return "a Internal error: your nation not found\n".to_string(),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     if (buyer_nat.money as f64) < cost {
         return format!(
-            "10 You can't afford lot #{uid}: costs ${cost:.2}, you have ${}\n",
+            "a You can't afford lot #{uid}: costs ${cost:.2}, you have ${}\n",
             buyer_nat.money
         );
     }
@@ -109,15 +109,15 @@ async fn purchase_lot(uid: i32, ctx: &CmdCtx<'_>) -> String {
     // Load seller nation
     let mut seller_nat = match nations::get_by_cnum(ctx.db, lot.seller).await {
         Ok(Some(n)) => n,
-        Ok(None) => return "10 Internal error: seller nation not found\n".to_string(),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return "a Internal error: seller nation not found\n".to_string(),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     // Find delivery sector: buyer's capital, falling back to any owned sector
     let delivery_sector = match find_delivery_sector(ctx).await {
         Ok(Some(s)) => s,
-        Ok(None) => return "10 You have no sectors to receive delivery.\n".to_string(),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return "a You have no sectors to receive delivery.\n".to_string(),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     let (del_x, del_y) = (delivery_sector.x, delivery_sector.y);
@@ -128,7 +128,7 @@ async fn purchase_lot(uid: i32, ctx: &CmdCtx<'_>) -> String {
     let new_total = current + lot.amount;
     if new_total > i16::MAX as i32 {
         return format!(
-            "10 Your sector at {del_x},{del_y} cannot hold {} more {}: currently holds {current}\n",
+            "a Your sector at {del_x},{del_y} cannot hold {} more {}: currently holds {current}\n",
             lot.amount,
             lot.item.name()
         );
@@ -153,7 +153,7 @@ async fn purchase_lot(uid: i32, ctx: &CmdCtx<'_>) -> String {
 
     for r in [r1, r2, r3, r4] {
         if let Err(e) = r {
-            return format!("10 Database error during purchase: {e}\n");
+            return format!("a Database error during purchase: {e}\n");
         }
     }
 

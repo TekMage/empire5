@@ -52,7 +52,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Update news_time to now so next call shows only new events
     let mut nat = match nations::get_by_cnum(ctx.db, ctx.cnum).await {
         Ok(Some(n)) => n,
-        _ => return "10 Internal error: nation not found\n".to_string(),
+        _ => return "a Internal error: nation not found\n".to_string(),
     };
     nat.news_time = now;
     let _ = nations::put(ctx.db, &nat).await;
@@ -60,7 +60,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Fetch news items
     let items = match news::get_since(ctx.db, since_ts).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     // Load nation names for display

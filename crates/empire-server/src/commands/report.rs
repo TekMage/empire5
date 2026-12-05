@@ -32,7 +32,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Determine which nations to show.
     let all_nations = match nations::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
 
     let targets: Vec<Nation> = if arg.is_empty() || arg == "*" {
@@ -43,7 +43,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     } else if let Ok(cnum) = arg.parse::<u8>() {
         all_nations.into_iter().filter(|n| n.cnum == cnum).collect()
     } else {
-        return "10 Usage: report [*|<nation>]\n".to_string();
+        return "a Usage: report [*|<nation>]\n".to_string();
     };
 
     let mut out = String::new();

@@ -38,7 +38,7 @@ use super::ctx::CmdCtx;
 pub async fn run(args: &str, _ctx: &CmdCtx<'_>) -> String {
     let filename = args.trim();
     if filename.is_empty() {
-        return "10 Usage: execute <filename>\n".to_string();
+        return "a Usage: execute <filename>\n".to_string();
     }
     // C_EXECUTE (0xC), written in base 36 as the client expects.  The
     // client opens `filename` locally and feeds its lines back as commands.

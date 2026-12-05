@@ -46,7 +46,7 @@ use crate::subs::shpsub::ship_spec_matches;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.len() < 2 {
-        return "10 Usage: scuttle <s|p|l> <spec>\n".to_string();
+        return "a Usage: scuttle <s|p|l> <spec>\n".to_string();
     }
     let kind = parts[0];
     let spec = parts[1];
@@ -55,14 +55,14 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         Some('s') => scuttle_ships(spec, ctx).await,
         Some('p') => scuttle_planes(spec, ctx).await,
         Some('l') => scuttle_land(spec, ctx).await,
-        _ => "10 Ships, land units, or planes only! (s, l, p)\n".to_string(),
+        _ => "a Ships, land units, or planes only! (s, l, p)\n".to_string(),
     }
 }
 
 async fn scuttle_ships(spec: &str, ctx: &CmdCtx<'_>) -> String {
     let all_ships = match ships::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
     let chrs = ShipChr::all();
     let mut out = String::new();
@@ -100,7 +100,7 @@ async fn scuttle_ships(spec: &str, ctx: &CmdCtx<'_>) -> String {
 async fn scuttle_planes(spec: &str, ctx: &CmdCtx<'_>) -> String {
     let all_planes = match planes::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
     let chrs = PlaneChr::all();
     let mut out = String::new();
@@ -128,7 +128,7 @@ async fn scuttle_planes(spec: &str, ctx: &CmdCtx<'_>) -> String {
 async fn scuttle_land(spec: &str, ctx: &CmdCtx<'_>) -> String {
     let all_units = match land_units::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
     let chrs = LandChr::all();
     let mut out = String::new();

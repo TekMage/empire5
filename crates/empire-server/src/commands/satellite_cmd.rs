@@ -43,37 +43,37 @@ enum ReportType { All, Sect, Ship, Land }
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.is_empty() {
-        return "10 Usage: satellite PLANE-UID [sect|ship|land]\n".to_string();
+        return "a Usage: satellite PLANE-UID [sect|ship|land]\n".to_string();
     }
     let Ok(pln_uid) = parts[0].parse::<i32>() else {
-        return format!("10 Bad plane uid '{}'\n", parts[0]);
+        return format!("a Bad plane uid '{}'\n", parts[0]);
     };
     let report_type = match parts.get(1).copied() {
         None => ReportType::All,
         Some("sect") => ReportType::Sect,
         Some("ship") => ReportType::Ship,
         Some("land") => ReportType::Land,
-        Some(other) => return format!("10 Unknown report type '{other}' (want sect|ship|land)\n"),
+        Some(other) => return format!("a Unknown report type '{other}' (want sect|ship|land)\n"),
     };
 
     let plane = match planes::get(ctx.db, pln_uid).await {
         Ok(Some(p)) => p,
-        Ok(None) => return "10 No such plane\n".to_string(),
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Ok(None) => return "a No such plane\n".to_string(),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
     if plane.own != ctx.cnum && !ctx.is_deity {
-        return format!("10 You don't own plane #{pln_uid}\n");
+        return format!("a You don't own plane #{pln_uid}\n");
     }
     let Some(chr) = PlaneChr::for_type(plane.plane_type as usize) else {
-        return "10 Unknown plane type\n".to_string();
+        return "a Unknown plane type\n".to_string();
     };
     if !sat_is_in_orbit(&plane, chr) {
-        return format!("10 {} isn't in orbit\n", chr.name);
+        return format!("a {} isn't in orbit\n", chr.name);
     }
     let plane_mob_max = ctx.config.rates.plane_mob_max;
     if !sat_is_ready(&plane, plane_mob_max) {
         return format!(
-            "10 {} doesn't have enough mobility (needs {plane_mob_max})\n", chr.name
+            "a {} doesn't have enough mobility (needs {plane_mob_max})\n", chr.name
         );
     }
 
@@ -112,13 +112,13 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
     let coord_map = build_coord_map(&all_sectors);
 
     let mut bm = match bmap::get_bmap(ctx.db, ctx.cnum, wx as usize, wy as usize).await {
         Ok(b) => b,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
     seed_bmap_if_blank(&mut bm, &all_sectors, ctx.cnum);
 
@@ -167,7 +167,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     if matches!(report_type, ReportType::All | ReportType::Ship) && (spy || image) {
         let all_ships = match ships::get_all(ctx.db).await {
             Ok(v) => v,
-            Err(e) => return format!("10 DB error: {e}\n"),
+            Err(e) => return format!("a DB error: {e}\n"),
         };
         let mut crackle = 0usize;
         let mut count = 0u32;
@@ -216,7 +216,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     if matches!(report_type, ReportType::All | ReportType::Land) && (spy || image) {
         let all_units = match land_units::get_all(ctx.db).await {
             Ok(v) => v,
-            Err(e) => return format!("10 DB error: {e}\n"),
+            Err(e) => return format!("a DB error: {e}\n"),
         };
         let mut rng = StdRng::from_entropy();
         let mut crackle = 0usize;

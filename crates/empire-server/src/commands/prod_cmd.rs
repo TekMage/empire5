@@ -31,12 +31,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let filter = match SectSpec::parse(spec_str, ctx).await {
         Ok(f) => f,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
 
     let all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     // Build nation-level lookup for tech and education

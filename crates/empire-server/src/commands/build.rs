@@ -45,7 +45,7 @@ use super::sector_sel::SectSpec;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.is_empty() {
-        return "10 Usage: build s|l|p|b|t SECT-SPEC ...\n".to_string();
+        return "a Usage: build s|l|p|b|t SECT-SPEC ...\n".to_string();
     }
     let what = parts[0];
 
@@ -65,7 +65,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     }
 
     if parts.len() < 3 {
-        return "10 Usage: build s|l|p SECT-SPEC TYPE-NUMBER [COUNT]\n".to_string();
+        return "a Usage: build s|l|p SECT-SPEC TYPE-NUMBER [COUNT]\n".to_string();
     }
     let sect_spec = parts[1];
     let type_str = parts[2];
@@ -73,11 +73,11 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         match parts[3].parse::<u32>() {
             Ok(n) => {
                 if n > 1 && !ctx.is_deity {
-                    return "10 Only deity can build more than one at a time\n".to_string();
+                    return "a Only deity can build more than one at a time\n".to_string();
                 }
                 n
             }
-            Err(_) => return "10 Invalid count\n".to_string(),
+            Err(_) => return "a Invalid count\n".to_string(),
         }
     } else {
         1
@@ -85,14 +85,14 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let type_idx: usize = match type_str.parse::<usize>() {
         Ok(n) => n,
-        Err(_) => return format!("10 Invalid type number '{}'\n", type_str),
+        Err(_) => return format!("a Invalid type number '{}'\n", type_str),
     };
 
     match what {
         "s" | "ship"  => build_ships(ctx, sect_spec, type_idx, count).await,
         "l" | "land"  => build_land(ctx, sect_spec, type_idx, count).await,
         "p" | "plane" => build_planes(ctx, sect_spec, type_idx, count).await,
-        _ => "10 Usage: build s|l|p|b|t SECT-SPEC ...\n".to_string(),
+        _ => "a Usage: build s|l|p|b|t SECT-SPEC ...\n".to_string(),
     }
 }
 
@@ -101,17 +101,17 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 async fn build_ships(ctx: &CmdCtx<'_>, sect_spec: &str, type_idx: usize, count: u32) -> String {
     let mchr = match ShipChr::for_type(type_idx) {
         Some(c) => c,
-        None => return format!("10 Unknown ship type {type_idx}\n"),
+        None => return format!("a Unknown ship type {type_idx}\n"),
     };
 
     let filter = match SectSpec::parse(sect_spec, ctx).await {
         Ok(f) => f,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
 
     let all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let mut out = String::new();
@@ -251,17 +251,17 @@ async fn build_ships(ctx: &CmdCtx<'_>, sect_spec: &str, type_idx: usize, count: 
 async fn build_land(ctx: &CmdCtx<'_>, sect_spec: &str, type_idx: usize, count: u32) -> String {
     let lchr = match LandChr::for_type(type_idx) {
         Some(c) => c,
-        None => return format!("10 Unknown land unit type {type_idx}\n"),
+        None => return format!("a Unknown land unit type {type_idx}\n"),
     };
 
     let filter = match SectSpec::parse(sect_spec, ctx).await {
         Ok(f) => f,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
 
     let all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let mut out = String::new();
@@ -387,17 +387,17 @@ async fn build_land(ctx: &CmdCtx<'_>, sect_spec: &str, type_idx: usize, count: u
 async fn build_planes(ctx: &CmdCtx<'_>, sect_spec: &str, type_idx: usize, count: u32) -> String {
     let pchr = match PlaneChr::for_type(type_idx) {
         Some(c) => c,
-        None => return format!("10 Unknown plane type {type_idx}\n"),
+        None => return format!("a Unknown plane type {type_idx}\n"),
     };
 
     let filter = match SectSpec::parse(sect_spec, ctx).await {
         Ok(f) => f,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
 
     let all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let mut out = String::new();
@@ -608,25 +608,25 @@ fn has_bridge_support(x: Coord, y: Coord, all: &[Sector], wx: i32, wy: i32) -> b
 
 async fn build_bridge_span(ctx: &CmdCtx<'_>, sect_spec: &str, direction: &str) -> String {
     if sect_spec.is_empty() {
-        return "10 Usage: build b <bridge-head-sector> <direction>\n  Directions: NE E SE SW W NW\n".to_string();
+        return "a Usage: build b <bridge-head-sector> <direction>\n  Directions: NE E SE SW W NW\n".to_string();
     }
     if !ctx.is_deity && ctx.nat.tech < BSPAN_TECH_REQ {
-        return format!("10 Building a bridge span requires tech {:.0}\n", BSPAN_TECH_REQ);
+        return format!("a Building a bridge span requires tech {:.0}\n", BSPAN_TECH_REQ);
     }
     let (dx, dy) = match parse_direction(direction) {
         Some(d) => d,
         None => return format!(
-            "10 '{}' is not a valid direction (use NE E SE SW W NW)\n", direction
+            "a '{}' is not a valid direction (use NE E SE SW W NW)\n", direction
         ),
     };
 
     let filter = match SectSpec::parse(sect_spec, ctx).await {
         Ok(f) => f,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
     let all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let mut out = String::new();
@@ -734,25 +734,25 @@ async fn build_bridge_span(ctx: &CmdCtx<'_>, sect_spec: &str, direction: &str) -
 
 async fn build_bridge_tower(ctx: &CmdCtx<'_>, sect_spec: &str, direction: &str) -> String {
     if sect_spec.is_empty() {
-        return "10 Usage: build t <bridge-span-sector> <direction>\n  Directions: NE E SE SW W NW\n".to_string();
+        return "a Usage: build t <bridge-span-sector> <direction>\n  Directions: NE E SE SW W NW\n".to_string();
     }
     if !ctx.is_deity && ctx.nat.tech < BTOWER_TECH_REQ {
-        return format!("10 Building a bridge tower requires tech {:.0}\n", BTOWER_TECH_REQ);
+        return format!("a Building a bridge tower requires tech {:.0}\n", BTOWER_TECH_REQ);
     }
     let (dx, dy) = match parse_direction(direction) {
         Some(d) => d,
         None => return format!(
-            "10 '{}' is not a valid direction (use NE E SE SW W NW)\n", direction
+            "a '{}' is not a valid direction (use NE E SE SW W NW)\n", direction
         ),
     };
 
     let filter = match SectSpec::parse(sect_spec, ctx).await {
         Ok(f) => f,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
     let all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let mut out = String::new();

@@ -22,13 +22,13 @@ use tracing::info;
 
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     if !ctx.is_deity {
-        return "10 Permission denied: deity only\n".to_string();
+        return "a Permission denied: deity only\n".to_string();
     }
 
     let minutes_str = args.trim();
     let minutes: i64 = match minutes_str.parse() {
         Ok(n) => n,
-        Err(_) => return format!("10 Invalid argument '{}'; expected integer minutes\n", minutes_str),
+        Err(_) => return format!("a Invalid argument '{}'; expected integer minutes\n", minutes_str),
     };
 
     if minutes < 0 {

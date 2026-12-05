@@ -41,7 +41,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         // Try parsing parts[0] as a nation number
         if let Ok(n) = parts[0].parse::<u8>() {
             if parts.len() < 2 {
-                return "10 Usage: capital N X,Y\n".to_string();
+                return "a Usage: capital N X,Y\n".to_string();
             }
             (n, parts[1])
         } else {
@@ -51,13 +51,13 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     } else {
         match parts.first() {
             Some(s) => (ctx.cnum, s),
-            None => return "10 Usage: capital X,Y\n".to_string(),
+            None => return "a Usage: capital X,Y\n".to_string(),
         }
     };
 
     let (rx, ry) = match parse_rel_xy(coord_str) {
         Some(xy) => xy,
-        None => return format!("10 Bad coordinates '{}'\n", coord_str),
+        None => return format!("a Bad coordinates '{}'\n", coord_str),
     };
     let abs_x = ctx.x_abs(rx);
     let abs_y = ctx.y_abs(ry);
@@ -65,20 +65,20 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Load target nation
     let mut nat = match nations::get_by_cnum(ctx.db, target_cnum).await {
         Ok(Some(n)) => n,
-        Ok(None) => return format!("10 Country {} not found\n", target_cnum),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return format!("a Country {} not found\n", target_cnum),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     // Load the target sector
     let sect = match sectors::get_at(ctx.db, abs_x, abs_y).await {
         Ok(Some(s)) => s,
-        Ok(None) => return format!("10 Sector {} doesn't exist\n", ctx.format_xy(abs_x, abs_y)),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return format!("a Sector {} doesn't exist\n", ctx.format_xy(abs_x, abs_y)),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     // Ownership check
     if sect.own != target_cnum && !ctx.is_deity {
-        return format!("10 {} is not yours\n", ctx.format_xy(abs_x, abs_y));
+        return format!("a {} is not yours\n", ctx.format_xy(abs_x, abs_y));
     }
 
     // Type check: only urban (c) or mountain (^) can be capitals (non-deity)
@@ -87,7 +87,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         && sect.sector_type != SectorType::Mountain
     {
         return format!(
-            "10 {} is not a city or mountain sector\n",
+            "a {} is not a city or mountain sector\n",
             ctx.format_xy(abs_x, abs_y)
         );
     }
@@ -112,7 +112,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     }
 
     if let Err(e) = nations::put(ctx.db, &nat).await {
-        return format!("10 Database error saving nation: {e}\n");
+        return format!("a Database error saving nation: {e}\n");
     }
 
     let xy = ctx.format_xy(abs_x, abs_y);
@@ -124,22 +124,22 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
 pub async fn run_newcap(args: &str, ctx: &CmdCtx<'_>) -> String {
     if !ctx.is_deity {
-        return "10 Permission denied: deity only\n".to_string();
+        return "a Permission denied: deity only\n".to_string();
     }
 
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.len() < 2 {
-        return "10 Usage: newcap <nation> <X,Y>\n".to_string();
+        return "a Usage: newcap <nation> <X,Y>\n".to_string();
     }
 
     let target_cnum: u8 = match parts[0].parse() {
         Ok(n) => n,
-        Err(_) => return format!("10 Invalid nation number '{}'\n", parts[0]),
+        Err(_) => return format!("a Invalid nation number '{}'\n", parts[0]),
     };
 
     let (rx, ry) = match parse_rel_xy(parts[1]) {
         Some(xy) => xy,
-        None => return format!("10 Bad coordinates '{}'\n", parts[1]),
+        None => return format!("a Bad coordinates '{}'\n", parts[1]),
     };
     let abs_x: Coord = ctx.x_abs(rx);
     let abs_y: Coord = ctx.y_abs(ry);
@@ -147,15 +147,15 @@ pub async fn run_newcap(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Load target nation
     let mut nat = match nations::get_by_cnum(ctx.db, target_cnum).await {
         Ok(Some(n)) => n,
-        Ok(None) => return format!("10 Country {} not found\n", target_cnum),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return format!("a Country {} not found\n", target_cnum),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     // Load or create the sector
     let mut sect = match sectors::get_at(ctx.db, abs_x, abs_y).await {
         Ok(Some(s)) => s,
-        Ok(None) => return format!("10 Sector {} doesn't exist in the world\n", ctx.format_xy(abs_x, abs_y)),
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Ok(None) => return format!("a Sector {} doesn't exist in the world\n", ctx.format_xy(abs_x, abs_y)),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
 
     // If blank (unowned) wilderness, convert to Capital and give starting population
@@ -174,7 +174,7 @@ pub async fn run_newcap(args: &str, ctx: &CmdCtx<'_>) -> String {
     sect.old_own = target_cnum;
 
     if let Err(e) = sectors::put(ctx.db, &sect).await {
-        return format!("10 Database error saving sector: {e}\n");
+        return format!("a Database error saving sector: {e}\n");
     }
 
     nat.xcap = abs_x;
@@ -183,7 +183,7 @@ pub async fn run_newcap(args: &str, ctx: &CmdCtx<'_>) -> String {
     nat.yorg = abs_y;
 
     if let Err(e) = nations::put(ctx.db, &nat).await {
-        return format!("10 Database error saving nation: {e}\n");
+        return format!("a Database error saving nation: {e}\n");
     }
 
     let xy = ctx.format_xy(abs_x, abs_y);

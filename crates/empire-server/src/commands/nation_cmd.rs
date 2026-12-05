@@ -27,19 +27,19 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         // Parse as number or name prefix
         match resolve_nation(args.trim(), ctx).await {
             Ok(c) => c,
-            Err(e) => return format!("10 {e}\n"),
+            Err(e) => return format!("a {e}\n"),
         }
     };
 
     // Deities can see any nation; players only their own
     if !ctx.is_deity && subject_cnum != ctx.cnum {
-        return "10 Only deities can request a nation report for another country.\n".to_string();
+        return "a Only deities can request a nation report for another country.\n".to_string();
     }
 
     let nat = match nations::get_by_cnum(ctx.db, subject_cnum).await {
         Ok(Some(n)) => n,
-        Ok(None)    => return format!("10 Nation #{subject_cnum} not found.\n"),
-        Err(e)      => return format!("10 database error: {e}\n"),
+        Ok(None)    => return format!("a Nation #{subject_cnum} not found.\n"),
+        Err(e)      => return format!("a database error: {e}\n"),
     };
 
     format_nation_report(&nat, ctx).await

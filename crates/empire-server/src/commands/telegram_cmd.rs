@@ -23,17 +23,17 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Split "to_spec message" — first word is the recipient spec
     let (to_spec, body) = match args.split_once(' ') {
         Some((t, b)) => (t.trim(), b.trim()),
-        None => return "10 Usage: telegram <nation> <message>\n".to_string(),
+        None => return "a Usage: telegram <nation> <message>\n".to_string(),
     };
 
     if body.is_empty() {
-        return "10 Usage: telegram <nation> <message>\n".to_string();
+        return "a Usage: telegram <nation> <message>\n".to_string();
     }
 
     // Resolve recipient(s)
     let nations = match empire_db::nations::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
 
     let mut recipients: Vec<u8> = Vec::new();
@@ -54,20 +54,20 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 if nations.iter().any(|n| n.cnum == num && n.status >= NatStatus::Active) {
                     recipients.push(num);
                 } else {
-                    return format!("10 Country {} not found or not active\n", num);
+                    return format!("a Country {} not found or not active\n", num);
                 }
             } else {
                 // Try by name
                 match nations.iter().find(|n| n.name == spec && n.status >= NatStatus::Active) {
                     Some(n) => recipients.push(n.cnum),
-                    None => return format!("10 Country '{}' not found\n", spec),
+                    None => return format!("a Country '{}' not found\n", spec),
                 }
             }
         }
     }
 
     if recipients.is_empty() {
-        return "10 No recipients found\n".to_string();
+        return "a No recipients found\n".to_string();
     }
 
     // Lookup sender name for the message header

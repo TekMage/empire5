@@ -43,16 +43,16 @@ use crate::subs::shpsub::{ship_spec_matches, shp_can_torp, shp_torp_at_ship, shp
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.len() < 2 {
-        return "10 Usage: torpedo <ship-uid-spec> <target-ship-uid>\n".to_string();
+        return "a Usage: torpedo <ship-uid-spec> <target-ship-uid>\n".to_string();
     }
     let firer_spec = parts[0];
     let Ok(target_uid) = parts[1].parse::<i32>() else {
-        return format!("10 Bad ship uid '{}'\n", parts[1]);
+        return format!("a Bad ship uid '{}'\n", parts[1]);
     };
 
     let mut all_ships = match ships::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
 
     let firer_uids: Vec<i32> = all_ships.iter()
@@ -60,17 +60,17 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         .map(|s| s.uid)
         .collect();
     if firer_uids.is_empty() {
-        return "10 No ships match that specification.\n".to_string();
+        return "a No ships match that specification.\n".to_string();
     }
     if firer_uids.contains(&target_uid) {
-        return "10 A ship can't torpedo itself\n".to_string();
+        return "a A ship can't torpedo itself\n".to_string();
     }
 
     let Some(mut target) = all_ships.iter().find(|s| s.uid == target_uid).cloned() else {
-        return format!("10 No ship #{target_uid}\n");
+        return format!("a No ship #{target_uid}\n");
     };
     let Some(def_mchr) = ShipChr::for_type(target.ship_type as usize) else {
-        return "10 Unknown target ship type\n".to_string();
+        return "a Unknown target ship type\n".to_string();
     };
 
     let mut out = String::new();

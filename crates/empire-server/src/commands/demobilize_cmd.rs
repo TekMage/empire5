@@ -42,13 +42,13 @@ use super::sector_sel::SectSpec;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.len() < 2 {
-        return "10 Usage: demobilize <sector-spec> <amount> [reserve|civ]\n".to_string();
+        return "a Usage: demobilize <sector-spec> <amount> [reserve|civ]\n".to_string();
     }
 
     let sect_spec = parts[0];
     let amount: i16 = match parts[1].parse() {
         Ok(n) => n,
-        Err(_) => return format!("10 Invalid amount '{}'\n", parts[1]),
+        Err(_) => return format!("a Invalid amount '{}'\n", parts[1]),
     };
 
     // Third arg: "civ" to convert to civilians; default is reserve
@@ -56,18 +56,18 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let filter = match SectSpec::parse(sect_spec, ctx).await {
         Ok(f) => f,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
 
     let mut nat = match nations::get_by_cnum(ctx.db, ctx.cnum).await {
         Ok(Some(n)) => n,
-        Ok(None) => return "10 Internal error: nation not found\n".to_string(),
-        Err(e) => return format!("10 database error: {e}\n"),
+        Ok(None) => return "a Internal error: nation not found\n".to_string(),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let mut out = String::new();

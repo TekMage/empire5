@@ -45,43 +45,43 @@ use crate::subs::attsub::{att_resolve_board, at_war};
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.len() < 2 {
-        return "10 Usage: board <victim-ship#> <boarder-ship#> [mil]\n".to_string();
+        return "a Usage: board <victim-ship#> <boarder-ship#> [mil]\n".to_string();
     }
 
     let victim_uid: i32 = match parts[0].trim_start_matches('#').parse() {
         Ok(n) => n,
-        Err(_) => return format!("10 Invalid victim ship '{}'\n", parts[0]),
+        Err(_) => return format!("a Invalid victim ship '{}'\n", parts[0]),
     };
     let boarder_uid: i32 = match parts[1].trim_start_matches('#').parse() {
         Ok(n) => n,
-        Err(_) => return format!("10 Invalid boarder ship '{}'\n", parts[1]),
+        Err(_) => return format!("a Invalid boarder ship '{}'\n", parts[1]),
     };
     let mil_req: Option<i16> = parts.get(2).and_then(|s| s.parse().ok());
 
     if victim_uid == boarder_uid {
-        return "10 A ship can't board itself.\n".to_string();
+        return "a A ship can't board itself.\n".to_string();
     }
 
     let mut victim = match ships::get(ctx.db, victim_uid).await {
         Ok(Some(s)) => s,
-        Ok(None) => return format!("10 Ship #{victim_uid} doesn't exist\n"),
-        Err(e) => return format!("10 database error: {e}\n"),
+        Ok(None) => return format!("a Ship #{victim_uid} doesn't exist\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
     let mut boarder = match ships::get(ctx.db, boarder_uid).await {
         Ok(Some(s)) => s,
-        Ok(None) => return format!("10 Ship #{boarder_uid} doesn't exist\n"),
-        Err(e) => return format!("10 database error: {e}\n"),
+        Ok(None) => return format!("a Ship #{boarder_uid} doesn't exist\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     if boarder.own != ctx.cnum && !ctx.is_deity {
-        return format!("10 You don't own ship #{boarder_uid}\n");
+        return format!("a You don't own ship #{boarder_uid}\n");
     }
     if victim.own == ctx.cnum {
-        return "10 You already own that ship.\n".to_string();
+        return "a You already own that ship.\n".to_string();
     }
     if victim.x != boarder.x || victim.y != boarder.y {
         return format!(
-            "10 Ship #{victim_uid} is not in the same sector as #{boarder_uid}\n"
+            "a Ship #{victim_uid} is not in the same sector as #{boarder_uid}\n"
         );
     }
 
@@ -90,7 +90,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     if !ctx.is_deity && victim.own != 0 {
         let rel = match relations::get(ctx.db, ctx.cnum, victim.own).await {
             Ok(r) => r,
-            Err(e) => return format!("10 database error: {e}\n"),
+            Err(e) => return format!("a database error: {e}\n"),
         };
         if !at_war(ctx.nat.status, rel) {
             let def_name = match nations::get_by_cnum(ctx.db, victim.own).await {
@@ -98,7 +98,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 _ => format!("nation #{}", victim.own),
             };
             return format!(
-                "10 You are not at war with {def_name}. Declare war first.\n"
+                "a You are not at war with {def_name}. Declare war first.\n"
             );
         }
     }
@@ -106,7 +106,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let boarder_mil = boarder.items.get(Item::Milit);
     let mil = mil_req.unwrap_or(boarder_mil).min(boarder_mil).max(0);
     if mil <= 0 {
-        return format!("10 Ship #{boarder_uid} has no military to board with\n");
+        return format!("a Ship #{boarder_uid} has no military to board with\n");
     }
 
     let def_mil = victim.items.get(Item::Milit);

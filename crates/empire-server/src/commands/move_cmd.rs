@@ -48,7 +48,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 async fn run_classic(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.splitn(4, ' ').collect();
     if parts.len() < 4 {
-        return "10 Usage: move <comm> <x,y> <amount> <x,y>\n".to_string();
+        return "a Usage: move <comm> <x,y> <amount> <x,y>\n".to_string();
     }
     let comm_str = parts[0];
     let from_str = parts[1];
@@ -57,19 +57,19 @@ async fn run_classic(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let item = match item_from_str(comm_str) {
         Some(i) => i,
-        None    => return format!("10 Unknown commodity: {comm_str}\n"),
+        None    => return format!("a Unknown commodity: {comm_str}\n"),
     };
     let (from_rx, from_ry) = match parse_xy(from_str) {
         Some(v) => v,
-        None    => return format!("10 Bad sector: {from_str}\n"),
+        None    => return format!("a Bad sector: {from_str}\n"),
     };
     let amount: i16 = match amt_str.parse() {
         Ok(n) if n > 0 => n,
-        _ => return format!("10 Bad amount: {amt_str}\n"),
+        _ => return format!("a Bad amount: {amt_str}\n"),
     };
     let (to_rx, to_ry) = match parse_xy(to_str) {
         Some(v) => v,
-        None    => return format!("10 Bad sector: {to_str}\n"),
+        None    => return format!("a Bad sector: {to_str}\n"),
     };
 
     let from_ax = ctx.x_abs(from_rx);
@@ -88,7 +88,7 @@ async fn run_classic(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Load all sectors to build an owned-land lookup for BFS
     let all = match sectors::get_all(ctx.db).await {
         Ok(v)  => v,
-        Err(e) => return format!("10 Database error: {e}\n"),
+        Err(e) => return format!("a Database error: {e}\n"),
     };
     let sec_map: HashMap<(Coord, Coord), _> = all.iter()
         .map(|s| ((s.x, s.y), s))
@@ -109,7 +109,7 @@ async fn run_classic(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     if path_dirs.is_empty() {
         return format!(
-            "10 No path from {from_rx},{from_ry} to {to_rx},{to_ry}\n"
+            "a No path from {from_rx},{from_ry} to {to_rx},{to_ry}\n"
         );
     }
 
@@ -122,7 +122,7 @@ async fn run_classic(args: &str, ctx: &CmdCtx<'_>) -> String {
 async fn run_path(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.splitn(4, ' ').collect();
     if parts.len() < 4 {
-        return "10 Usage: move <x,y> <path> <comm> <amount>\n".to_string();
+        return "a Usage: move <x,y> <path> <comm> <amount>\n".to_string();
     }
     let xy_str   = parts[0];
     let path_str = parts[1];
@@ -131,15 +131,15 @@ async fn run_path(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let (rel_x, rel_y) = match parse_xy(xy_str) {
         Some(v) => v,
-        None    => return format!("10 Bad sector: {xy_str}\n"),
+        None    => return format!("a Bad sector: {xy_str}\n"),
     };
     let item = match item_from_str(comm_str) {
         Some(i) => i,
-        None    => return format!("10 Unknown commodity: {comm_str}\n"),
+        None    => return format!("a Unknown commodity: {comm_str}\n"),
     };
     let amount: i16 = match amt_str.parse() {
         Ok(n) if n > 0 => n,
-        _ => return format!("10 Bad amount: {amt_str}\n"),
+        _ => return format!("a Bad amount: {amt_str}\n"),
     };
 
     execute_move(ctx.x_abs(rel_x), ctx.y_abs(rel_y), path_str, item, amount, ctx).await
@@ -158,22 +158,22 @@ async fn execute_move(
 
     let mut src = match sectors::get_at(ctx.db, src_ax, src_ay).await {
         Ok(Some(s)) => s,
-        Ok(None)    => return format!("10 Sector {rel_src} does not exist\n"),
-        Err(e)      => return format!("10 DB error: {e}\n"),
+        Ok(None)    => return format!("a Sector {rel_src} does not exist\n"),
+        Err(e)      => return format!("a DB error: {e}\n"),
     };
     if src.own != ctx.cnum {
-        return format!("10 You don't own {rel_src}\n");
+        return format!("a You don't own {rel_src}\n");
     }
     let have = src.items.get(item);
     if have < amount {
         return format!(
-            "10 {rel_src} has only {have} {}, need {amount}\n",
+            "a {rel_src} has only {have} {}, need {amount}\n",
             item.name()
         );
     }
 
     if src.mobil <= 0 {
-        return format!("10 No mobility in {rel_src}\n");
+        return format!("a No mobility in {rel_src}\n");
     }
 
     let mut out = String::new();
@@ -198,7 +198,7 @@ async fn execute_move(
         let dest = match sectors::get_at(ctx.db, nx, ny).await {
             Ok(Some(s)) => s,
             Ok(None)    => { out.push_str("1 Off the world\n"); break; }
-            Err(e)      => { out.push_str(&format!("10 DB error: {e}\n")); break; }
+            Err(e)      => { out.push_str(&format!("a DB error: {e}\n")); break; }
         };
         let dest_rel = ctx.format_xy(dest.x, dest.y);
 
@@ -250,7 +250,7 @@ async fn execute_move(
     src.items.add(item, -amount);
     src.mobil = mobility_left.round().clamp(0.0, 127.0) as i8;
     if let Err(e) = sectors::put(ctx.db, &src).await {
-        out.push_str(&format!("10 DB error: {e}\n"));
+        out.push_str(&format!("a DB error: {e}\n"));
         out.push_str("0 move\n");
         return out;
     }
@@ -259,7 +259,7 @@ async fn execute_move(
         Ok(Some(mut dest)) => {
             dest.items.add(item, amount);
             if let Err(e) = sectors::put(ctx.db, &dest).await {
-                out.push_str(&format!("10 DB error at destination: {e}\n"));
+                out.push_str(&format!("a DB error at destination: {e}\n"));
             } else {
                 out.push_str(&format!(
                     "1 {} {} moved to {}\n",
@@ -267,8 +267,8 @@ async fn execute_move(
                 ));
             }
         }
-        Ok(None) => out.push_str(&format!("10 Destination {final_rel} vanished\n")),
-        Err(e)   => out.push_str(&format!("10 DB error: {e}\n")),
+        Ok(None) => out.push_str(&format!("a Destination {final_rel} vanished\n")),
+        Err(e)   => out.push_str(&format!("a DB error: {e}\n")),
     }
 
     out.push_str("0 move\n");

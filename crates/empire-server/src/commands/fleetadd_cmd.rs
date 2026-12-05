@@ -48,14 +48,14 @@ use crate::subs::shpsub::ship_spec_matches;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.len() < 2 {
-        return "10 Usage: fleetadd FLEET-LETTER SHIP-SPEC\n".to_string();
+        return "a Usage: fleetadd FLEET-LETTER SHIP-SPEC\n".to_string();
     }
 
     let letter_arg = parts[0];
     let (ship_spec, filters) = parse_unit_filters(parts[1]);
     let realm = match resolve_realm_filter(&filters, ctx).await {
         Ok(r) => r,
-        Err(e) => return format!("10 {e}\n"),
+        Err(e) => return format!("a {e}\n"),
     };
     let type_filter = filters.iter().find(|(k, _)| *k == "type").map(|(_, v)| *v);
 
@@ -65,13 +65,13 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         letter_arg.chars().next().unwrap()
     } else {
         return format!(
-            "10 '{letter_arg}' is not a valid fleet letter (use a-z, A-Z, or '~' to clear)\n"
+            "a '{letter_arg}' is not a valid fleet letter (use a-z, A-Z, or '~' to clear)\n"
         );
     };
 
     let mut all_ships = match ships::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
 
     let target_uids: Vec<i32> = all_ships.iter()
@@ -92,7 +92,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         .collect();
 
     if target_uids.is_empty() {
-        return "10 No ships match that specification.\n".to_string();
+        return "a No ships match that specification.\n".to_string();
     }
 
     let mut n = 0u32;
@@ -122,7 +122,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
         all_ships[idx].fleet = new_fleet;
         if let Err(e) = ships::put(ctx.db, &all_ships[idx]).await {
-            return format!("10 DB error saving ship #{uid}: {e}\n");
+            return format!("a DB error saving ship #{uid}: {e}\n");
         }
         n += 1;
     }

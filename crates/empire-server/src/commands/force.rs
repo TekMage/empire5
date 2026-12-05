@@ -19,7 +19,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let _ = args;
 
     if !ctx.is_deity {
-        return "10 This command is restricted to deities.\n".to_string();
+        return "a This command is restricted to deities.\n".to_string();
     }
     if !ctx.config.update.allow_force {
         return "1 Force updates are disabled (allow_force = false in empire.toml).\n0 force\n".to_string();

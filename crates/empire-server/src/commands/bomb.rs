@@ -50,12 +50,12 @@ use crate::subs::shpsub::shp_damage;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.len() < 2 {
-        return "10 Usage: bomb PLANE-SPEC TARGET-SECT [COMMODITY]\n".to_string();
+        return "a Usage: bomb PLANE-SPEC TARGET-SECT [COMMODITY]\n".to_string();
     }
 
     let plane_spec = parts[0];
     let Some((rx, ry)) = parse_rel_xy(parts[1]) else {
-        return format!("10 Bad sector specification: '{}'\n", parts[1]);
+        return format!("a Bad sector specification: '{}'\n", parts[1]);
     };
     let tx = ctx.x_abs(rx);
     let ty = ctx.y_abs(ry);
@@ -66,7 +66,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let ship_target: Option<i32> = if parts.get(2).map(|s| s.eq_ignore_ascii_case("ship")).unwrap_or(false) {
         match parts.get(3).and_then(|s| s.parse::<i32>().ok()) {
             Some(uid) => Some(uid),
-            None => return "10 Usage: bomb PLANE-SPEC TARGET-SECT ship SHIP-UID\n".to_string(),
+            None => return "a Usage: bomb PLANE-SPEC TARGET-SECT ship SHIP-UID\n".to_string(),
         }
     } else {
         None
@@ -76,15 +76,15 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Load target sector
     let mut target_sector = match sectors::get_at(ctx.db, tx, ty).await {
         Ok(Some(s)) => s,
-        Ok(None) => return format!("10 Sector {} doesn't exist\n", ctx.format_xy(tx, ty)),
-        Err(e)   => return format!("10 DB error: {e}\n"),
+        Ok(None) => return format!("a Sector {} doesn't exist\n", ctx.format_xy(tx, ty)),
+        Err(e)   => return format!("a DB error: {e}\n"),
     };
 
     // Cannot bomb sea sectors (nothing there) — unless pin-pointing a
     // ship, which is exactly where ships actually sit.
     if target_sector.sector_type == SectorType::Sea && ship_target.is_none() {
         return format!(
-            "10 {} is a sea sector — nothing to bomb.\n",
+            "a {} is a sea sector — nothing to bomb.\n",
             ctx.format_xy(tx, ty)
         );
     }
@@ -94,12 +94,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let target_ship = if let Some(uid) = ship_target {
         let ship = match ships::get(ctx.db, uid).await {
             Ok(Some(s)) => s,
-            Ok(None) => return format!("10 No such ship #{uid}\n"),
-            Err(e) => return format!("10 DB error: {e}\n"),
+            Ok(None) => return format!("a No such ship #{uid}\n"),
+            Err(e) => return format!("a DB error: {e}\n"),
         };
         if ship.own == 0 || ship.x != tx || ship.y != ty {
             return format!(
-                "10 Ship #{uid} not spotted at {}\n",
+                "a Ship #{uid} not spotted at {}\n",
                 ctx.format_xy(tx, ty)
             );
         }
@@ -111,7 +111,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Load all planes owned by the player
     let all_planes = match planes::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
 
     let chrs = PlaneChr::all();
@@ -130,7 +130,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         .collect();
 
     if att_planes.is_empty() {
-        return "10 No capable planes match that specification.\n".to_string();
+        return "a No capable planes match that specification.\n".to_string();
     }
 
     // A submarine can only be pin-pointed by ASW-capable planes — matches
@@ -147,7 +147,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 .unwrap_or(false)
         }) {
             return format!(
-                "10 Ship #{} is a submarine — none of these planes are ASW-capable\n",
+                "a Ship #{} is a submarine — none of these planes are ASW-capable\n",
                 ship.uid
             );
         }

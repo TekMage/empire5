@@ -39,26 +39,26 @@ use crate::subs::shpsub::ship_spec_matches;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.len() < 4 {
-        return "10 Usage: tend <commodity> <tender-spec> <amount> <target-spec>\n".to_string();
+        return "a Usage: tend <commodity> <tender-spec> <amount> <target-spec>\n".to_string();
     }
 
     let item = match parse_item(parts[0]) {
         Some(i) => i,
-        None => return format!("10 Unknown commodity '{}'\n", parts[0]),
+        None => return format!("a Unknown commodity '{}'\n", parts[0]),
     };
     let tender_spec = parts[1];
     let amount: i16 = match parts[2].parse() {
         Ok(n) => n,
-        Err(_) => return format!("10 Invalid amount '{}'\n", parts[2]),
+        Err(_) => return format!("a Invalid amount '{}'\n", parts[2]),
     };
     if amount == 0 {
-        return "10 Amount must be non-zero\n".to_string();
+        return "a Amount must be non-zero\n".to_string();
     }
     let target_spec = parts[3];
 
     let mut all_ships = match ships::get_all(ctx.db).await {
         Ok(v) => v,
-        Err(e) => return format!("10 database error: {e}\n"),
+        Err(e) => return format!("a database error: {e}\n"),
     };
 
     let tender_uids: Vec<i32> = all_ships.iter()

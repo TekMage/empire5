@@ -76,20 +76,20 @@ const DEFEND_MAX_RANGE: i32 = 8;
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.len() < 4 {
-        return "10 Usage: fire <ship|land|fort> <firer-id> <ship|sect> <target-id>\n".to_string();
+        return "a Usage: fire <ship|land|fort> <firer-id> <ship|sect> <target-id>\n".to_string();
     }
     let (firer_kind, firer_id, target_kind, target_id) = (parts[0], parts[1], parts[2], parts[3]);
 
     if target_kind != "ship" && target_kind != "sect" {
-        return format!("10 Unknown target type '{target_kind}' (want ship|sect)\n");
+        return format!("a Unknown target type '{target_kind}' (want ship|sect)\n");
     }
     if !matches!(firer_kind, "ship" | "land" | "fort") {
-        return format!("10 Unknown firer type '{firer_kind}' (want ship|land|fort)\n");
+        return format!("a Unknown firer type '{firer_kind}' (want ship|land|fort)\n");
     }
 
     let mut w = match World::load(ctx).await {
         Ok(w) => w,
-        Err(e) => return format!("10 DB error: {e}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
     };
 
     let target = match w.resolve_target(target_kind, target_id, ctx) {
@@ -103,7 +103,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 .filter(|(_, s)| (s.own == ctx.cnum || ctx.is_deity) && s.own != 0
                     && ship_spec_matches(firer_id, s))
                 .map(|(i, _)| Firer::Ship(i)).collect();
-            if v.is_empty() { return "10 No ships match that specification.\n".to_string(); }
+            if v.is_empty() { return "a No ships match that specification.\n".to_string(); }
             v
         }
         "land" => {
@@ -111,19 +111,19 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 .filter(|(_, u)| (u.own == ctx.cnum || ctx.is_deity) && u.own != 0
                     && land_spec_matches(firer_id, u))
                 .map(|(i, _)| Firer::Land(i)).collect();
-            if v.is_empty() { return "10 No land units match that specification.\n".to_string(); }
+            if v.is_empty() { return "a No land units match that specification.\n".to_string(); }
             v
         }
         _ => {
             let Some((rx, ry)) = parse_rel_xy(firer_id) else {
-                return format!("10 Bad sector specification '{firer_id}'\n");
+                return format!("a Bad sector specification '{firer_id}'\n");
             };
             let (fx, fy) = (ctx.x_abs(rx), ctx.y_abs(ry));
             let Some(&i) = w.coord.get(&(fx, fy)) else {
-                return format!("10 Sector {} doesn't exist\n", ctx.format_xy(fx, fy));
+                return format!("a Sector {} doesn't exist\n", ctx.format_xy(fx, fy));
             };
             if w.sectors[i].own != ctx.cnum && !ctx.is_deity {
-                return "10 That sector isn't yours\n".to_string();
+                return "a That sector isn't yours\n".to_string();
             }
             vec![Firer::Fort(i)]
         }
@@ -209,18 +209,18 @@ impl World {
 
     fn resolve_target(&self, kind: &str, id: &str, ctx: &CmdCtx<'_>) -> Result<Target, String> {
         if kind == "ship" {
-            let uid: i32 = id.parse().map_err(|_| format!("10 Bad ship uid '{id}'\n"))?;
+            let uid: i32 = id.parse().map_err(|_| format!("a Bad ship uid '{id}'\n"))?;
             return self.ships.iter()
                 .position(|s| s.uid == uid && s.own != 0)
                 .map(Target::Ship)
-                .ok_or_else(|| format!("10 No ship #{uid}\n"));
+                .ok_or_else(|| format!("a No ship #{uid}\n"));
         }
         let Some((rx, ry)) = parse_rel_xy(id) else {
-            return Err(format!("10 Bad sector specification '{id}'\n"));
+            return Err(format!("a Bad sector specification '{id}'\n"));
         };
         let (tx, ty) = (ctx.x_abs(rx), ctx.y_abs(ry));
         self.coord.get(&(tx, ty)).map(|&i| Target::Sect(i))
-            .ok_or_else(|| format!("10 Sector {} doesn't exist\n", ctx.format_xy(tx, ty)))
+            .ok_or_else(|| format!("a Sector {} doesn't exist\n", ctx.format_xy(tx, ty)))
     }
 
     async fn relation(&mut self, ctx: &CmdCtx<'_>, from: u8, to: u8) -> Relation {
