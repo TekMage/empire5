@@ -26,10 +26,12 @@
 // script on the client machine, connect to the server, and run:
 //   execute /Users/me/scripts/my_script.emp
 //
-// Protocol: the server sends "12 <filename>\n" (C_EXECUTE, id=0xC=12).
-// The client (empire 4.4.1) opens the file and switches input to it.
-// When the file is exhausted, the client returns to normal stdin input.
-// Each command from the file is processed by the server's normal dispatch loop.
+// Protocol: the server sends "c <filename>\n" (C_EXECUTE = 0xC).  The C
+// client parses ids with strtol(..., 36) (client/expect.c parseid), so the
+// id must be written in base 36: "c", not "12" (which it reads as 38 and
+// prints as plain text).  The client opens the file and switches input to
+// it; each line is dispatched normally, and at end of file it sends "ctld",
+// which session.rs answers with "Execute : terminated".
 
 use super::ctx::CmdCtx;
 
@@ -38,9 +40,7 @@ pub async fn run(args: &str, _ctx: &CmdCtx<'_>) -> String {
     if filename.is_empty() {
         return "10 Usage: execute <filename>\n".to_string();
     }
-    // C_EXECUTE = protocol id 12 (0xC).
-    // The client will open `filename` on the client machine and feed its
-    // lines back as commands.  No "0 execute\n" terminator is sent here
-    // because the execute session continues until the file is exhausted.
-    format!("12 {filename}\n0 execute\n")
+    // C_EXECUTE (0xC), written in base 36 as the client expects.  The
+    // client opens `filename` locally and feeds its lines back as commands.
+    format!("c {filename}\n")
 }

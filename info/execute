@@ -10,23 +10,20 @@ DESCRIPTION
   and feed each line back to the server as commands, one at a time.
 
   This lets you pre-write sequences of empire commands in a text file
-  and run them all without typing each one interactively.
+  and run them all without typing each one interactively.  When the
+  file ends the server prints "Execute : terminated" and you are back
+  at the normal prompt.
 
   The script file is a plain text file with one command per line.
-  Blank lines and lines starting with '#' are ignored by the server
-  (sent but produce "Unknown command").
-
-  execute uses protocol message C_EXECUTE (id=12).  The C client
-  handles this by opening the named file and reading from it.
-  When the file ends, the client returns to normal interactive input.
+  Blank lines are skipped.  There is no comment syntax: a line
+  starting with '#' is sent like any other and answered with
+  "Unknown command: #", which does no harm.
 
 SCRIPT FILE FORMAT
   One empire command per line, e.g.:
 
-    # Set up food thresholds
     threshold food * 50
     threshold food 0,0 2000
-    # Enlist some military
     enlist * 100
     census *
 
@@ -34,10 +31,28 @@ EXAMPLE
   execute /home/me/scripts/startup.emp
   execute ./my_country_setup.emp
 
+BATCH MODE (NO INTERACTIVE SESSION)
+  The C client also runs a script straight from standard input.  It
+  logs in, sends every line, and when input ends the server says
+  "Bye-bye" and the client exits:
+
+    empire -s host:port <country> <password> < script.emp
+    printf 'census *\nnation\n' | empire -s host:port <country> <password>
+
+  No sleeps or waiting for prompts are needed, and the banner and
+  "Last connection from" lines before the first prompt are harmless.
+  This is the recommended way for bots and cron jobs to play.  Every
+  command's output appears after a "[min:btu] Command :" prompt.
+
 NOTES
   The filename must be accessible on the CLIENT machine, not the server.
   Redirections inside scripts (>, >>) are not supported.
-  To abort a running execute, press interrupt (Ctrl-C or equivalent).
+  To abort a running execute, press interrupt (Ctrl-C or equivalent):
+  the server prints "Execute : aborted".
+
+  Clients that speak the wire protocol themselves end a batch by
+  sending the line "ctld": it finishes a running execute, and
+  otherwise ends the session like "quit".
 
 SEE ALSO
   syntax  info

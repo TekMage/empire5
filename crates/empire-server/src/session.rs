@@ -479,6 +479,9 @@ where
         protocol::response(code::PROMPT, "0 0").as_bytes()
     ).await?;
 
+    // True between an `execute` and the client's "ctld" that ends its file.
+    let mut executing = false;
+
     // Command loop — mirrors player_main() / command() in player.c
     loop {
         let raw = match lines.next_line().await? {
@@ -510,7 +513,37 @@ where
         match cmd_name.to_lowercase().as_str() {
             "quit" | "bye" => break,
 
+            // The client's end-of-input cookie (EOF_COOKIE in client/play.c),
+            // sent when a batch file or piped stdin runs out.  As in 4.4.1's
+            // recvclient()/c_execute(): it finishes a running execute, and
+            // otherwise ends the session, so `empire cnum pw < script` exits.
+            "ctld" if line == "ctld" => {
+                if executing {
+                    executing = false;
+                    writer.write_all(protocol::data_line("Execute : terminated").as_bytes()).await?;
+                    writer.write_all(protocol::response(code::PROMPT, "0 0").as_bytes()).await?;
+                } else {
+                    writer.write_all(protocol::data_line("Bye-bye").as_bytes()).await?;
+                    break;
+                }
+            }
+
+            // The client's interrupt cookie (INTR_COOKIE): aborts an execute;
+            // between commands there is nothing to abort.
+            "aborted" if line == "aborted" => {
+                if executing {
+                    executing = false;
+                    writer.write_all(protocol::data_line("Execute : aborted").as_bytes()).await?;
+                }
+                writer.write_all(protocol::response(code::PROMPT, "0 0").as_bytes()).await?;
+            }
+
             _ => {
+                if matches!(cmd_name.to_lowercase().as_str(), "execute" | "exec")
+                    && line.split_whitespace().nth(1).is_some()
+                {
+                    executing = true;
+                }
                 journal.command(thread_name, cmd_name);
                 let gs = state.read().await;
                 let output = dispatch(&line, cnum, &gs, config).await;
