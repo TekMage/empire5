@@ -74,24 +74,30 @@ const SECT_TYPES: &[SectorType] = &[
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     let topic = parts.first().copied().unwrap_or("").to_lowercase();
+    // Sub-option b/s/c by its first letter, as 4.4.1 does ("build", "stats").
+    let sub: String = parts.get(1).and_then(|s| s.chars().next())
+        .map_or("b".to_string(), |c| c.to_ascii_lowercase().to_string());
+    let sub = sub.as_str();
 
-    match topic.as_str() {
-        "sect" => {
-            let sub = parts.get(1).copied().unwrap_or("b");
-            show_sect(sub)
-        }
-        "ship" => {
-            let sub = parts.get(1).copied().unwrap_or("b");
-            show_ship(sub)
-        }
-        "land" => {
-            let sub = parts.get(1).copied().unwrap_or("b");
-            show_land(sub)
-        }
-        "plane" => {
-            let sub = parts.get(1).copied().unwrap_or("b");
-            show_plane(sub)
-        }
+    // 4.4.1 show.c picks the topic by its first letter: "se..." is
+    // sector and any other "s..." ship, "pr..." product and any other
+    // "p..." plane.  So "show s c" means ship capabilities.
+    let topic = match topic.as_bytes() {
+        [b's', b'e', ..] => "sect",
+        [b's', ..] => "ship",
+        [b'l', ..] => "land",
+        [b'p', b'r', ..] => "product",
+        [b'p', ..] => "plane",
+        [b'i', ..] => "item",
+        [b'u', ..] => "updates",
+        _ => topic.as_str(),
+    };
+
+    match topic {
+        "sect" => show_sect(sub),
+        "ship" => show_ship(sub),
+        "land" => show_land(sub),
+        "plane" => show_plane(sub),
         "item" => show_item(),
         "product" => show_product(),
         "updates" | "update" => {
@@ -301,13 +307,26 @@ fn show_ship_stats() -> String {
 
 fn show_ship_caps() -> String {
     let mut out = String::new();
-    out.push_str("1  # type     name                      nxl nch npl nla flags\n");
+    use empire_types::commodity::Item;
+    const ITEMS: [Item; Item::COUNT] = [
+        Item::Civil, Item::Milit, Item::Shell, Item::Gun, Item::Petrol,
+        Item::Iron, Item::Dust, Item::Bar, Item::Food, Item::Oil,
+        Item::Lcm, Item::Hcm, Item::Uw, Item::Rad,
+    ];
+    out.push_str("1  # type     name                      nxl nch npl nla cargoes & flags\n");
     for (idx, c) in ShipChr::all().iter().enumerate() {
+        // Cargo capacity as in 4.4.1 show_load(): " 600c 50m 900f"
+        let cargo: String = ITEMS.iter()
+            .filter_map(|&it| match c.cargo_cap(it) {
+                0 => None,
+                n => Some(format!(" {n}{}", it.mnemonic())),
+            })
+            .collect();
         out.push_str(&format!(
-            "1 {:2} {:8} {:26} {:3} {:3} {:3} {:3} {:?}\n",
+            "1 {:2} {:8} {:26} {:3} {:3} {:3} {:3}{} {:?}\n",
             idx, c.sname, c.name,
             c.nxlight, c.nchoppers, c.nplanes, c.nland,
-            c.flags,
+            cargo, c.flags,
         ));
     }
     out.push_str("0 show\n");

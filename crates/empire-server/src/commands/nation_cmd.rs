@@ -94,10 +94,13 @@ async fn format_nation_report(nat: &Nation, ctx: &CmdCtx<'_>) -> String {
         nat.tech, nat.research
     ));
 
-    // Population limit: rough estimate from research level
-    // C formula: max_population(research, SCT_MINE, 0) — deferred to Phase 6
-    let max_pop = (nat.research as i64 * 10 + 50_000).min(1_000_000);
-    out.push_str(&format!("1 Max population estimate: {max_pop}\n"));
+    // 4.4.1 prints max_population(research, SCT_MINE, 0): the most people
+    // an ordinary sector holds.  Empire 5 runs without RES_POP, so research
+    // does not change it and it is simply the mine's maxpop (the same cap
+    // the update applies to civilians and uw).
+    let max_pop = empire_types::sector_chr::SectorChr::for_type(
+        empire_types::sector::SectorType::Mine).maxpop;
+    out.push_str(&format!("1 Max population : {max_pop}\n"));
     out.push_str("1\n");
 
     out.push_str("0 nation\n");

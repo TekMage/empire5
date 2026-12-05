@@ -21,7 +21,7 @@ DESCRIPTION
 
 EXAMPLE
   show s b                  ship build requirements (all types)
-  show s c                  ship capabilities
+  show s c                  ship cargo capacity, plane/unit slots, flags
   show l b                  land unit build requirements
   show p b                  plane build requirements
 

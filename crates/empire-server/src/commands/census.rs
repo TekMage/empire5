@@ -65,7 +65,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     // Header
     if ctx.is_deity {
-        out.push_str("1 CENSUS                   del dst\n");
+        out.push_str("1     CENSUS                   del dst\n");
         out.push_str("1 own   sect        eff prd mob uf uf old  civ  mil   uw food work avail fall coa\n");
     } else {
         out.push_str("1 CENSUS                   del dst\n");
@@ -84,14 +84,16 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
 
 fn format_census_row(s: &Sector, ctx: &CmdCtx) -> String {
-    let xy = ctx.format_xy(s.x, s.y);
+    // Column for column the 4.4.1 row (cens.c): 78 columns for players,
+    // 82 for deities, so it fits an 80-column terminal without wrapping.
+    let xy = format!("{:4},{:<4}", ctx.x_rel(s.x), ctx.y_rel(s.y));
     let type_ch = s.sector_type.mnemonic();
     let newtype_ch = if s.new_type != s.sector_type {
         s.new_type.mnemonic()
     } else {
         ' '
     };
-    let off_str = if s.off { "no " } else { "   " };
+    let off_str = if s.off { " no " } else { "    " };
 
     let uw_dir  = dir_char(s.del[Item::Uw   as usize].path);
     let fod_dir = dir_char(s.del[Item::Food as usize].path);
@@ -110,25 +112,17 @@ fn format_census_row(s: &Sector, ctx: &CmdCtx) -> String {
     let food = s.items.get(Item::Food);
     let fall = s.fallout;
     let coa  = if s.coastal { format!("{:4}", 1) } else { String::new() };
-    let terr = if !ctx.is_deity && s.terr[0] != 0 {
+    let own  = if ctx.is_deity { format!("{:3} ", s.own) } else { String::new() };
+    let terr = if ctx.is_deity {
+        String::new()
+    } else if s.terr[0] != 0 {
         format!("{:4}", s.terr[0])
     } else {
         "    ".to_string()
     };
 
-    if ctx.is_deity {
-        format!(
-            "1 {:3} {:9} {}{}{:4}%{}{:4} {}{} {}{} {}  {:5}{:5}{:5}{:5}{:4}%{:6}{:5}{}\n",
-            s.own, xy, type_ch, newtype_ch, s.effic, off_str, s.mobil,
-            uw_dir, fod_dir, uw_thr, fod_thr, oldown_str,
-            civ, mil, uw, food, s.work, s.avail, fall, coa
-        )
-    } else {
-        format!(
-            "1 {:9} {}{}{:4}%{}{:4} {}{} {}{} {}  {:5}{:5}{:5}{:5}{:4}%{:6}{}{:5}{}\n",
-            xy, type_ch, newtype_ch, s.effic, off_str, s.mobil,
-            uw_dir, fod_dir, uw_thr, fod_thr, oldown_str,
-            civ, mil, uw, food, s.work, s.avail, terr, fall, coa
-        )
-    }
+    format!(
+        "1 {own}{xy} {type_ch}{newtype_ch}{:4}%{off_str}{:4} {uw_dir}{fod_dir} {uw_thr}{fod_thr} {oldown_str}{civ:5}{mil:5}{uw:5}{food:5}{:4}%{:5}{terr}{fall:5}{coa}\n",
+        s.effic, s.mobil, s.work, s.avail,
+    )
 }

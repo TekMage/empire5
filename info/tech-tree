@@ -149,7 +149,7 @@ WHAT TO BUILD FIRST
   3. Once edu >= 5: add tech center (t) and research lab (r)
      You'll need gold mines (g) and oil fields (o) for their inputs
   4. Park (p) — once LCM is flowing; especially once tech > 40
-     (see 'info happiness' for when happiness becomes critical)
+     (happiness has no effect yet; see 'info happiness')
   5. More LCM plants as tech centers consume 10 LCM per unit
 
 SEE ALSO

@@ -21,7 +21,7 @@ DESCRIPTION
     mil     - military
     uw      - uncompensated workers
     food    - food stockpile
-    work    - % of civilians working (depends on happiness)
+    work    - % of civilians working
     avail   - workforce available for building ships/planes/units
     ter     - territory number (see info realm)
     fall    - radioactive fallout level

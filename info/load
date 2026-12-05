@@ -18,6 +18,16 @@ DESCRIPTION
   The ship takes up to <amount> from whatever the harbor has.  If
   the harbor has fewer than <amount>, it loads what it can.
 
+  Each ship type holds only certain commodities, up to a fixed amount
+  each; a ship with 0 capacity for a commodity loads none of it.
+  'show ship c' lists every type's capacities.  Common cases:
+    civilians  - cargo ship 600, fishing boat/trawler 300, slave
+                 ship 20.  Warships carry none: frigates, troop
+                 transports and landing ships cannot load civilians.
+    military   - landing ship 400, carriers 350, troop transport 120,
+                 frigate 60, cargo ship 50.
+    oil/petrol - tankers (990 each).  iron/dust/rad - ore ships (990).
+
   PLANES: 'load plane' puts a plane aboard a ship instead — no harbor
   needed, just that the plane and ship are currently at the same
   sector (open sea is fine; fly the plane there first with 'fly').
@@ -51,7 +61,8 @@ DESCRIPTION
 
 EXAMPLE
   load food 0 500           load 500 food onto ship 0
-  load civ 1 200            load 200 civilians onto ship 1
+  load civ 1 200            load 200 civilians onto ship 1 (a
+                            cargo ship; a frigate would take none)
   load lcm * 50             load up to 50 LCM onto each ship in harbor
   load plane 14 5           load plane 5 onto ship 14 (same sector)
   load plane 19 20-25       load planes 20-25 onto ship 19 (a missile

@@ -3,6 +3,7 @@ NAVIGATE
 
 SYNTAX
   navigate <ship-spec> <path>
+  navigate <ship-spec> <x>,<y>
   nav      <ship-spec> <path>
 
 DESCRIPTION
@@ -12,7 +13,17 @@ DESCRIPTION
 
   <ship-spec>  - ship uid, range (0-5), comma list, * for all, ~ for
                  unassigned ships, or a fleet letter (see 'info fleetadd')
-  <path>       - string of hex direction letters
+  <path>       - string of hex direction letters, or a destination
+                 sector <x>,<y>
+
+  DESTINATION: give a sector instead of letters and the server finds
+  the shortest route there through navigable sectors (sea, harbors at
+  >=2%, bridge spans at >=60%) for each ship, then sails it.  If no
+  such route exists you get "no navigable path to <x>,<y>".  The
+  ship still stops early if it runs out of mobility or is hit by
+  coastal fire; the path it actually sailed is reported, so run the
+  same command again next update to finish the trip.  The inline
+  letters (v, r, l, s) need the letter form.
 
   Direction letters:
     u  upper-right      j  right
@@ -97,6 +108,8 @@ EXAMPLE
   navigate 0 uuv            move ship 0 two hexes, then report oil/fert there
   navigate 0 vjjv           report here, move 2 hexes right, report there
   navigate 0 jjrjjl         move 2 east, radar, move 2 more, look
+  navigate 0 12,-4          sail ship 0 to 12,-4 by the shortest route
+  navigate A 30,6           sail every ship in fleet A to 30,6
 
 SEE ALSO
   ship  load  unload  tend  fleetadd  build  btu  map  radar  sradar

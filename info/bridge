@@ -30,8 +30,8 @@ BRIDGE SPAN (build b)
   Source:     Any owned # (Bridge Head) or @ (Bridge Tower) sector
               at ≥60% efficiency.
   Target:     The adjacent water sector in the chosen direction.
-              It must have bridge support (an adjacent # or @ sector
-              at ≥60% that is not the source itself).
+              It must be water.  The source itself counts as its
+              support, so one 60% bridge head is enough.
   Tech req:   10
   Materials:  100 HCM from the source sector
   Cost:       $1,000 from your treasury
@@ -52,9 +52,11 @@ BRIDGE TOWER (build t)
 
 BRIDGE SUPPORT
 --------------
-  A water sector can receive a span only when it has "support" —
-  at least one adjacent # or @ sector at ≥60% efficiency.  This
-  prevents dangling spans that have nothing to anchor to.
+  A water sector can hold a span only when it has "support" — at
+  least one adjacent # or @ sector at ≥60% efficiency.  The head or
+  tower you build from is adjacent and at ≥60%, so a span you can
+  build always has support; you do NOT need a second head on the
+  far shore.  A single head therefore bridges a one-hex channel.
 
 TIPS
 ----

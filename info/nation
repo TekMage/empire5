@@ -10,9 +10,14 @@ DESCRIPTION
     money     - treasury ($).  Negative means debt
     reserve   - military reserve (troops for enlist command)
     tech      - technology level.  Unlocks advanced production
-    research  - research level.  Affects max population
+    research  - research level
     education - education level.  Required for tech/research centers
-    happiness - happiness.  Affects civilian work rate and combat
+    happiness - happiness.  Tracked, but has no effect yet (info happiness)
+
+  The report ends with "Max population": the most civilians (or
+  uncompensated workers) an ordinary sector holds, 1000.  Population
+  above a sector's limit is lost at the update.  Mountains hold only
+  100; 'show sect s' lists every type's maxpop.
 
   Technology and Research grow by accumulation each update.
   Education and Happiness are moving averages — they change slowly.
@@ -32,15 +37,15 @@ THE FOUR LEVELS
     Decays ~1% per update — keep producing to stay ahead.
 
   Research (research lab 'r'):
-    Same inputs as tech centers.  Affects maximum population limits.
+    Same inputs as tech centers.  In this build research does not
+    change population limits (4.4.1's RES_POP option is off).
     Decays the same way as technology.
 
   Happiness (park 'p'):
     Build parks — they need 1 LCM per unit produced.
-    Low happiness causes civil unrest, reduced sector work rates, and
-    possible revolt.  High happiness improves combat effectiveness.
-    Required happiness rises with tech and education.
-    See 'info happiness' for details.
+    In this build happiness is tracked but nothing uses it yet: no
+    unrest, revolts or combat modifier.  See 'info happiness' for
+    what is planned.
 
 EXAMPLE
   nation                    view your own stats

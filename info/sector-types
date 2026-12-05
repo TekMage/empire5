@@ -38,7 +38,7 @@ except library/park):
   p   park              (happiness level — consumes lcm)
 
 ECONOMIC — no production:
-  c   capital           (civilian happiness bonus, tax money;
+  c   capital           (tax money;
                          cannot be redesignated away)
   n   nuclear plant     (no automatic production; used to build
                          nuclear weapons)
