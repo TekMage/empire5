@@ -29,8 +29,10 @@ WHAT IT SHOWS
      nearest 10) version for a foreign nation's. This also updates
      your bmap for those tiles.
 
-  2. Any foreign ship within visual range: "Nation #N <shiptype> @
-     x,y". Range depends on how far YOUR ship can see (its own
+  2. Any foreign ship within visual range, with its ship number:
+     "Nation #N <shiptype> (#uid) @ x,y" (a named ship shows its name
+     before the number). Use that uid to target it with 'fire' or
+     'torpedo' — e.g. "fire ship 5 ship 14". Range depends on how far YOUR ship can see (its own
      visual range/tech/efficiency) and how VISIBLE the target is
      (its own type's visibility stat, reduced if it's built well
      above its type's base tech requirement — a stealthier hull).
@@ -51,7 +53,7 @@ EXAMPLES
 SEE ALSO
 --------
   info llook       The land-unit counterpart
-  info sradar      Longer-range terrain sweep, no enemy-unit detail
+  info sradar      Longer-range sweep: terrain plus ship contacts
   info sonar       Active sonar pinging — the only way to find subs
   info navigate    Ship movement, including the inline 'r'/'l'/'s' tokens
   info fleetadd    Group ships so a letter selects the whole fleet

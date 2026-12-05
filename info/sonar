@@ -40,11 +40,11 @@ WHAT YOU SEE
   shown), rendered as a grid centered on your ship.
 
   Ship pings: any foreign ship within ping range shows as "Sonar
-  detects Nation #N <shiptype> @ x,y" — except a HOSTILE-or-worse
+  detects Nation #N <shiptype> (#uid) @ x,y" — except a HOSTILE-or-worse
   submarine, which is partly or fully obscured depending on how your
   ship's own visual range compares to the sub's stealth: sometimes
-  you only get "Sonar detects sub #N", sometimes just the ship type
-  with no nation, sometimes the full nation+type. A Friendly-or-
+  you only get "Sonar detects sub #N", sometimes just the ship type and
+  number with no nation, sometimes the full nation+type. A Friendly-or-
   better sub is always shown in full, same as any other ship.
 
   Ping range and terrain-sweep range are computed separately, so a

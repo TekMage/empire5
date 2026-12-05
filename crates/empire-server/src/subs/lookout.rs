@@ -46,6 +46,17 @@ use crate::commands::ctx::CmdCtx;
 /// too since the reference doesn't define a separate constant for it.
 pub const LOOK_MAX_RANGE: i32 = 8;
 
+/// "<type> <name> (#uid)" -- mirrors 4.4.1's `prship()`. The uid is what
+/// a player needs to target the ship with fire/torpedo/board.
+pub fn prship(sp: &Ship, chr: &ShipChr) -> String {
+    let name = sp.name.trim();
+    if name.is_empty() || name == "~" {
+        format!("{} (#{})", chr.name, sp.uid)
+    } else {
+        format!("{} {} (#{})", chr.name, name, sp.uid)
+    }
+}
+
 /// Reveal the 7-hex patch (self + 6 neighbors) around (cx,cy) into `bm`,
 /// skipping water -- matches `do_look()`'s `if (sect.sct_type==SCT_WATER)
 /// continue` (water is neither reported nor bmap-updated by 'look'). Returns
@@ -135,7 +146,7 @@ pub fn look_ship_contacts(
         // Subs at sea are only found by sonar, not a plain look.
         if tchr.flags.contains(ShipChrFlags::SUBMARINE) && target_is_water { continue; }
 
-        out.push(format!("Nation #{} {} @ {}", sp.own, tchr.name, ctx.format_xy(sp.x, sp.y)));
+        out.push(format!("Nation #{} {} @ {}", sp.own, prship(sp, tchr), ctx.format_xy(sp.x, sp.y)));
     }
     out
 }
@@ -179,8 +190,8 @@ pub fn look_land_contacts(
 
         let mil = lp.items.get(Item::Milit) as i32;
         out.push(format!(
-            "Nation #{} {} (approx {} mil) @ {}",
-            lp.own, tchr.name, round_int_by(mil, 20), ctx.format_xy(lp.x, lp.y)
+            "Nation #{} {} #{} (approx {} mil) @ {}",
+            lp.own, tchr.name, lp.uid, round_int_by(mil, 20), ctx.format_xy(lp.x, lp.y)
         ));
     }
 
@@ -194,7 +205,7 @@ pub fn look_land_contacts(
         let dist = map_dist(pp.x, pp.y, looker.x, looker.y, ctx.world_x, ctx.world_y);
         if dist > vrange { continue; }
 
-        out.push(format!("Nation #{} {} @ {}", pp.own, pchr.name, ctx.format_xy(pp.x, pp.y)));
+        out.push(format!("Nation #{} {} #{} @ {}", pp.own, pchr.name, pp.uid, ctx.format_xy(pp.x, pp.y)));
     }
 
     out

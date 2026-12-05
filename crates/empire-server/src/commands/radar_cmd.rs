@@ -30,6 +30,10 @@ use empire_db::{sectors, bmap};
 use empire_db::bmap::Bmap;
 use empire_types::sector::{Sector, SectorType};
 use empire_types::coords::Coord;
+use empire_types::ship::Ship;
+use empire_types::ship_chr::{ShipChr, ShipChrFlags};
+use crate::subs::lookout::prship;
+use crate::subs::shpsub::shp_visib;
 use crate::subs::geo::{map_dist, xydist_range, xy_in_range, x_norm, y_norm};
 use crate::subs::tech::techfact;
 use super::ctx::CmdCtx;
@@ -51,6 +55,10 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         Err(e) => return format!("10 database error: {e}\n"),
     };
 
+    let all_ships = match empire_db::ships::get_all(ctx.db).await {
+        Ok(v) => v,
+        Err(e) => return format!("10 database error: {e}\n"),
+    };
     let coord_map = build_coord_map(&all_sectors);
     let wx = ctx.world_x;
     let wy = ctx.world_y;
@@ -75,6 +83,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         render_radar_sweep(
             ctx, &all_sectors, &coord_map,
             s.x, s.y, s.effic, tech, RADAR_SPY,
+            &all_ships, 0.0,
             &mut out, &mut bm,
         );
     }
@@ -125,11 +134,14 @@ pub(crate) fn render_radar_sweep(
     effic: i8,
     tech: f64,
     spy: f64,
+    ships: &[Ship],
+    seesub: f64,
     out: &mut String,
     bm: &mut Bmap,
 ) {
     let range = radar_range(effic, tech, spy);
-    render_sweep_grid(ctx, all_sectors, coord_map, cx, cy, range, effic, "Radar", out, bm);
+    render_sweep_grid(ctx, all_sectors, coord_map, cx, cy, range, effic, "Radar",
+        ships, seesub, out, bm);
 }
 
 /// Render one sweep grid centered at (cx,cy) into `out`, updating `bm`, for
@@ -145,6 +157,8 @@ pub(crate) fn render_sweep_grid(
     range: i32,
     effic: i8,
     label: &str,
+    ships: &[Ship],
+    seesub: f64,
     out: &mut String,
     bm: &mut Bmap,
 ) {
@@ -190,6 +204,41 @@ pub(crate) fn render_sweep_grid(
         }
     }
 
+    // Ship overlay -- mirrors radmap2(): after terrain is recorded in the
+    // bmap, every owned ship whose visibility puts it within range is drawn
+    // as the capitalized first letter of its type (the most visible ship
+    // wins a shared sector). Subs are only seen within `seesub` of range.
+    // Foreign contacts are also listed below the map with their uid --
+    // an empire5 addition, so a radar contact can be targeted with
+    // fire/torpedo without a separate 'look'.
+    let mut vis = vec![vec![0.0f64; disp_w]; disp_h];
+    let mut contacts: Vec<(i32, String)> = Vec::new();
+    for sp in ships {
+        if sp.own == 0 { continue; }
+        let Some(tchr) = ShipChr::for_type(sp.ship_type as usize) else { continue };
+        let dist = map_dist(cx, cy, sp.x, sp.y, wx, wy);
+        if dist > range { continue; }
+        let visib = shp_visib(sp, tchr);
+        let rng = (range as f64 * visib / 20.0) as i32;
+        if dist > rng { continue; }
+        if tchr.flags.contains(ShipChrFlags::SUBMARINE) && dist as f64 > rng as f64 * seesub {
+            continue;
+        }
+        let row = y_norm(sp.y - disp_ly, wy) as usize;
+        let col = x_norm(sp.x - disp_lx, wx) as usize;
+        if row < disp_h && col < disp_w && visib > vis[row][col] {
+            vis[row][col] = visib;
+            if let Some(c) = tchr.name.chars().next() {
+                grid[row][col] = c.to_ascii_uppercase();
+            }
+        }
+        if sp.own != ctx.cnum {
+            contacts.push((sp.uid, format!(
+                "Nation #{} {} @ {}", sp.own, prship(sp, tchr), ctx.format_xy(sp.x, sp.y)
+            )));
+        }
+    }
+
     let center_row = y_norm(cy - disp_ly, wy) as usize;
     let center_col = x_norm(cx - disp_lx, wx) as usize;
     if center_row < disp_h && center_col < disp_w {
@@ -207,6 +256,14 @@ pub(crate) fn render_sweep_grid(
     }
     render_radar_border(out, rel_lx, disp_w, wx);
     out.push_str("1\n");
+    if !contacts.is_empty() {
+        contacts.sort_by_key(|c| c.0);
+        out.push_str("1 Ship contacts:\n");
+        for (_, line) in contacts {
+            out.push_str(&format!("1   {line}\n"));
+        }
+        out.push_str("1\n");
+    }
 }
 
 /// Character to display for a sector during a radar sweep.

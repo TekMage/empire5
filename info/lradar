@@ -57,6 +57,10 @@ WHAT YOU SEE
 
   The center (the unit's own sector) is marked '0' on the display.
 
+  Ships in range are drawn as capital letters, and foreign ships are
+  listed below the map with their ship numbers — see SHIPS ON RADAR
+  in 'info radar'. Submarines don't show.
+
 FOG OF WAR
 ----------
   Same fog-of-war rules as 'radar' — this sweep updates your bmap

@@ -30,14 +30,14 @@ WHAT IT SHOWS
      ownership/rounding rules. Updates your bmap for those tiles.
 
   2. Any foreign land unit within visual range: "Nation #N <type>
-     (approx N mil) @ x,y" — militia count is always shown rounded
+     #uid (approx N mil) @ x,y" — militia count is always shown rounded
      to the nearest 20, never exact, even for your own recon. Spy
      units are only sometimes detected (worse odds the more efficient
      the spy is).
 
   3. Any foreign plane within visual range, as long as it's grounded
      (not stowed on a ship/unit, not currently on a mission):
-     "Nation #N <planetype> @ x,y".
+     "Nation #N <planetype> #uid @ x,y".
 
   Range depends on your unit's own spy stat (a per-type constant,
   tech-scaled) and current efficiency. Target land units additionally
@@ -52,5 +52,5 @@ EXAMPLES
 SEE ALSO
 --------
   info look        The ship counterpart
-  info lradar      Longer-range terrain sweep, no enemy-unit detail
+  info lradar      Longer-range sweep: terrain plus ship contacts
   info army        Group land units so a letter selects the whole group

@@ -32,7 +32,7 @@ use empire_db::{bmap, ships};
 use super::ctx::CmdCtx;
 use super::radar_cmd::{build_coord_map, render_radar_sweep, seed_bmap_if_blank};
 use crate::subs::shpsub::ship_spec_matches;
-use empire_types::ship_chr::ShipChr;
+use empire_types::ship_chr::{ShipChr, ShipChrFlags};
 
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let spec_str = if args.trim().is_empty() { "*" } else { args.trim() };
@@ -65,9 +65,14 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         let Some(chr) = ShipChr::for_type(s.ship_type as usize) else { continue };
 
         swept_any = true;
+        // 4.4.1 rada.c: sonar ships see subs at techfact(tech, 1.0) of range.
+        let seesub = if chr.flags.contains(ShipChrFlags::SONAR) {
+            crate::subs::tech::techfact(1.0, s.tech as f64)
+        } else { 0.0 };
         render_radar_sweep(
             ctx, &all_sectors, &coord_map,
             s.x, s.y, s.effic, s.tech as f64, chr.vrnge as f64,
+            &all_ships, seesub,
             &mut out, &mut bm,
         );
     }

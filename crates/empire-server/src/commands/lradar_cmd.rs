@@ -47,6 +47,10 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         Ok(v) => v,
         Err(e) => return format!("10 database error: {e}\n"),
     };
+    let all_ships = match empire_db::ships::get_all(ctx.db).await {
+        Ok(v) => v,
+        Err(e) => return format!("10 database error: {e}\n"),
+    };
     let coord_map = build_coord_map(&all_sectors);
 
     let wx = ctx.world_x;
@@ -88,6 +92,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         render_radar_sweep(
             ctx, &all_sectors, &coord_map,
             u.x, u.y, u.effic, u.tech as f64, lchr.spy as f64,
+            &all_ships, 0.0,
             &mut out, &mut bm,
         );
     }

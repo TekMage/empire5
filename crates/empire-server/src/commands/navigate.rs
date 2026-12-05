@@ -144,9 +144,18 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             }
             if dir_idx == RADAR_MARKER {
                 if let Some(b) = bm.as_mut() {
+                    // Foreign ships only: our own ships' snapshot positions
+                    // go stale as this command moves them.
+                    let foreign: Vec<_> = ships_snapshot.iter()
+                        .filter(|s| s.own != ctx.cnum).cloned().collect();
+                    let seesub = if ShipChr::for_type(ship.ship_type as usize)
+                        .is_some_and(|c| c.flags.contains(ShipChrFlags::SONAR))
+                    {
+                        crate::subs::tech::techfact(1.0, ship.tech as f64)
+                    } else { 0.0 };
                     render_radar_sweep(ctx, &all_sectors, &coord_map,
                         ship.x, ship.y, ship.effic, ship.tech as f64, spy,
-                        &mut out, b);
+                        &foreign, seesub, &mut out, b);
                 }
                 continue;
             }

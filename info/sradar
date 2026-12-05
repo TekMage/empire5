@@ -47,6 +47,12 @@ WHAT YOU SEE
 
   The center (the ship's own sector) is marked '0' on the display.
 
+  Ships in range are drawn as capital letters, and foreign ships are
+  listed below the map with their ship numbers ("Nation #2 destroyer
+  (#14) @ 12,-4") — see SHIPS ON RADAR in 'info radar'. A sonar-
+  equipped ship also picks up submarines, at a reduced, tech-scaled
+  fraction of its range.
+
 FOG OF WAR
 ----------
   Same fog-of-war rules as 'radar' — this sweep updates your bmap for

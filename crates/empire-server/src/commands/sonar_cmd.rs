@@ -38,6 +38,7 @@ use std::collections::HashMap;
 use super::ctx::CmdCtx;
 use super::radar_cmd::{build_coord_map, render_sweep_grid};
 use crate::subs::geo::map_dist;
+use crate::subs::lookout::prship;
 use crate::subs::shpsub::{ship_spec_matches, shp_visib};
 use crate::subs::tech::techfact;
 
@@ -123,7 +124,7 @@ pub(crate) async fn sonar_sweep_one(
 
     render_sweep_grid(
         ctx, all_sectors, coord_map, s.x, s.y, srange, s.effic, "Sonar",
-        out, bm,
+        &[], 0.0, out, bm,
     );
 
     for targ in all_ships {
@@ -163,12 +164,12 @@ pub(crate) async fn sonar_sweep_one(
             if combined < 8.0 {
                 format!("Sonar detects sub #{} @ {}", targ.uid, ctx.format_xy(targ.x, targ.y))
             } else if combined < 10.0 {
-                format!("Sonar detects {} @ {}", tchr.name, ctx.format_xy(targ.x, targ.y))
+                format!("Sonar detects {} @ {}", prship(targ, tchr), ctx.format_xy(targ.x, targ.y))
             } else {
-                format!("Sonar detects Nation #{} {} @ {}", targ.own, tchr.name, ctx.format_xy(targ.x, targ.y))
+                format!("Sonar detects Nation #{} {} @ {}", targ.own, prship(targ, tchr), ctx.format_xy(targ.x, targ.y))
             }
         } else {
-            format!("Sonar detects Nation #{} {} @ {}", targ.own, tchr.name, ctx.format_xy(targ.x, targ.y))
+            format!("Sonar detects Nation #{} {} @ {}", targ.own, prship(targ, tchr), ctx.format_xy(targ.x, targ.y))
         };
         out.push_str(&format!("1 {line}\n"));
     }

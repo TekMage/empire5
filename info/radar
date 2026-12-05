@@ -45,6 +45,28 @@ WHAT YOU SEE
 
   The center radar sector is marked '0' on the display.
 
+SHIPS ON RADAR
+--------------
+  Ships within detection range are drawn on the sweep as the
+  capital first letter of their type (D = destroyer, C = cargo
+  ship...); if several share a sector, the most visible one is
+  drawn. Detection range for a given ship is
+
+    range * <target's visibility> / 20
+
+  so big, visible hulls show up farther out than small stealthy ones.
+  Submarines don't show on radar at all, except to a sonar-equipped
+  ship using 'sradar' (see 'info sradar').
+
+  Below the map, every FOREIGN ship detected is listed with its
+  number, so you can target it:
+
+    Ship contacts:
+      Nation #2 destroyer (#14) @ 12,-4
+
+  then e.g.  fire ship 5 ship 14   or   torpedo 7 14
+  (see 'info fire', 'info torpedo').
+
 FOG OF WAR
 ----------
   Empire uses fog of war: you only see sectors you have explored
@@ -74,7 +96,7 @@ SEE ALSO
 --------
   info lradar      Radar-capable land units, the unit-sourced counterpart
   info sradar      Ship-sourced radar — any ship, no station needed
-  info look        Short-range lookout: nearby enemy units, not terrain
+  info look        Short-range lookout: nearby enemy ships, with ship numbers
   info sonar       Sonar-equipped ships: active pinging, finds submarines
   info satellite   Longer-range orbital recon, once a satellite is launched
   info map         View your fog-of-war map
