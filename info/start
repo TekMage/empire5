@@ -1,0 +1,31 @@
+START
+  Countermand a stop order.
+
+SYNTAX
+  start <sects>
+  start sector <sects>
+  start ship   <ships>
+  start plane  <planes>
+  start land   <units>
+
+  The type word may be abbreviated (se, sh, p, l).  A first argument
+  that is not a word, such as 2,0 or *, means sectors.
+
+DESCRIPTION
+  Starts sectors, ships, planes or land units that were stopped with
+  'stop' or by being conquered, so they are updated normally at the
+  next update.
+
+  Stops expire at the update anyway, so 'start' is only needed to undo
+  one before then.
+
+EXAMPLE
+  start 2,0
+    Sat Dec  5 21:36:02 2026
+    PRODUCTION STARTING
+      sect        eff
+          2,0 c  100%  will be updated normally.
+    1 sector
+
+SEE ALSO
+  stop  census  update

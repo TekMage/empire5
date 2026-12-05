@@ -18,6 +18,8 @@ GROWING YOUR TERRITORY
 SECTORS
   des X,Y type          redesignate sector (see info sector-types)
   census * ?des=a       census only agribusiness sectors
+  stop X,Y              skip production at X,Y for one update
+  start X,Y             undo a stop
 
 COMMODITIES
   move food 0,0 100 4,-2    move 100 food from capital to 4,-2

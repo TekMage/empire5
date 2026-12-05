@@ -12,7 +12,7 @@ DESCRIPTION
   Column meanings:
     sect    - x,y coordinates and designation letter
     eff     - efficiency 0-100%.  Production requires >=60%
-    prd     - 'n' if sector is stopped (won't produce this update)
+    prd     - 'no' if the sector is stopped (see info stop)
     mob     - mobility units (used for moving troops/goods)
     uf del  - delivery direction for uw, food  (. none  $ to dist)
     uf dst  - distribution threshold flag for uw, food
@@ -33,4 +33,4 @@ EXAMPLE
   census -5:5,-5:5          5-sector radius around capital
 
 SEE ALSO
-  commodity  resource  map  threshold  deliver  distribute  dump
+  commodity  resource  map  threshold  deliver  distribute  dump  stop

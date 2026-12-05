@@ -1,0 +1,42 @@
+STOP
+  Stop production and repairs for one update.
+
+SYNTAX
+  stop <sects>
+  stop sector <sects>
+  stop ship   <ships>
+  stop plane  <planes>
+  stop land   <units>
+
+  The type word may be abbreviated (se, sh, p, l).  A first argument
+  that is not a word, such as 2,0 or *, means sectors.
+
+DESCRIPTION
+  A stopped sector does not gain efficiency, produces nothing, and does
+  no work on ships, planes or land units there.  Otherwise it works as
+  usual: it still pays tax, eats, and delivers and distributes goods.
+
+  A stopped ship, plane or land unit does not gain efficiency.
+
+  Stops last one update: at the update every stopped sector and unit
+  is started again.  Use 'start' to countermand a stop before then.
+
+  Conquering a sector stops it automatically, so a sector you capture
+  sits out the next update.
+
+  'census' shows "no" in the prd column for a stopped sector, and the
+  'off' column of 'dump' is 1.
+
+EXAMPLE
+  stop se 2,0
+    Sat Dec  5 21:35:34 2026
+    PRODUCTION STOPPAGE
+      sect        eff
+          2,0 c  100%  will not produce or gain efficiency.
+    1 sector
+
+  stop sh 12,14       stop ships 12 and 14
+  stop *?des=o        stop all your oil fields
+
+SEE ALSO
+  start  census  dump  update

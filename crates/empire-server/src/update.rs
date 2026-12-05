@@ -353,8 +353,12 @@ async fn update_main(
     prod_planes(&mut planes, &mut sectors, &mut budgets, etu, rates);
     prod_land(&mut land_units, &mut sectors, &mut budgets, etu, rates);
 
-    // A stopped sector sits out one update only: 4.4.1's finish_sects
-    // clears sct_off after the unit builds above have honoured it.
+    // A stop lasts one update: 4.4.1 clears shp_off/pln_off/lnd_off in
+    // upd_ship/upd_plane/upd_land and sct_off in finish_sects, after the
+    // unit builds above have honoured them.
+    for s in ships.iter_mut()      { s.off = false; }
+    for p in planes.iter_mut()     { p.off = false; }
+    for l in land_units.iter_mut() { l.off = false; }
     clear_sector_stops(&mut sectors);
 
     // 7. prod_nat — accumulate tech/res/edu/hap levels, write nat.money
@@ -536,13 +540,14 @@ pub(crate) fn prod_ships(
         .collect();
 
     for ship in ships.iter_mut() {
-        if ship.own == 0 || ship.effic >= 100 { continue; }
+        if ship.own == 0 || ship.off || ship.effic >= 100 { continue; }
 
         let Some(shpchr) = ShipChr::for_type(ship.ship_type as usize) else { continue };
 
         // Find the sector the ship is in
         let Some(&si) = coord_map.get(&(ship.x, ship.y)) else { continue };
         let sect = &sectors[si];
+        if sect.off { continue; }
 
         // Must be a harbor owned by the same nation
         if sect.sector_type != SectorType::Harbor { continue; }

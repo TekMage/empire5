@@ -24,6 +24,7 @@ mod improve;
 mod xdump;
 mod dump;
 mod census;
+mod stop_cmd;
 mod nation_cmd;
 mod map_cmd;
 mod designate;
@@ -137,6 +138,8 @@ pub async fn dispatch(line: &str, cnum: u8, state: &GameState, cfg: &Config) -> 
         "pdump"                     => dump::run("pdump", &ctx).await,
 
         "census" | "cens"           => census::run(args, &ctx).await,
+        "stop"                      => stop_cmd::run_stop(args, &ctx).await,
+        "start"     | "star"        => stop_cmd::run_start(args, &ctx).await,
         "nation" | "nati"           => nation_cmd::run(args, &ctx).await,
         "map"                       => map_cmd::run(args, &ctx).await,
         "bmap"                      => map_cmd::run(args, &ctx).await,

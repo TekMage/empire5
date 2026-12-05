@@ -124,7 +124,7 @@ c_del m_del c_cut m_cut\n");
         let dy = ctx.y_rel(s.dist_y);
 
         out.push_str(&format!(
-            "1 {rx} {ry} {des} _ {eff} {mob} . 0 {min} {gold} {fert} {ocont} {uran} {work} 0 0 \
+            "1 {rx} {ry} {des} _ {eff} {mob} . {off} {min} {gold} {fert} {ocont} {uran} {work} 0 0 \
 {civ} {mil} {uw} {food} {shell} {gun} {pet} {iron} {dust} {bar} {oil} {lcm} {hcm} {rad} \
 {ud} {fd} {sd} {gd} {pd} {id} {dd} {bd} {od} {ld} {hd} {rd} \
 0 0 0 0 0 0 0 0 0 0 0 0 \
@@ -133,6 +133,7 @@ c_del m_del c_cut m_cut\n");
 0 0 0 0 0 \
 {cd} {md} 0 0\n",
             eff   = s.effic,
+            off   = s.off as u8,
             mob   = s.mobil,
             min   = s.min,
             gold  = s.gmin,
