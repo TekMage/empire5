@@ -1,0 +1,55 @@
+GUERRILLA
+  Guerrillas ("che") are civilians and uncompensated workers who have
+  taken up arms.  They appear when a disloyal sector revolts (see
+  'info happiness') and when you conquer a populated sector, and they
+  fight for its old owner against whoever holds it now.
+
+  You cannot count che directly.  Telegrams in your update reports
+  ("Domestic report") tell you where they are active.
+
+WHAT CHE DO EACH UPDATE
+  Che compare their numbers with the sector's military, counting the
+  troops in your land units there:
+
+  No military
+      "Revolutionary subversion reported in <sector>!"  They recruit
+      civilians and the sector grows more disloyal.  If it is at
+      least 50 disloyal they take it over for its old owner.
+  Che outnumber the military
+      They shoot it out.  If they kill every soldier and the sector is
+      at least 50 disloyal, it goes back to its old owner ("Partisans
+      take over"), with 5% of the civilians as its new garrison.  A
+      sector that revolted against its own original owner has no one
+      to go back to and becomes unowned.
+  Outnumbered less than 5 to 1
+      Terrorism: work drops and the sector, its roads and its goods
+      are damaged ("Production ... disrupted by terrorists").
+  Outnumbered 5 to 1 or more
+      They slip away to a neighbouring sector of yours with fewer
+      troops.
+
+  Your troops may also catch them: the more you outnumber them, the
+  likelier a skirmish ("Guerrilla warfare in <sector>", with a body
+  count).  Every fight is shaded by happiness: the happier you are
+  than the nation the che fight for, the better your troops do.
+  Fights between che and occupiers make the news, under The Home
+  Front.
+
+FIGHTING CHE
+  - Garrison: troops in the sector (sector military plus land units)
+    keep che from taking over and let you catch them.  1 military per
+    20 civilians also keeps a sector from revolting.
+  - Security units ('sec', see 'show land b') raid che in their
+    sector each update, killing up to a fifth of their military's
+    worth before any other fighting.
+  - Happiness: build parks.  See 'info happiness'.
+  - Patience: a conquered sector's disloyalty fades over a few
+    updates; when it reaches 0 you get "Sector <x,y> is now fully
+    yours".  Che left in it can still stir it up again, so keep the
+    garrison until they are gone.
+
+  Che whose nation no longer exists lay down their arms and become
+  civilians again.
+
+SEE ALSO
+  info happiness   attack   census   land   news   read

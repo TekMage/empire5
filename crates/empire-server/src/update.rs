@@ -63,7 +63,7 @@ use tracing::{debug, info, warn};
 use chrono::{Local, Duration as ChronoDuration};
 use empire_config::{Config, UpdateConfig, UpdateRates};
 use empire_types::commodity::Item;
-use empire_types::coords::Coord;
+use empire_types::coords::{Coord, NatId};
 use empire_types::item_chr::ItemChr;
 use empire_types::nation::NatStatus;
 use empire_types::product_chr::{NatLevel, ProductChr, Resource};
@@ -75,6 +75,8 @@ use empire_types::land_chr::LandChr;
 use empire_types::MAX_NATIONS;
 
 use crate::journal::Journal;
+use crate::subs::revolt;
+use rand::SeedableRng;
 use crate::state::GameState;
 
 // ── Item iteration helper ─────────────────────────────────────────────────────
@@ -315,8 +317,32 @@ async fn update_main(
         b.money       = nat.money as f64;
     }
 
-    // 2. prepare_sects — tax, bank income, pay reserve, feed population
-    let mut sectors = empire_db::sectors::get_all(&gs.db).await?;
+    let mut sectors    = empire_db::sectors::get_all(&gs.db).await?;
+    let mut ships      = empire_db::ships::get_all(&gs.db).await?;
+    let mut planes     = empire_db::planes::get_all(&gs.db).await?;
+    let mut land_units = empire_db::land_units::get_all(&gs.db).await?;
+    let coord_map: HashMap<(Coord, Coord), usize> = sectors.iter().enumerate()
+        .map(|(i, s)| ((s.x, s.y), i))
+        .collect();
+
+    // 2a. guerrilla + populace (prepare.c, real updates only): che fight,
+    // unhappy nations lose their civilians' loyalty, sectors revolt.
+    let mut revolt_ctx = revolt::RevoltCtx::new(&nations, world_x, world_y);
+    {
+        let mut rng = rand::rngs::StdRng::from_entropy();
+        for i in 0..sectors.len() {
+            let dchr = SectorChr::for_type(sectors[i].sector_type);
+            if dchr.is_water || dchr.is_sanct { continue; }
+            revolt::guerrilla(i, &mut sectors, &coord_map, &mut land_units,
+                              &mut planes, &mut revolt_ctx, &mut rng);
+            revolt::populace(&mut sectors[i], etu, &mut revolt_ctx, &mut rng);
+        }
+    }
+    let revolt_msgs = std::mem::take(&mut revolt_ctx.msgs);
+    let revolt_news = std::mem::take(&mut revolt_ctx.news);
+    drop(revolt_ctx);
+
+    // 2b. prepare_sects — tax, bank income, pay reserve, feed population
     prepare_sects(&mut sectors, &mut budgets, &nations, etu, rates, verbose);
     for nat in &nations {
         if nat.status < NatStatus::Active { continue; }
@@ -327,9 +353,6 @@ async fn update_main(
     produce_sects(&mut sectors, &mut budgets, &nations, etu, rates, verbose);
 
     // 4. finish: deliver items to neighbors, then distribute via dist centers
-    let coord_map: HashMap<(Coord, Coord), usize> = sectors.iter().enumerate()
-        .map(|(i, s)| ((s.x, s.y), i))
-        .collect();
     do_deliver(&mut sectors, &coord_map, world_x, world_y, verbose);
     do_distribute(&mut sectors, &coord_map, world_x, world_y, verbose);
 
@@ -345,9 +368,13 @@ async fn update_main(
     // the persisted treasury. (This was a real bug here until fixed: ships,
     // planes, and land units were growing/repairing for free against every
     // nation's treasury.)
-    let mut ships      = empire_db::ships::get_all(&gs.db).await?;
-    let mut planes     = empire_db::planes::get_all(&gs.db).await?;
-    let mut land_units = empire_db::land_units::get_all(&gs.db).await?;
+    // upd_land(): happiness sets the floor land-unit morale recovers to.
+    for l in land_units.iter_mut() {
+        if l.own == 0 || l.effic <= 0 { continue; }
+        if let Some(nat) = nations.iter().find(|n| n.cnum == l.own) {
+            l.retreat = l.retreat.max(revolt::land_morale_floor(nat.happiness));
+        }
+    }
     prod_ships(&mut ships, &mut sectors, &mut budgets, etu, rates);
     ship_produce_ocean(&mut ships, &mut sectors, &budgets, &nations, etu);
     prod_planes(&mut planes, &mut sectors, &mut budgets, etu, rates);
@@ -373,6 +400,7 @@ async fn update_main(
 
     // 10. Send per-nation update reports as TEL_UPDATE telegrams
     send_update_reports(&gs.db, &nations, &nations_mut, &budgets, &sectors, etu).await;
+    send_domestic_reports(&gs.db, &revolt_msgs, &revolt_news).await;
 
     // 11. Persist everything back to DB
     for nat in &nations_mut {
@@ -395,6 +423,32 @@ async fn update_main(
 }
 
 // ── Update reports (wu.c / nat.c) ────────────────────────────────────────────
+
+/// Deliver the unrest/guerrilla messages from the revolt pass: one update
+/// telegram per nation (4.4.1 sends each line as its own), plus news.
+async fn send_domestic_reports(
+    db: &empire_db::Db,
+    msgs: &[(NatId, String)],
+    news: &[(NatId, NatId)],
+) {
+    use empire_db::telegrams;
+    let mut by_nat: std::collections::BTreeMap<NatId, Vec<&str>> = Default::default();
+    for (to, line) in msgs {
+        by_nat.entry(*to).or_default().push(line);
+    }
+    for (to, lines) in by_nat {
+        let body = format!("Domestic report\n{}\n", lines.join("\n"));
+        if let Err(e) = telegrams::send(db, to, 0, telegrams::TEL_UPDATE, &body).await {
+            warn!(cnum = to, error = %e, "Failed to send domestic report telegram");
+        }
+    }
+    for &(actor, victim) in news {
+        let verb = empire_types::news::NewsVerb::FreedomFight as u8;
+        if let Err(e) = empire_db::news::add_news(db, actor, verb, victim, 1).await {
+            warn!(error = %e, "Failed to record guerrilla news");
+        }
+    }
+}
 
 /// Generate and deliver per-nation update report telegrams.
 /// Mirrors the wu()/typed_wu() calls scattered through the original update code.

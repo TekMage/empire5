@@ -19,6 +19,7 @@ pub mod geo;
 pub mod damage;
 pub mod control;
 pub mod takeover;
+pub mod revolt;
 pub mod nat_util;
 pub mod pathfind;
 pub mod tech;

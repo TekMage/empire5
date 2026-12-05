@@ -48,6 +48,7 @@ pub enum NewsVerb {
     DownHostile  = 66,  // N_DOWN_HOSTILE
     AwonSect     = 73,  // N_AWON_SECT  — navy secures beachhead
     AloseSct     = 76,  // N_ALOSE_SCT  — sailors repelled
+    FreedomFight = 38,  // N_FREEDOM_FIGHT — guerrillas fight the occupier
 }
 
 /// News page sections (matches N_* page constants in 4.4.1)
@@ -57,6 +58,7 @@ pub enum NewsPage {
     FrontLine, // N_FRONT = 2
     Sea,       // N_SEA  = 3
     Sky,       // N_SKY  = 4
+    Home,      // N_HOME = 9
     Telecom,   // N_TELE = 11
 }
 
@@ -67,6 +69,7 @@ impl NewsPage {
             NewsPage::FrontLine => "The Front Line",
             NewsPage::Sea       => "The High Seas",
             NewsPage::Sky       => "Sky Watch",
+            NewsPage::Home      => "The Home Front",
             NewsPage::Telecom   => "Telecommunications",
         }
     }
@@ -77,6 +80,7 @@ impl NewsPage {
             NewsPage::FrontLine => 2,
             NewsPage::Sea       => 3,
             NewsPage::Sky       => 4,
+            NewsPage::Home      => 9,
             NewsPage::Telecom   => 11,
         }
     }
@@ -109,6 +113,7 @@ impl NewsVerb {
             66 => Self::DownHostile,
             73 => Self::AwonSect,
             76 => Self::AloseSct,
+            38 => Self::FreedomFight,
             _  => return None,
         })
     }
@@ -120,6 +125,7 @@ impl NewsVerb {
             Self::AwonSect | Self::AloseSct | Self::ShpShell | Self::ShipTorp
                 | Self::ShpBomb | Self::SubBomb                => NewsPage::Sea,
             Self::SentTel                                   => NewsPage::Telecom,
+            Self::FreedomFight                              => NewsPage::Home,
             Self::SctBomb | Self::Launch                    => NewsPage::Sky,
             _ /* declare / relations */                     => NewsPage::Foreign,
         }
@@ -152,6 +158,7 @@ impl NewsVerb {
             Self::DownHostile  =>  3,
             Self::AwonSect     => -4,
             Self::AloseSct     =>  4,
+            Self::FreedomFight =>  0,
         }
     }
 
@@ -159,6 +166,8 @@ impl NewsVerb {
     /// Returns (story_a, story_b); display randomly picks one.
     pub fn stories(self) -> (&'static str, &'static str) {
         match self {
+            Self::FreedomFight => ("terrorists shoot it out with %s special forces",
+                                   "underground rises up against %s occupation"),
             Self::WonSect      => ("infantry capture %s territory",
                                    "shock troops overrun one of %s's sectors"),
             Self::SctLose      => ("infantry beaten back by %s troops",

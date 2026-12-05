@@ -1,26 +1,48 @@
 HAPPINESS
   Civilian morale, raised by parks.  Shown by 'nation' and 'report'.
 
-WHAT HAPPINESS DOES IN THIS BUILD
-  Empire 5 tracks happiness every update, but nothing in the game uses
-  it yet:
-    - no loyalty damage, work-rate loss, "Civil unrest" telegrams or
-      revolts from low happiness
-    - no combat modifier: 'attack' and takeovers treat both sides'
-      happiness as equal
-    - no happiness requirement: 'nation' does not show one, because
-      the engine does not compute it
+HAPPINESS REQUIREMENT
+  As your technology and education advance, your citizens expect a
+  matching quality of life:
 
-  Building parks now only raises the number.  The effects below come
-  from Empire 4.4.1 and are planned; when they arrive this page will
-  say so.
-
-PLANNED (4.4.1) EFFECTS
-  Happiness requirement:
     hap_req = (tech - 40) / 40 + education / 3
-  Below it, each sector risks rising disloyalty, lost work, unrest
-  telegrams and occasionally revolt.  Happiness also scales how many
-  guerrillas (che) a conquered sector raises, and land-unit morale.
+
+    tech=40,  edu=0:   0.0      tech=120, edu=15:   7.0
+    tech=80,  edu=6:   3.0      tech=200, edu=12:   8.0
+    tech=160, edu=30: 13.0
+
+  Each update, every sector you have fully absorbed (old owner is you)
+  has a (hap_req - happiness) / 5 chance of losing some loyalty when
+  your happiness is below hap_req.  'nation' does not print hap_req;
+  work it out from the formula.
+
+LOYALTY, UNREST AND REVOLT
+  Sector loyalty counts DISloyalty: 0 is loyal, 127 rebellious.
+  Disloyalty also starts at 50 in a sector you conquer, and fades by
+  itself over a few updates (faster than unhappiness adds to it at
+  normal update lengths), so home sectors stay quiet unless you fall
+  far behind hap_req for a long time.
+
+  A sector more than 65 disloyal, with fewer military than 5% of its
+  civilians:
+    - works less (the 'work' column in census drops)
+    - sometimes sends "Civil unrest in <sector>!"
+    - may revolt (up to ~7% an update): civilians and uw turn into
+      guerrillas.  See 'info guerrilla'.
+  Keeping 1 mil for every 20 civs in a sector prevents all of this.
+
+HAPPINESS IN COMBAT
+  Happiness is compared between two nations as a ratio, limited to
+  0.8 - 2.0:
+    - guerrillas fighting your troops do worse the happier you are
+      than the nation they fight for, and recruit fewer civilians
+    - a sector you conquer raises fewer guerrillas the happier you
+      are than its previous owner
+
+LAND UNIT MORALE
+  Each update a land unit's morale (retreat %) recovers to at least
+    42 - happiness
+  so a happy nation's units hold their ground longer.
 
 RAISING HAPPINESS
   Build parks (p sectors):
@@ -48,10 +70,13 @@ MONITORING HAPPINESS
 
   Each update report also shows the delta (change this update).
 
-GETTING AHEAD OF THE PLANNED EFFECTS
-  Once happiness effects are enabled, a nation with high tech and
-  education will need parks to stay out of trouble.  A park or two
-  built early costs little and keeps you ahead of hap_req.
+STAYING AHEAD
+  1. Build a park or two once LCM is flowing; they are cheap
+  2. Watch tech and education: hap_req passes zero at tech 40 and
+     climbs 1 for every 40 tech or 3 education
+  3. "Civil unrest" telegrams mean a sector is badly disloyal: add
+     parks, and garrison it (1 mil per 20 civs)
+  4. Garrison newly conquered sectors until "now fully yours"
 
 SEE ALSO
-  info tech-tree   info nation   info production   show product
+  info guerrilla   info tech-tree   info nation   info production   show product

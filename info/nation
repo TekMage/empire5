@@ -12,7 +12,7 @@ DESCRIPTION
     tech      - technology level.  Unlocks advanced production
     research  - research level
     education - education level.  Required for tech/research centers
-    happiness - happiness.  Tracked, but has no effect yet (info happiness)
+    happiness - happiness.  Keeps sectors loyal; helps fight guerrillas
 
   The report ends with "Max population": the most civilians (or
   uncompensated workers) an ordinary sector holds, 1000.  Population
@@ -43,9 +43,10 @@ THE FOUR LEVELS
 
   Happiness (park 'p'):
     Build parks — they need 1 LCM per unit produced.
-    In this build happiness is tracked but nothing uses it yet: no
-    unrest, revolts or combat modifier.  See 'info happiness' for
-    what is planned.
+    Below the required level (it rises with tech and education)
+    sectors grow disloyal, work less and may revolt.  Happiness also
+    helps against guerrillas and sets land-unit morale.
+    See 'info happiness' for details.
 
 EXAMPLE
   nation                    view your own stats

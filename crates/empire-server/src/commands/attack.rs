@@ -182,7 +182,13 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     if result.sector_taken {
         // Take over the sector
         let mut new_sector = target_sector.clone();
-        takeover_sector(&mut new_sector, ctx.cnum, 1.0, rng_n);
+        // Happier conquerors raise fewer che (4.4.1 takeover() hap_fact).
+        let def_hap = match nations::get(ctx.db, target_sector.own as i32).await {
+            Ok(Some(n)) => n.happiness,
+            _ => 0.0,
+        };
+        let hf = crate::subs::revolt::hap_fact(ctx.nat.happiness, def_hap);
+        takeover_sector(&mut new_sector, ctx.cnum, hf, rng_n);
 
         if let Err(e) = sectors::put(ctx.db, &new_sector).await {
             out.push_str(&format!("1 Error saving sector: {e}\n"));

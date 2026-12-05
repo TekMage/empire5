@@ -21,7 +21,8 @@ DESCRIPTION
     mil     - military
     uw      - uncompensated workers
     food    - food stockpile
-    work    - % of civilians working
+    work    - % of civilians working (drops in disloyal sectors and
+              where guerrillas are active)
     avail   - workforce available for building ships/planes/units
     ter     - territory number (see info realm)
     fall    - radioactive fallout level
