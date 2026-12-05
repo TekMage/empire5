@@ -353,6 +353,10 @@ async fn update_main(
     prod_planes(&mut planes, &mut sectors, &mut budgets, etu, rates);
     prod_land(&mut land_units, &mut sectors, &mut budgets, etu, rates);
 
+    // A stopped sector sits out one update only: 4.4.1's finish_sects
+    // clears sct_off after the unit builds above have honoured it.
+    clear_sector_stops(&mut sectors);
+
     // 7. prod_nat — accumulate tech/res/edu/hap levels, write nat.money
     let mut nations_mut = nations.clone();
     prod_nat(&mut nations_mut, &mut budgets, etu, rates);
@@ -1606,6 +1610,15 @@ pub(crate) fn finish_sects(
     for s in sectors.iter_mut() {
         // Clamp avail rollover to avoid unbounded growth
         if s.avail > 1000 { s.avail = 1000; }
+    }
+}
+
+/// Turn every stopped sector back on (finish.c sets `sct_off = 0` for all
+/// sectors each update). Sectors are stopped by takeover, so without this
+/// a captured sector never works, builds efficiency or produces again.
+pub(crate) fn clear_sector_stops(sectors: &mut [empire_types::sector::Sector]) {
+    for s in sectors.iter_mut() {
+        s.off = false;
     }
 }
 
