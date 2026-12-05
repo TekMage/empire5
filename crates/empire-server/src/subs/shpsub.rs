@@ -25,9 +25,7 @@ use rand::Rng;
 use empire_types::ship::Ship;
 use empire_types::ship_chr::{ShipChr, ShipChrFlags};
 use empire_types::commodity::Item;
-use empire_types::coords::Coord;
-use crate::subs::geo::map_dist;
-use crate::subs::tech::techfact;
+use crate::subs::tech::{effrange, tech_scaled_range};
 
 /// Guns a ship can fire this shot, before checking ammo on hand: the ship
 /// type's gun limit, the guns actually carried, and half the crew (rounded
@@ -76,31 +74,26 @@ pub fn seagun_damage(effic: i8, guns: i32, rng: &mut impl Rng) -> i32 {
     (raw * effic as i32) / 100
 }
 
-/// Effective gun range for `ship`: `techfact(tech, frnge/2)`.
-pub fn shp_gun_range(ship: &Ship, mchr: &ShipChr) -> i32 {
-    techfact(mchr.frnge as f64 / 2.0, ship.tech as f64) as i32
+/// `shp_frnge()`: the type's range factor, boosted for tech above the
+/// type's base tech.
+fn shp_frnge(ship: &Ship, mchr: &ShipChr) -> i32 {
+    tech_scaled_range(mchr.frnge, ship.tech as i32 - mchr.tech)
 }
 
-/// Effective torpedo range for `ship`: `techfact(tech, frnge*2) * effic/100`.
+/// `shp_fire_range()`: fractional gun range, `effrange(frnge, tech)`.
+/// Round it with `roundrange()` per shot, as the reference does.
+pub fn shp_fire_range(ship: &Ship, mchr: &ShipChr) -> f64 {
+    effrange(shp_frnge(ship, mchr) as f64, ship.tech as f64)
+}
+
+/// `torprange()`: fractional torpedo range, `effrange(frnge*2) * effic/100`.
+pub fn shp_torprange(ship: &Ship, mchr: &ShipChr) -> f64 {
+    effrange(shp_frnge(ship, mchr) as f64 * 2.0, ship.tech as f64) * ship.effic as f64 / 100.0
+}
+
+/// Torpedo range rounded down.
 pub fn shp_torp_range(ship: &Ship, mchr: &ShipChr) -> i32 {
-    (techfact(mchr.frnge as f64 * 2.0, ship.tech as f64) * ship.effic as f64 / 100.0) as i32
-}
-
-/// Return true if the ship's guns can reach (tx, ty). Wraps `geo::map_dist`
-/// against the tech-scaled gun range (not the raw `mchr.frnge`).
-pub fn shp_in_range(
-    ship: &Ship,
-    mchr: &ShipChr,
-    tx: Coord,
-    ty: Coord,
-    world_x: i32,
-    world_y: i32,
-) -> bool {
-    let range = shp_gun_range(ship, mchr);
-    if range <= 0 {
-        return false;
-    }
-    map_dist(ship.x, ship.y, tx, ty, world_x, world_y) <= range
+    shp_torprange(ship, mchr) as i32
 }
 
 /// Torpedo damage roll (rolled unconditionally by the caller; only applied
@@ -188,44 +181,17 @@ pub fn ship_spec_matches(spec: &str, ship: &Ship) -> bool {
     false
 }
 
-/// Result of one ship-vs-ship gunnery exchange.
-pub struct GunneryResult {
-    pub damage_dealt: i32,
-    pub target_sunk: bool,
-    pub guns: i32,
-    pub shells_used: i32,
-}
-
-/// One ship-vs-ship gunnery exchange: computes guns/damage, deducts ammo and
-/// mobility from `attacker`, applies armor-adjusted damage to `defender`.
-/// Caller has already checked range/eligibility. A second call with the
-/// roles reversed is how counter-fire is implemented — this function never
-/// calls itself, so there's no recursion risk.
-pub fn shp_fire_at_ship(
-    attacker: &mut Ship,
-    att_mchr: &ShipChr,
-    defender: &mut Ship,
-    def_mchr: &ShipChr,
-    rng: &mut impl Rng,
-) -> GunneryResult {
-    let guns = shp_guns_fired(
-        attacker.items.get(Item::Milit) as i32,
-        attacker.items.get(Item::Gun) as i32,
-        att_mchr.glim,
-    );
-    let guns = shp_guns_after_ammo(guns, attacker.items.get(Item::Shell) as i32);
-    if guns <= 0 {
-        return GunneryResult { damage_dealt: 0, target_sunk: false, guns: 0, shells_used: 0 };
-    }
-
-    let shells_used = shp_shells_needed(guns);
-    attacker.items.add(Item::Shell, -(shells_used as i16));
-    attacker.mobil = (attacker.mobil as i32 - 15).max(-100) as i8;
-
-    let dam = seagun_damage(attacker.effic, guns, rng);
-    let sunk = shp_damage(defender, dam, def_mchr.armor);
-
-    GunneryResult { damage_dealt: dam, target_sunk: sunk, guns, shells_used }
+/// `shp_fire()`: fire deck guns once -- limited by gun limit, guns carried,
+/// crew and shells -- spending the shells. Returns the damage, or None if
+/// nothing could fire. Costs no mobility: `fire` charges that to the
+/// shooter itself, never to a ship shooting back.
+pub fn shp_fire(s: &mut Ship, mchr: &ShipChr, rng: &mut impl Rng) -> Option<i32> {
+    if !shp_can_fire(s, mchr) { return None; }
+    let guns = shp_guns_fired(s.items.get(Item::Milit) as i32, s.items.get(Item::Gun) as i32, mchr.glim);
+    let guns = shp_guns_after_ammo(guns, s.items.get(Item::Shell) as i32);
+    if guns <= 0 { return None; }
+    s.items.add(Item::Shell, -(shp_shells_needed(guns) as i16));
+    Some(seagun_damage(s.effic, guns, rng))
 }
 
 /// Result of one ship-vs-ship torpedo shot.
@@ -400,22 +366,17 @@ mod tests {
         let low = make_ship(100, 0);
         let high = make_ship(100, 200);
         let chr = battleship_chr(); // frnge=10
-        assert!(shp_gun_range(&high, &chr) > shp_gun_range(&low, &chr));
+        assert!(shp_fire_range(&high, &chr) > shp_fire_range(&low, &chr));
     }
 
     #[test]
-    fn in_range_true() {
-        let ship = make_ship(100, 100);
-        let chr = battleship_chr(); // frnge=10 -> techfact(5.0,100)=2.14
-        let range = shp_gun_range(&ship, &chr);
-        assert!(shp_in_range(&ship, &chr, range as i16, 0, 64, 32));
-    }
-
-    #[test]
-    fn in_range_false_too_far() {
-        let ship = make_ship(100, 100);
+    fn gun_range_matches_reference_formula() {
+        // effrange(frnge, tech) = techfact(tech, frnge/2); at the type's
+        // own base tech there's no frnge boost.
         let chr = battleship_chr();
-        assert!(!shp_in_range(&ship, &chr, 30, 0, 64, 32));
+        let ship = make_ship(100, chr.tech as i16);
+        let want = 5.0 * (50.0 + chr.tech as f64) / (200.0 + chr.tech as f64);
+        assert!((shp_fire_range(&ship, &chr) - want).abs() < 1e-9);
     }
 
     #[test]
@@ -465,35 +426,27 @@ mod tests {
     }
 
     #[test]
-    fn fire_at_ship_deducts_ammo_and_mobility() {
-        let mut attacker = make_ship(100, 100);
-        attacker.items.set(Item::Gun, 7);
-        attacker.items.set(Item::Shell, 10);
-        attacker.items.set(Item::Milit, 20);
-        let mut defender = make_ship(100, 100);
+    fn shp_fire_spends_shells_not_mobility() {
+        let mut ship = make_ship(100, 100);
+        ship.items.set(Item::Gun, 7);
+        ship.items.set(Item::Shell, 10);
+        ship.items.set(Item::Milit, 20);
         let chr = battleship_chr();
         let mut rng = StdRng::seed_from_u64(3);
 
-        let result = shp_fire_at_ship(&mut attacker, &chr, &mut defender, &chr, &mut rng);
+        let dam = shp_fire(&mut ship, &chr, &mut rng).expect("should fire");
 
-        assert!(result.guns > 0);
-        assert_eq!(attacker.mobil, 60 - 15);
-        assert!(attacker.items.get(Item::Shell) < 10);
-        assert!(defender.effic < 100);
+        assert!(dam > 0);
+        assert_eq!(ship.mobil, 60);
+        assert!(ship.items.get(Item::Shell) < 10);
     }
 
     #[test]
-    fn fire_at_ship_no_guns_no_effect() {
-        let mut attacker = make_ship(100, 100); // no guns/shells/mil loaded
-        let mut defender = make_ship(100, 100);
+    fn shp_fire_none_without_guns() {
+        let mut ship = make_ship(100, 100); // no guns/shells/mil loaded
         let chr = battleship_chr();
         let mut rng = StdRng::seed_from_u64(3);
-
-        let result = shp_fire_at_ship(&mut attacker, &chr, &mut defender, &chr, &mut rng);
-
-        assert_eq!(result.damage_dealt, 0);
-        assert_eq!(defender.effic, 100);
-        assert_eq!(attacker.mobil, 60, "no mobility spent when nothing fires");
+        assert!(shp_fire(&mut ship, &chr, &mut rng).is_none());
     }
 
     #[test]

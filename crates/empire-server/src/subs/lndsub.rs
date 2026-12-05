@@ -26,7 +26,7 @@ use empire_types::land::{LandUnit, LAND_MIN_EFF, LAND_MIN_FIRE_EFF};
 use empire_types::land_chr::{LandChr, LandChrFlags};
 use empire_types::sector::{MobType, Sector};
 use empire_types::commodity::Item;
-use crate::subs::tech::techfact;
+use crate::subs::tech::{effrange, tech_scaled_range, techfact};
 use super::damage;
 
 /// Eligibility to fire (artillery): effic above minimum, not loaded on a
@@ -44,9 +44,12 @@ pub fn lnd_can_fire(unit: &LandUnit, lchr: &LandChr) -> bool {
         && unit.items.get(Item::Milit) >= 1
 }
 
-/// Effective firing range for a land unit: `techfact(tech, lchr.frg)`.
-pub fn lnd_gun_range(unit: &LandUnit, lchr: &LandChr) -> i32 {
-    techfact(lchr.frg as f64, unit.tech as f64) as i32
+/// `lnd_fire_range()`: fractional firing range, `effrange(l_frg, tech)`,
+/// with the type's range factor boosted for tech above its base tech.
+/// Round it with `roundrange()` per shot, as the reference does.
+pub fn lnd_fire_range(unit: &LandUnit, lchr: &LandChr) -> f64 {
+    let frg = tech_scaled_range(lchr.frg, unit.tech as i32 - lchr.tech);
+    effrange(frg as f64, unit.tech as f64)
 }
 
 /// `landunitgun()`: effic/100 * sum_{1..guns}(4 + roll(0..6)).
@@ -284,7 +287,17 @@ mod tests {
         let mut high = make_unit(100, 11);
         high.tech = 300;
         let chr = artillery_chr();
-        assert!(lnd_gun_range(&high, &chr) > lnd_gun_range(&low, &chr));
+        assert!(lnd_fire_range(&high, &chr) > lnd_fire_range(&low, &chr));
+    }
+
+    #[test]
+    fn artillery_range_is_half_its_frg_factor() {
+        // 4.4.1 effrange(): techfact(tech, frg / 2), not techfact(tech, frg).
+        let mut unit = make_unit(100, 11);
+        let chr = artillery_chr();
+        unit.tech = chr.tech as i16;
+        let want = (chr.frg as f64 / 2.0) * (50.0 + chr.tech as f64) / (200.0 + chr.tech as f64);
+        assert!((lnd_fire_range(&unit, &chr) - want).abs() < 1e-9);
     }
 
     #[test]

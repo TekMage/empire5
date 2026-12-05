@@ -38,8 +38,14 @@ pub fn fort_can_fire(sector: &Sector) -> bool {
 /// Effective firing range: `techfact(tech, 7) + 1` if effic>=60, else
 /// without the bonus. Mirrors `fortrange()` (base factor is `14/2`).
 pub fn fort_gun_range(effic: i8, tech: f64) -> i32 {
-    let base = techfact(7.0, tech) as i32;
-    if effic >= 60 { base + 1 } else { base }
+    fortrange(effic, tech) as i32
+}
+
+/// `fortrange()`: fractional range, `effrange(14, tech)`, +1 at 60%+.
+/// Round it with `roundrange()` per shot, as the reference does.
+pub fn fortrange(effic: i8, tech: f64) -> f64 {
+    let base = techfact(7.0, tech.trunc());
+    if effic >= 60 { base + 1.0 } else { base }
 }
 
 /// `fortgun()`: effic/100 * (roll(0..30)+19) * (min(guns,7)/7).

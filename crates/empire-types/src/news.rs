@@ -30,6 +30,7 @@ pub enum NewsVerb {
     SctShell     = 10,  // N_SCT_SHELL  — gunners bombard a sector
     ShpShell     = 11,  // N_SHP_SHELL  — shells a ship
     TookUnocc    = 12,  // N_TOOK_UNOCC — takes unoccupied land
+    FireBack     = 14,  // N_FIRE_BACK  — gunners return fire in self-defense
     ShpBomb      = 17,  // N_SHP_BOMB   — planes bomb a ship
     SctBomb      = 16,  // N_SCT_BOMB   — planes bomb a sector
     SubBomb      = 53,  // N_SUB_BOMB   — planes bomb a submarine
@@ -90,6 +91,7 @@ impl NewsVerb {
             10 => Self::SctShell,
             11 => Self::ShpShell,
             12 => Self::TookUnocc,
+            14 => Self::FireBack,
             16 => Self::SctBomb,
             17 => Self::ShpBomb,
             53 => Self::SubBomb,
@@ -113,7 +115,8 @@ impl NewsVerb {
 
     pub fn page(self) -> NewsPage {
         match self {
-            Self::WonSect | Self::SctLose | Self::TookUnocc | Self::SctShell => NewsPage::FrontLine,
+            Self::WonSect | Self::SctLose | Self::TookUnocc | Self::SctShell
+                | Self::FireBack                                => NewsPage::FrontLine,
             Self::AwonSect | Self::AloseSct | Self::ShpShell | Self::ShipTorp
                 | Self::ShpBomb | Self::SubBomb                => NewsPage::Sea,
             Self::SentTel                                   => NewsPage::Telecom,
@@ -129,6 +132,7 @@ impl NewsVerb {
             Self::SctLose      => -4,
             Self::SentTel      =>  1,
             Self::TookUnocc    =>  0,
+            Self::FireBack     =>  0,
             Self::SctBomb      => -2,
             Self::ShpBomb      => -2,
             Self::SubBomb      =>  0,
@@ -171,6 +175,8 @@ impl NewsVerb {
                                    "planes drop depth-charges on a %s sub"),
             Self::Launch       => ("launches a satellite into orbit",
                                    "continues its conquest of space with a successful launch"),
+            Self::FireBack     => ("gunners fire on %s in self-defense",
+                                   "gunners decimate %s aggressors"),
             Self::SctShell     => ("gunners bombard %s territory",
                                    "artillery fires on %s sectors"),
             Self::ShpShell     => ("shells a ship owned by %s",

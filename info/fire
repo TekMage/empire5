@@ -25,7 +25,14 @@ DESCRIPTION
   sector coordinate.
 
   Unlike bombing or torpedoes, gunfire has NO miss chance: once a
-  firer is in range and eligible, damage lands every time. Damage
+  firer is in range and eligible, damage lands every time.
+
+  Range: gun range is fractional and grows with tech (and with tech
+  above a ship or unit type's base tech). Each shot rounds it up at
+  random by its fraction, so a 2.3 range reaches 3 sectors 30% of
+  the time. A low-tech frigate's range is well under 1 -- it can
+  always hit a target in its own sector, and only occasionally one
+  next door. Damage
   scales with the firer's efficiency and the number of guns it can
   bring to bear, with some randomness in the dice roll per gun.
 
@@ -38,10 +45,29 @@ DESCRIPTION
 
   Ships also spend 15 mobility points firing their guns.
 
-  Counter-fire: if you fire on an enemy ship and it survives with
-  its own guns and ammo still usable, it fires back at you once,
-  immediately, in the same command. (Sectors and land units hit by
-  gunfire do not currently fire back.)
+RETURN FIRE
+  Whenever you fire on a ship or a land sector (not open sea), the
+  victim's forces fire back at whatever fired -- every one of:
+    - the victim's ships whose guns can reach your firer (submarines
+      answer with torpedoes, and only when the firer is a ship)
+    - the victim's artillery units that can reach it
+    - the victim's forts (5+ militia, guns, shells) that can reach it
+  plus the same kinds of units belonging to any nation ALLIED with
+  the victim and AT WAR with you. Defenders more than 8 sectors away
+  never join in.
+
+  Each defender fires at most once per command (spending its shells
+  once); after that its shot is counted again against every later
+  firer it can reach. When the command finishes, each firer takes
+  the return fire it drew, scaled by
+      (most defenders any one shot drew) / (shots you fired)
+  -- so one ship sniping at a fleet eats the whole fleet's guns,
+  while a big salvo spreads the defenders' fire across its shooters.
+  An artillery unit's return fire lands on the sector it fired from,
+  not on the unit. Fortresses fire back the same way.
+
+  The defenders' nation is told by telegram, and their gunners get a
+  "fire on ... in self-defense" news item.
 
   Friendly fire (hitting your own ship or sector) does not generate
   a news item.
@@ -58,12 +84,11 @@ DESCRIPTION
 KNOWN GAPS (v1)
   - No auto-resupply of shells from a nearby sector/warehouse before
     firing; a unit with 0 shells on hand simply can't fire.
-  - Return fire is a single reprisal shot, not 4.4.1's full
-    multi-defender pooled return fire from everyone in range.
+  - Submarines firing back don't check line of sight.
   - Damaged ships/units do not automatically retreat.
   - This command has no relations check (see above) -- 4.4.1 doesn't
     gate the explicit 'fire' command on relations either, so this
-    matches, but combined with the gap above it means a fort can be
+    matches, but it means a fort can be
     ordered to fire on a Friendly/Allied ship with no warning.
 
 EXAMPLE

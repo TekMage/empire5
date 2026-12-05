@@ -23,9 +23,50 @@ pub fn techfact(base: f64, tech: f64) -> f64 {
     base * (50.0 + tech) / (200.0 + tech)
 }
 
+/// `effrange()` in landgun.c: gun range for range factor `rng` at `tech`
+/// (tech truncated to an integer, as the reference does).
+pub fn effrange(rng: f64, tech: f64) -> f64 {
+    techfact(rng / 2.0, tech.trunc())
+}
+
+/// `SHP_RNG`/`LND_FRG`: a hull or unit built above its type's base tech
+/// gets `base * log35(tech_above)` (never less than `base`), truncated to an
+/// integer like `m_frnge()`/`l_frg()`.
+pub fn tech_scaled_range(base: i32, tech_above: i32) -> i32 {
+    if tech_above <= 0 { return base; }
+    let f = (tech_above as f64).ln() / 35f64.ln();
+    (base as f64 * f.max(1.0)) as i32
+}
+
+/// `roundrange()`/`roundavg()`: round a fractional range up with
+/// probability equal to its fraction, so a 2.3 range reaches 3 sectors
+/// 30% of the time.
+pub fn roundrange(r: f64, rng: &mut impl rand::Rng) -> i32 {
+    if r < 0.0 { return -1; }
+    let flr = r.floor();
+    flr as i32 + i32::from(rng.gen::<f64>() < r - flr)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rand::SeedableRng;
+
+    #[test]
+    fn roundrange_rounds_up_by_fraction() {
+        let mut rng = rand::rngs::StdRng::seed_from_u64(7);
+        assert_eq!(roundrange(2.0, &mut rng), 2);
+        let ups = (0..10_000).filter(|_| roundrange(1.25, &mut rng) == 2).count();
+        assert!((2_000..3_000).contains(&ups), "{ups}");
+        assert_eq!(roundrange(-1.0, &mut rng), -1);
+    }
+
+    #[test]
+    fn tech_scaled_range_never_below_base() {
+        assert_eq!(tech_scaled_range(4, 0), 4);
+        assert_eq!(tech_scaled_range(4, 10), 4);   // log35(10) < 1
+        assert_eq!(tech_scaled_range(4, 35 * 35), 8);
+    }
 
     #[test]
     fn techfact_at_zero_tech() {
