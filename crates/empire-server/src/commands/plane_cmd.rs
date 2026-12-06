@@ -82,7 +82,9 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         out.push_str(&format!(
             "1 {:4}  {:16} {:4},{:<4} {}  {:3}% {:3} {:4} {:7} {:5}\n",
             p.uid, type_name, rx, ry, wg,
-            p.effic, p.mobil, p.tech, p.mission, p.range,
+            p.effic, p.mobil, p.tech, p.mission,
+            PlaneChr::for_type(p.plane_type as usize)
+                .map_or(p.range as i32, |c| crate::subs::plnsub::pln_range(p, c)),
         ));
     }
 

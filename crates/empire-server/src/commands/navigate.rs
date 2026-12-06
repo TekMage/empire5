@@ -44,7 +44,7 @@ use crate::subs::geo::{DIROFF, DIRCH, DIR_FIRST, DIR_LAST, x_norm, y_norm, dir_f
 use crate::subs::interdict;
 use crate::subs::lookout::{look_neighbors, look_ship_contacts};
 use crate::subs::pathfind::find_path;
-use crate::subs::shpsub::ship_spec_matches;
+use crate::subs::shpsub::{ship_spec_matches, shp_mobcost};
 use super::ctx::CmdCtx;
 use super::radar_cmd::{build_coord_map, render_radar_sweep, sweep_bmap};
 use super::sector_sel::parse_rel_xy;
@@ -136,6 +136,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 ctx.world_x, ctx.world_y, b);
         }
 
+        let mut mob = ship.mobil as f64;
         let mut path_taken: Vec<char> = Vec::new();
         for dir_idx in directions {
             if dir_idx == VIEW_MARKER {
@@ -190,7 +191,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 }
                 continue;
             }
-            if ship.mobil <= 0 {
+            if mob <= 0.0 {
                 out.push_str(&format!(
                     "1 Ship {} ran out of mobility at {}\n",
                     ship.uid,
@@ -242,7 +243,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 NavBlock::None => {}
             }
 
-            ship.mobil = ship.mobil.saturating_sub(1);
+            // Each sector costs the ship's own speed-based amount; the
+            // last step may take it negative.  ref: shp_nav_one_sector()
+            if let Some(mchr) = ShipChr::for_type(ship.ship_type as usize) {
+                mob = (mob - shp_mobcost(&ship, mchr)).max(-127.0);
+            }
+            ship.mobil = mob as i8;
             ship.x = nx;
             ship.y = ny;
             path_taken.push(DIRCH[dir_idx as usize]);

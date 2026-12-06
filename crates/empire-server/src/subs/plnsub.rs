@@ -29,12 +29,46 @@ use super::damage;
 /// Minimum mobility required to fly a mission.
 const MIN_PLANE_MOBIL: i8 = 0;
 
-/// Return true if the plane is capable of flying a mission:
-///   - effic >= PLANE_MIN_EFF (10%)
-///   - mobil > MIN_PLANE_MOBIL
-///   - not flagged off
+/// Efficiency a plane needs to take off.  ref: pln_sel() ("must be 40%")
+pub const PLANE_FLY_EFF: i8 = 40;
+
+/// Return true if the plane can take off: at least 40% efficient, some
+/// mobility, not stopped.  ref: pln_sel()
 pub fn pln_capable(plane: &Plane, _pchr: &PlaneChr) -> bool {
-    plane.effic >= PLANE_MIN_EFF && plane.mobil > MIN_PLANE_MOBIL && !plane.off
+    plane.effic >= PLANE_FLY_EFF && plane.mobil > MIN_PLANE_MOBIL && !plane.off
+}
+
+/// Longest range the plane's tech allows: extra tech over the type's
+/// adds log2 of it.  ref: pln_range_max() / PLN_RAN
+pub fn pln_range_max(plane: &Plane, pchr: &PlaneChr) -> i32 {
+    let t = (plane.tech as i32 - pchr.tech).max(0);
+    if t == 0 {
+        return pchr.range;
+    }
+    (pchr.range as f64 + (t as f64).log2()) as i32
+}
+
+/// The range the plane will actually fly: its tech maximum, or less if
+/// the player lowered it with 'range'.  ref: pln_range
+pub fn pln_range(plane: &Plane, pchr: &PlaneChr) -> i32 {
+    (plane.range as i32).min(pln_range_max(plane, pchr))
+}
+
+/// Mobility a sortie of `dist` sectors costs.  Escorts and interceptors
+/// pay half the distance part.  ref: pln_mobcost()
+pub fn pln_mobcost(dist: i32, plane: &Plane, pchr: &PlaneChr, escort: bool) -> i32 {
+    let mut cost = 20.0 / (plane.effic.max(1) as f64 / 100.0);
+    if escort {
+        cost /= 2.0;
+    }
+    let max = pln_range_max(plane, pchr).max(1) as f64;
+    (cost * dist as f64 / max + 5.0 + 0.5).floor() as i32
+}
+
+/// Charge the plane for a sortie of `dist` sectors.  ref: pln_arm()
+pub fn pln_fly_cost(plane: &mut Plane, pchr: &PlaneChr, dist: i32, escort: bool) {
+    let cost = pln_mobcost(dist, plane, pchr, escort);
+    plane.mobil = (plane.mobil as i32 - cost).max(-127) as i8;
 }
 
 /// Apply `dam` percentage damage to the plane.
@@ -75,15 +109,6 @@ pub fn pln_intercept_eff(plane: &Plane, pchr: &PlaneChr) -> i32 {
     }
     let base = (pchr.def * plane.effic as i32) / 100;
     base.max(0)
-}
-
-/// Deduct fuel (mobility) from a plane for a mission of `dist` sectors.
-///
-/// Cost = `pchr.fuel * dist` mobility points, minimum 1.
-/// Clamps to 0 (cannot go negative).
-pub fn pln_use_fuel(plane: &mut Plane, pchr: &PlaneChr, dist: i32) {
-    let cost = (pchr.fuel * dist).max(1) as i8;
-    plane.mobil = plane.mobil.saturating_sub(cost);
 }
 
 /// Return true if `plane` matches a plane-selector spec string. Shared by
@@ -203,11 +228,33 @@ mod tests {
     }
 
     #[test]
-    fn fuel_deducted() {
-        let mut plane = make_plane(100, 30);
-        let chr = medium_bomber_chr(); // fuel = 3
-        pln_use_fuel(&mut plane, &chr, 2); // cost = 3*2 = 6
-        assert_eq!(plane.mobil, 24);
+    fn sortie_cost_follows_4_4_1() {
+        let mut plane = make_plane(100, 60);
+        let chr = medium_bomber_chr(); // range 14, tech 80
+        // 20 * 7 / 14 + 5 = 15 for a 7-sector flight
+        assert_eq!(pln_mobcost(7, &plane, &chr, false), 15);
+        // escorts pay half the distance part: 10 * 7 / 14 + 5 = 10
+        assert_eq!(pln_mobcost(7, &plane, &chr, true), 10);
+        pln_fly_cost(&mut plane, &chr, 14, false); // 25
+        assert_eq!(plane.mobil, 35);
+    }
+
+    #[test]
+    fn tech_stretches_range() {
+        let mut plane = make_plane(100, 60);
+        let chr = medium_bomber_chr();
+        assert_eq!(pln_range_max(&plane, &chr), 14);
+        plane.tech = 80 + 16; // +log2(16) = +4
+        assert_eq!(pln_range_max(&plane, &chr), 18);
+        plane.range = 10;
+        assert_eq!(pln_range(&plane, &chr), 10);
+    }
+
+    #[test]
+    fn needs_forty_percent_to_fly() {
+        let chr = medium_bomber_chr();
+        assert!(!pln_capable(&make_plane(39, 30), &chr));
+        assert!(pln_capable(&make_plane(40, 30), &chr));
     }
 
     #[test]

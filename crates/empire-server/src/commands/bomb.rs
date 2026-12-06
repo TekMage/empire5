@@ -43,7 +43,8 @@ use rand::rngs::StdRng;
 use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
 use crate::subs::aircombat::{air_combat, find_interceptors};
-use crate::subs::plnsub::{pln_capable, pln_bomb_eff, pln_use_fuel, plane_spec_matches};
+use crate::subs::plnsub::{pln_capable, pln_bomb_eff, pln_fly_cost, pln_range, plane_spec_matches};
+use crate::subs::geo::map_dist;
 use crate::subs::damage::damage;
 use crate::subs::shpsub::shp_damage;
 
@@ -129,8 +130,23 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         })
         .collect();
 
+    // Bombers fly there and back: they need range for twice the distance.
+    // ref: pln_sel() with rangemult 2
+    let mut range_notes = String::new();
+    att_planes.retain(|p| {
+        let Some(chr) = chrs.get(p.plane_type as usize) else { return false; };
+        let need = 2 * map_dist(p.x, p.y, tx, ty, ctx.world_x, ctx.world_y);
+        let have = pln_range(p, chr);
+        if have < need {
+            range_notes.push_str(&format!("1 Plane #{} out of range ({have}:{need})\n", p.uid));
+            false
+        } else {
+            true
+        }
+    });
+
     if att_planes.is_empty() {
-        return "a No capable planes match that specification.\n".to_string();
+        return format!("{range_notes}a No capable planes in range match that specification.\n");
     }
 
     // A submarine can only be pin-pointed by ASW-capable planes — matches
@@ -153,7 +169,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         }
     }
 
-    let mut out = String::new();
+    let mut out = range_notes;
     out.push_str(&format!(
         "1 Bombing mission to {}\n",
         ctx.format_xy(tx, ty),
@@ -256,7 +272,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         target_sector.effic = new_effic;
 
         out.push_str(&format!(
-            "1 Bombing: {bomb_pct}% damage to sector (effic {old_effic}% → {new_effic}%)\n"
+            "1 Bombing: {bomb_pct}% damage to sector (effic {old_effic}% -> {new_effic}%)\n"
         ));
 
         // File a news item — mirrors nreport(player->cnum, N_SCT_BOMB, target.sct_own, 1)
@@ -271,8 +287,9 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Deduct fuel from attacking planes and save
     for mut plane in att_planes {
         let Some(chr) = chrs.get(plane.plane_type as usize) else { continue; };
-        // Rough distance: use 1 for simplicity (full round-trip cost handled in fly)
-        pln_use_fuel(&mut plane, chr, 1);
+        // Sortie mobility for the distance out (ref: pln_arm)
+        let dist = map_dist(plane.x, plane.y, tx, ty, ctx.world_x, ctx.world_y);
+        pln_fly_cost(&mut plane, chr, dist, false);
         let _ = planes::put(ctx.db, &plane).await;
     }
 

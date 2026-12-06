@@ -44,7 +44,7 @@ use empire_types::ship_chr::ShipChr;
 use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
 use crate::subs::geo::map_dist;
-use crate::subs::plnsub::{pln_capable, pln_use_fuel, plane_spec_matches};
+use crate::subs::plnsub::{pln_capable, pln_fly_cost, pln_range, plane_spec_matches};
 use crate::subs::shipcarry;
 
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
@@ -143,9 +143,9 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             continue;
         }
 
-        // Range check — use stored chr.range
+        // Range check: the plane's range at its tech (ref: pln_sel)
         let dist = map_dist(plane.x, plane.y, dx, dy, ctx.world_x, ctx.world_y);
-        let max_range = chr.range as i32;
+        let max_range = pln_range(&plane, chr);
         if dist > max_range {
             out.push_str(&format!(
                 "1 Plane #{}: out of range (dist {dist}, range {max_range})\n",
@@ -155,8 +155,8 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             continue;
         }
 
-        // Deduct fuel
-        pln_use_fuel(&mut plane, chr, dist);
+        // Sortie mobility (ref: pln_arm)
+        pln_fly_cost(&mut plane, chr, dist, false);
 
         // Try carriers first (matches 4.4.1's landing-offer order),
         // then the sector, then the plane has nowhere to land.

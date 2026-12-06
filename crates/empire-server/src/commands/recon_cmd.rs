@@ -65,7 +65,7 @@ use super::satellite_cmd::format_sect_row;
 use crate::subs::aircombat::{air_combat, find_interceptors};
 use crate::subs::geo::{dir_from_char, x_norm, y_norm, DIROFF, DIR_FIRST, DIR_LAST};
 use crate::subs::pathfind::find_path;
-use crate::subs::plnsub::{pln_capable, pln_use_fuel, plane_spec_matches};
+use crate::subs::plnsub::{pln_capable, pln_fly_cost, pln_range, plane_spec_matches};
 
 pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
@@ -129,6 +129,25 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
 
     let trailer = if sweep_mode { "sweep" } else { "recon" };
     let mut out = String::new();
+
+    // Every plane needs range for the whole route.  ref: pln_sel()
+    let path_len = path.len() as i32;
+    let in_range = |p: &Plane, out: &mut String| {
+        let Some(c) = chrs.get(p.plane_type as usize) else { return false };
+        let have = pln_range(p, c);
+        if have < path_len {
+            out.push_str(&format!("1 Plane #{} out of range ({have}:{path_len})\n", p.uid));
+            return false;
+        }
+        true
+    };
+    spy_planes.retain(|p| in_range(p, &mut out));
+    escort_planes.retain(|p| in_range(p, &mut out));
+    if spy_planes.is_empty() && escort_planes.is_empty() {
+        out.push_str(&format!("1 No planes have the range for that route.\n0 {trailer}\n"));
+        return out;
+    }
+    let escort_uids: Vec<i32> = escort_planes.iter().map(|p| p.uid).collect();
     out.push_str(&format!("1 {} mission from {}\n",
         if sweep_mode { "Sweep" } else { "Recon" }, ctx.format_xy(ap_x, ap_y)));
 
@@ -209,12 +228,13 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
         manifests.push(planes::get_on_ship(ctx.db, c.uid).await.unwrap_or_default());
     }
 
-    let path_len = path.len() as i32;
     let mut landed = 0u32;
     let mut crashed = 0u32;
     for mut plane in all_mission {
         let Some(chr) = chrs.get(plane.plane_type as usize) else { continue };
-        pln_use_fuel(&mut plane, chr, path_len.max(1));
+        // Escorts pay half the distance part (ref: pln_arm with 'e')
+        let escort = escort_uids.contains(&plane.uid);
+        pln_fly_cost(&mut plane, chr, path_len, escort);
 
         let mut landed_on = None;
         for (i, c) in carriers.iter().enumerate() {

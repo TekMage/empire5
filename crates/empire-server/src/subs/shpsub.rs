@@ -27,6 +27,26 @@ use empire_types::ship_chr::{ShipChr, ShipChrFlags};
 use empire_types::commodity::Item;
 use crate::subs::tech::{effrange, tech_scaled_range};
 
+/// Ship speed at its tech: extra tech over the type's raises it by
+/// log base 35.  ref: m_speed() / SHP_SPD in src/lib/global/ship.c
+pub fn shp_speed(mchr: &ShipChr, tech: i16) -> f64 {
+    let t = (tech as i32 - mchr.tech).max(0) as f64;
+    let b = mchr.speed as f64;
+    if t == 0.0 {
+        return b;
+    }
+    let l = t.ln() / 35f64.ln();
+    b * if l < 1.0 { 1.0 } else { l }
+}
+
+/// Mobility a ship spends per sector moved.  ref: shp_mobcost()
+pub fn shp_mobcost(ship: &Ship, mchr: &ShipChr) -> f64 {
+    crate::subs::lndsub::speed_factor(
+        ship.effic as f64 * 0.01 * shp_speed(mchr, ship.tech),
+        ship.tech,
+    )
+}
+
 /// Guns a ship can fire this shot, before checking ammo on hand: the ship
 /// type's gun limit, the guns actually carried, and half the crew (rounded
 /// up), whichever is smallest. Mirrors `shp_usable_guns()`/`shp_fire()`'s
@@ -529,5 +549,17 @@ mod tests {
         let chr = battleship_chr(); // tech: 45
         let ship = make_ship(100, 0); // below the type's base tech requirement
         assert_eq!(shp_visib(&ship, &chr), chr.visib as f64);
+    }
+
+    #[test]
+    fn landing_ship_pays_about_ten_per_sector() {
+        let chr = ShipChr::for_type(23).unwrap();
+        assert_eq!(chr.sname, "ls");
+        let mut ship = make_ship(100, 152);
+        ship.ship_type = 23;
+        let c = shp_mobcost(&ship, chr);
+        assert!((c - 10.17).abs() < 0.05, "ls at tech 152 costs {c}");
+        ship.effic = 50;
+        assert!(shp_mobcost(&ship, chr) > c * 1.5);
     }
 }

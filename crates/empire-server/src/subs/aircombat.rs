@@ -196,29 +196,45 @@ pub async fn find_interceptors(
 
     let interceptors = all_planes
         .into_iter()
-        .filter(|p| {
-            // Not the attacker's plane
-            if p.own == attacker_cnum || p.own == 0 {
-                return false;
-            }
-            // Must be capable of flying
-            if p.effic < PLANE_MIN_EFF || p.mobil <= 0 || p.off {
-                return false;
-            }
-            // Must be a fighter type
-            let Some(chr) = chrs.get(p.plane_type as usize) else {
-                return false;
-            };
-            if !chr.flags.contains(PlaneChrFlags::FIGHTER) {
-                return false;
-            }
-            // Must be in range of target (use the plane's stored range field)
-            let dist = map_dist(p.x, p.y, tx, ty, world_x, world_y);
-            dist <= p.range as i32
+        .filter(|p| can_intercept(p, chrs, tx, ty, attacker_cnum, world_x, world_y))
+        .map(|mut p| {
+            // Scrambling costs mobility at the escort/intercept rate for
+            // the trip there and back.  ref: ac_intercept()
+            let chr = &chrs[p.plane_type as usize];
+            let dist = map_dist(p.x, p.y, tx, ty, world_x, world_y) * 2;
+            crate::subs::plnsub::pln_fly_cost(&mut p, chr, dist, true);
+            p
         })
         .collect();
 
     Ok(interceptors)
+}
+
+/// May `p` scramble against a raid at (`tx`, `ty`)?
+fn can_intercept(
+    p: &Plane,
+    chrs: &[PlaneChr],
+    tx: Coord,
+    ty: Coord,
+    attacker_cnum: u8,
+    world_x: i32,
+    world_y: i32,
+) -> bool {
+    if p.own == attacker_cnum || p.own == 0 {
+        return false;
+    }
+    if p.effic < PLANE_MIN_EFF || p.mobil <= 0 || p.off {
+        return false;
+    }
+    let Some(chr) = chrs.get(p.plane_type as usize) else {
+        return false;
+    };
+    if !chr.flags.contains(PlaneChrFlags::FIGHTER) {
+        return false;
+    }
+    // Needs range to get there and back.
+    let dist = map_dist(p.x, p.y, tx, ty, world_x, world_y) * 2;
+    dist <= crate::subs::plnsub::pln_range(p, chr)
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
