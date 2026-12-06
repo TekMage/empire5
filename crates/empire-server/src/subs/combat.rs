@@ -240,6 +240,28 @@ pub struct FightEnv<'a> {
     pub retreat_sects: &'a [Sector],
     /// Formats coordinates for the defender's messages.
     pub def_xy: &'a (dyn Fn(Coord, Coord) -> String + Sync),
+    /// Multiplier on the defence (1.0 = none), e.g. from land mines.
+    /// ref: dsupport in att_fight()
+    pub dsupport: f64,
+}
+
+/// Land mines in a sector the attacker never owned stiffen its
+/// defence: +2% per mine, counting at most 20, halved when engineers
+/// attack.  ref: get_mine_dsupport()
+pub fn mine_dsupport(target: &Sector, attacker: u8, engineers: bool) -> f64 {
+    if target.old_own == attacker || target.sector_type == SectorType::Sea {
+        return 0.0;
+    }
+    let mut mines = (target.mines as i32).min(20);
+    if engineers {
+        mines = (mines as f64 / 2.0).round() as i32;
+    }
+    mines.max(0) as f64 * 0.02
+}
+
+/// Defence strength with support.  ref: get_dtotal()
+pub fn dtotal_supported(def: &Side, env: &FightEnv) -> i32 {
+    ldround(dtotal(def, env.land_mob_max) as f64 * env.dsupport)
 }
 
 pub struct FightResult {
@@ -368,7 +390,7 @@ fn take_casualty(
 pub fn fight(off: &mut Side, def: &mut Side, env: &FightEnv, rng: &mut impl Rng) -> FightResult {
     let lmm = env.land_mob_max;
     let mut o = ototal(env.mode, off);
-    let mut d = dtotal(def, lmm);
+    let mut d = dtotal_supported(def, env);
     let mut success = d == 0;
     let (mut a_cas, mut d_cas) = (0, 0);
     let mut tally = String::new();
@@ -381,7 +403,7 @@ pub fn fight(off: &mut Side, def: &mut Side, env: &FightEnv, rng: &mut impl Rng)
         if rng.gen_bool(odds.clamp(0.0, 1.0)) {
             tally.push('!');
             d_cas += take_casualty(def, true, env, rng, &mut def_msgs);
-            d = dtotal(def, lmm);
+            d = dtotal_supported(def, env);
             if d == 0 {
                 success = true;
             }
@@ -441,7 +463,7 @@ mod tests {
     }
 
     fn env<'a>(mode: Mode, f: &'a (dyn Fn(Coord, Coord) -> String + Sync)) -> FightEnv<'a> {
-        FightEnv { mode, land_mob_max: 127, retreat_sects: &[], def_xy: f }
+        FightEnv { mode, land_mob_max: 127, retreat_sects: &[], def_xy: f, dsupport: 1.0 }
     }
 
     fn side(troops: &[(i32, f64)]) -> Side {
@@ -516,4 +538,16 @@ mod tests {
         assert_eq!(off.sources[1].troops, 8);
         assert_eq!(off.sources[0].troops, 5);
     }
+
+    #[test]
+    fn mines_stiffen_defence_unless_engineers() {
+        let mut t = sect(SectorType::Wilderness, 100);
+        t.old_own = 2;
+        t.mines = 30;
+        assert!((mine_dsupport(&t, 6, false) - 0.40).abs() < 1e-9);
+        assert!((mine_dsupport(&t, 6, true) - 0.20).abs() < 1e-9);
+        // Your own old mines don't count against you.
+        assert_eq!(mine_dsupport(&t, 2, false), 0.0);
+    }
+
 }

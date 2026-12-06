@@ -49,7 +49,7 @@ use super::sector_sel::parse_rel_xy;
 use crate::subs::aircombat::{air_combat, find_interceptors, flak_over, flight_evades, sam_intercept};
 use crate::subs::attsub::at_war;
 use crate::subs::combat::{
-    calcodds, dtotal, fight, ototal, round_by, sector_strength, takemob, FightEnv, Fighter, Mode,
+    calcodds, dtotal_supported, fight, mine_dsupport, ototal, round_by, sector_strength, takemob, FightEnv, Fighter, Mode,
     Side, Troops,
 };
 use crate::subs::damage::{damage, eff_damage};
@@ -466,15 +466,20 @@ async fn paradrop(ctx: &CmdCtx<'_>, troops: i32, tx: Coord, ty: Coord, rng: &mut
         Some(n) => crate::subs::geo::format_xy(n, x, y, ctx.world_x, ctx.world_y),
         None => format!("{x},{y}"),
     };
+    let mines = mine_dsupport(&target, ctx.cnum, false);
+    if mines > 0.0 {
+        out.push_str(&format!("1 Defending mines add {mines:.2}\n"));
+    }
     let env = FightEnv {
         mode: Mode::Attack,
         land_mob_max: ctx.config.rates.land_mob_max,
         retreat_sects: &retreat_sects,
         def_xy: &def_xy,
+        dsupport: 1.0 + mines,
     };
     let a_troops = off.troops();
     let d_bodies = def.bodies();
-    let (o, d) = (ototal(Mode::Attack, &off), dtotal(&def, env.land_mob_max));
+    let (o, d) = (ototal(Mode::Attack, &off), dtotal_supported(&def, &env));
     out.push_str(&format!("1           Final air-assault strength: {o:>8}\n"));
     out.push_str(&format!("1               Final defense strength: {d:>8}\n"));
     out.push_str(&format!("1                           Final odds: {:>8}%\n", (calcodds(o, d) * 100.0) as i32));

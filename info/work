@@ -1,0 +1,28 @@
+WORK
+  Engineers build up the sector they stand in.
+
+SYNTAX
+  work <units> <mobility>
+
+DESCRIPTION
+  Each engineer (eng, meng) in <units> spends up to <mobility> of its
+  own mobility working on the sector it is in, just as the sector's
+  workforce does at the update: it raises the sector's efficiency,
+  or, if the sector has been redesignated, tears the old one down
+  first.  Every 6 mobility at 100% unit efficiency is one unit of
+  work, and each 2 units of work add 1% to a typical sector (more
+  for sectors that are easy to build, less for hard ones).  So
+  engineers are slow: 60 mobility raises a sector about 5%.
+
+  It costs money like any building: the sector type's cost per 1%.
+  Use it to patch up a bombed bridge, harbor or airfield at the
+  front without waiting for the update.
+
+  Engineers on a ship or another unit can't work.  A sector already
+  at 100% has nothing to do.
+
+EXAMPLE
+  work 4 60         engineer 4 spends 60 mobility on its sector
+
+SEE ALSO
+  lmine  land-types  designate  land

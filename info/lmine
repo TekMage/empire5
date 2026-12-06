@@ -25,6 +25,11 @@ DESCRIPTION
   a little mobility.  Engineers are three times less likely to hit a
   mine and take half damage when they do.
 
+  Mines also help a sector's defenders: when someone who never owned
+  the sector attacks, assaults or air-assaults it, each mine adds 2%
+  to the defence, counting at most 20 mines (+40%).  If engineers
+  join the attack, the mines count half.
+
 EXAMPLES
   lload s 4 3               give engineer 4 three shells
   lmine 4 3                 lay three mines where unit 4 stands

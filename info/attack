@@ -49,6 +49,8 @@ THE FIGHT
       inefficient sectors
     - defending land units count their defence value the same way,
       more when fortified
+    - land mines in the sector add 2% each, up to +40%, halved if
+      engineers attack with you (see 'info lmine')
 
   Casualties come off loose military first, then the land unit with
   the most military.  A unit below its retreat percentage may fail a
@@ -69,7 +71,8 @@ WINNING
 NOT YET IN THIS SERVER
   4.4.1 lets forts, ships, artillery and planes add support fire, lets
   the defender's nearby units react, and treats taking a capital
-  specially.  None of that is here yet.
+  specially.  None of that is here yet; of the support, only land
+  mines count.
 
 EXAMPLES
   attack 2,0                    every soldier that can, then move in

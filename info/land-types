@@ -70,9 +70,13 @@ SPECIAL
   21 rad  radar unit        (270) 10   -       a mobile radar: 'lradar'
   15 eng  engineer          (130) 20   24/48   lays land mines ('lmine')
                                                and sweeps them on the
-                                               march; can assault
-  16 meng mech engineer     (260) 20   36/70   faster engineer; mines
-                                               like eng; can assault
+                                               march; repairs sectors
+                                               ('work'); halves enemy
+                                               mines' help to defenders
+                                               when attacking; can
+                                               assault
+  16 meng mech engineer     (260) 20   36/70   faster engineer; does all
+                                               eng does
 
 LOGISTICS — can't attack.
    6 sup  supply            (50)  25   -       carries 200 shells, 300
@@ -94,5 +98,6 @@ ASSAULTING FROM SHIPS
 
 SEE ALSO
   build  land  lload  load  march  army  attack  assault  fire  llook
+  lmine  work
   lradar
   guerrilla  ship-types  plane-types  show

@@ -54,7 +54,7 @@ use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
 use crate::subs::attsub::at_war;
 use crate::subs::combat::{
-    att_mobcost, attack_eff, attack_val, calcodds, dtotal, fight, lchr, ototal, prland,
+    att_mobcost, attack_eff, attack_val, calcodds, dtotal_supported, fight, lchr, mine_dsupport, ototal, prland,
     round_by, sector_strength, takemob, FightEnv, Fighter, Mode, Side, Troops,
 };
 use crate::subs::damage::{damage, eff_damage};
@@ -299,16 +299,22 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         units: dlist,
     };
     let def_xy = |x: Coord, y: Coord| def_xy_of(&def_nat, ctx, x, y);
+    let engineers = off.units.iter().any(|f| lchr(&f.unit).is_some_and(|c| c.flags.contains(LandChrFlags::ENGINEER)));
+    let mines = mine_dsupport(&target, ctx.cnum, engineers);
+    if mines > 0.0 {
+        out.push_str(&format!("1 Defending mines add {mines:.2}\n"));
+    }
     let env = FightEnv {
         mode: Mode::Attack,
         land_mob_max: lmm,
         retreat_sects: &adjacent,
         def_xy: &def_xy,
+        dsupport: 1.0 + mines,
     };
 
     let a_bodies = off.bodies();
     let d_bodies = def.bodies();
-    let (o, d) = (ototal(Mode::Attack, &off), dtotal(&def, lmm));
+    let (o, d) = (ototal(Mode::Attack, &off), dtotal_supported(&def, &env));
     out.push_str(&format!("1                Final attack strength: {o:>8}\n"));
     out.push_str(&format!("1               Final defense strength: {d:>8}\n"));
     out.push_str(&format!("1                           Final odds: {:>8}%\n", (calcodds(o, d) * 100.0) as i32));
