@@ -66,7 +66,8 @@ MOBILITY
   marines only half of that.  Unless they come from a landing ship
   they are also left with no mobility for the next update (marines
   with none at all now).  This happens even when you assault your own
-  sector, so unload at a harbor when you can.
+  sector, so unload at a harbor when you can.  The sector you take
+  starts with no mobility of its own until the next update.
 
 SPIES
   If you assault with spy units only, they try to sneak ashore instead

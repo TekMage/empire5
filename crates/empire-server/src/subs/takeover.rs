@@ -118,8 +118,11 @@ pub fn takeover_sector(
         sector.loyal = 50;
     }
 
-    // 5. Transfer ownership
+    // 5. Transfer ownership.  The new owner starts with no mobility
+    //    (4.4.1 without MOB_ACCESS), so a freshly taken sector can't be
+    //    used to launch attacks or moves until the next update.
     sector.own = new_owner;
+    sector.mobil = 0;
 }
 
 // ── Unit takeover outcomes ────────────────────────────────────────────────────
@@ -228,6 +231,14 @@ mod tests {
         let mut s = make_sector(1, 1, 0, 500);
         takeover_sector(&mut s, 2, 1.0, 50);
         assert_eq!(s.own, 2);
+    }
+
+    #[test]
+    fn takeover_zeroes_mobility() {
+        let mut s = make_sector(1, 1, 0, 500);
+        s.mobil = 120;
+        takeover_sector(&mut s, 2, 1.0, 50);
+        assert_eq!(s.mobil, 0);
     }
 
     #[test]

@@ -32,7 +32,8 @@ DESCRIPTION
   Moving in costs the source sectors mobility again.  Attacking land
   units move in too, paying their march cost, unless <MOVE> is "none".
   One soldier, or one unit if no soldier can, always moves in to hold
-  the sector.
+  the sector.  A sector you take starts with no mobility, so you
+  can't attack or move out of it until the next update gives it some.
 
 THE FIGHT
   The battle is fought one casualty at a time, with odds set by the two
