@@ -35,4 +35,4 @@ EXAMPLES
   lmine 4 3                 lay three mines where unit 4 stands
 
 SEE ALSO
-  mine  march  lload  land-types
+  mine  march  lload  land-types  supply

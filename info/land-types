@@ -81,13 +81,14 @@ SPECIAL
 LOGISTICS — can't attack.
    6 sup  supply            (50)  25   -       carries 200 shells, 300
                                                petrol, 300 food; slows
-                                               down as it's damaged
-                                               [supplying others: not yet]
+                                               down as it's damaged;
+                                               supplies nearby units
+                                               and ships ('info supply')
    7 tra  train             (40)  990  -       freight train: 990 of
                                                most goods, 12 land units, 5
                                                xlight planes; rail only,
-                                               slow (10)
-                                               [supplying others: not yet]
+                                               slow (10); supplies
+                                               others too
 
 ASSAULTING FROM SHIPS
   Only units that can assault (linf, inf, mar, spy, com, eng, meng)
@@ -98,6 +99,6 @@ ASSAULTING FROM SHIPS
 
 SEE ALSO
   build  land  lload  load  march  army  attack  assault  fire  llook
-  lmine  work
+  lmine  work  supply
   lradar
   guerrilla  ship-types  plane-types  show

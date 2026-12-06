@@ -34,14 +34,14 @@ UTILITY — cheap, unarmed, keep them out of the line of fire:
    8 od   oil derrick       (50)  parks on an offshore oil field and
                                   drills, holding 990 oil; slow (15)
    2 cs   cargo ship        (20)  the workhorse hauler: 1400 lcm, 900 hcm,
-                                  600 civ, 300 shells; carries 2 land units
-                                  [supply: not yet]
+                                  600 civ, 300 shells; carries 2 land units;
+                                  supplies shells in harbor ('info supply')
    3 os   ore ship          (20)  990 iron, dust and rad: bulk raw ore
    4 ss   slave ship        (0)   1200 uw; slow (10)
   16 ms   minesweeper       (40)  sweeps sea mines as it sails, and
                                   lays them ('info mine')
   15 tk   tanker            (35)  990 petrol and 990 oil; well armored (75)
-                                  for a cargo hull  [supply: not yet]
+                                  for a cargo hull; supplies in harbor
    5 ts   trade ship        (30)  disabled on this server
 
 AMPHIBIOUS — getting troops ashore (see 'info assault'):
@@ -108,12 +108,14 @@ fly planes off.  Slots: fixed-wing / choppers / xlight.
   21 car  aircraft carrier  (160) 40 / 40 / 10, speed 35
   22 can  nuc carrier       (305) 60 / 4 / 20, speed 45, armor 100,
                                   999 petrol and shells for its wing
-                                  [supply: not yet]
+                                  and supplies others in harbor
 
 SUPPORT
   36 nsp  nuc supply ship   (360) 1500 lcm, 900 hcm, 999 petrol, food and
-                                  shells at speed 45  [supply: not yet]
+                                  shells at speed 45; supplies others
+                                  in harbor ('info supply')
 
 SEE ALSO
   build  ship  navigate  load  fire  torpedo  sonar  assault  launch
+  supply
   plane-types  land-types  show

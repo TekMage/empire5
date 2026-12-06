@@ -1,0 +1,35 @@
+SUPPLY — Feeding the Guns
+
+  supply <units>
+
+  Units and ships draw shells (and units, food) from your supply
+  network on their own whenever they need them:
+    'fire'      ships top up to half their guns' worth of shells
+                (depth-charge ships at least 2); artillery to one shot
+    'torpedo'   ships top up to the 3 shells a torpedo costs
+    'lmine'     engineers draw the shells they're about to lay
+    anti-missile ships draw 2 shells before shooting at a missile
+  'supply' asks for it by hand: each unit draws one update's food and
+  one shot's shells, and says whether it got them.
+
+WHERE SUPPLIES COME FROM, in this order:
+  1. The sector the unit or ship is in, if you own it.
+  2. Your warehouses, headquarters and harbors (60%+ efficient) within
+     range, nearest first.  Moving the goods costs the source sector
+     mobility, as with 'move' along a path through your own sectors;
+     warehouses pack shells, food and petrol ten times as cheaply.
+  3. Your supply ships (cs, tk, can, nsp) sitting in a harbor within
+     range.  The harbor pays the mobility.
+  4. Your supply units (sup, tra) within range; each keeps one shot
+     of shells and one update's food for itself.
+  Range is 10 x (50 + tech) / (200 + tech) sectors: 2 at tech
+  0, 5 at tech 100 and 7 at tech 300.  A source with no mobility or
+  no path can't supply.
+
+TIPS
+  Keep a warehouse of shells behind your artillery line and your
+  battle fleet near a stocked harbor.  A supply unit trailing an
+  army keeps it firing when it's far from home.
+
+SEE ALSO
+  fire  torpedo  lmine  lload  load  land-types  ship-types

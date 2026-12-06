@@ -36,7 +36,9 @@ use empire_db::{news, ships};
 use empire_types::news::NewsVerb;
 use empire_types::ship_chr::{ShipChr, ShipChrFlags};
 
+use empire_types::commodity::Item;
 use super::ctx::CmdCtx;
+use crate::subs::supply::shp_supply;
 use crate::subs::geo::map_dist;
 use crate::subs::shpsub::{ship_spec_matches, shp_can_torp, shp_torp_at_ship, shp_torp_range};
 
@@ -50,6 +52,18 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         return format!("a Bad ship uid '{}'\n", parts[1]);
     };
 
+    // Torpedo boats draw their three shells from the supply network.
+    // ref: shp_torp() -> shp_supply(sp, I_SHELL, SHP_TORP_SHELLS)
+    {
+        let mut rng = StdRng::from_entropy();
+        for mut s in ships::get_all(ctx.db).await.unwrap_or_default() {
+            if (s.own == ctx.cnum || ctx.is_deity) && s.own != 0 && ship_spec_matches(firer_spec, &s)
+                && ShipChr::for_type(s.ship_type as usize).is_some_and(|c| c.flags.contains(ShipChrFlags::TORP))
+            {
+                shp_supply(ctx, &mut s, Item::Shell, 3, &mut rng).await;
+            }
+        }
+    }
     let mut all_ships = match ships::get_all(ctx.db).await {
         Ok(v) => v,
         Err(e) => return format!("a DB error: {e}\n"),

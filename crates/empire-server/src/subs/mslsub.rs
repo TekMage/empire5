@@ -23,7 +23,7 @@
 // defences against them -- ABMs over sectors, anti-sats against
 // satellites, and anti-missile ships against marine missiles.
 
-use rand::Rng;
+use rand::{Rng, SeedableRng};
 
 use empire_db::relations::{self, Relation};
 use empire_db::{land_units, planes, sectors, ships, Db};
@@ -247,7 +247,7 @@ pub async fn msl_intercept(
 /// defending ship's owner if the missile is destroyed.
 /// ref: shp_missile_defense()
 pub async fn shp_missile_defense(
-    db: &Db,
+    ctx: &crate::commands::ctx::CmdCtx<'_>,
     x: Coord,
     y: Coord,
     attacker: u8,
@@ -257,6 +257,7 @@ pub async fn shp_missile_defense(
     rng: &mut impl Rng,
     out: &mut String,
 ) -> Option<u8> {
+    let db = ctx.db;
     for mut s in ships::get_all(db).await.unwrap_or_default() {
         if map_dist(s.x, s.y, x, y, wx, wy) > 1 {
             continue;
@@ -265,9 +266,11 @@ pub async fn shp_missile_defense(
         if !mc.flags.contains(ShipChrFlags::ANTI_MISSILE) || !hostile_to(db, s.own, attacker).await {
             continue;
         }
-        if s.effic < 60 || s.items.get(Item::Milit) < 1 || s.items.get(Item::Gun) < 1
-            || s.items.get(Item::Shell) < 2
-        {
+        if s.effic < 60 || s.items.get(Item::Milit) < 1 || s.items.get(Item::Gun) < 1 {
+            continue;
+        }
+        let mut srng = rand::rngs::StdRng::from_entropy();
+        if !crate::subs::supply::shp_supply(ctx, &mut s, Item::Shell, 2, &mut srng).await {
             continue;
         }
         s.items.add(Item::Shell, -2);

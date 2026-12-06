@@ -201,7 +201,7 @@ async fn launch_missile(
         }
         let tel_head = format!("Incoming {} missile sighted at {},{}...\n",
             if sub { "sub-launched".to_string() } else { ctx.nat.name.clone() }, ship.x, ship.y);
-        if shp_missile_defense(ctx.db, ship.x, ship.y, ctx.cnum, pln_def(&missile, chr), wx, wy, rng, out)
+        if shp_missile_defense(ctx, ship.x, ship.y, ctx.cnum, pln_def(&missile, chr), wx, wy, rng, out)
             .await.is_some()
         {
             let _ = telegrams::send(ctx.db, ship.own, 0, telegrams::TEL_NORM,

@@ -23,7 +23,11 @@ use empire_types::sector::SectorType;
 use empire_types::ship_chr::{ShipChr, ShipChrFlags};
 
 use super::ctx::CmdCtx;
+use rand::rngs::StdRng;
+use rand::SeedableRng;
+
 use crate::subs::lndsub::land_spec_matches;
+use crate::subs::supply::lnd_supply;
 use crate::subs::shpsub::{ship_spec_matches, MINES_MAX};
 
 /// ref: c_mine()
@@ -122,6 +126,12 @@ pub async fn run_lmine(args: &str, ctx: &CmdCtx<'_>) -> String {
         }
         // Each mine costs a shell and a point of mobility.
         let todo = wanted.min(u.mobil as i32);
+        // Draw shells from the supply network first.  ref: c_lmine()
+        let mut rng = StdRng::from_entropy();
+        lnd_supply(ctx, &mut u, Item::Shell, todo, &mut rng).await;
+        if let Ok(Some(s)) = sectors::get_at(ctx.db, sect.x, sect.y).await {
+            sect = s;
+        }
         let laid = todo.min(u.items.get(Item::Shell) as i32);
         u.items.add(Item::Shell, -(laid as i16));
         u.mobil -= laid as i8;

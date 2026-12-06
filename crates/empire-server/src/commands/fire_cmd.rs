@@ -67,6 +67,7 @@ use crate::subs::shpsub::{
     ship_spec_matches, shp_can_fire, shp_damage, shp_dchrg, shp_fire, shp_fire_range, shp_torprange,
     torpedo_damage_roll, torpedo_hit_chance,
 };
+use crate::subs::supply::{lnd_supply, shp_supply};
 use crate::subs::tech::roundrange;
 
 /// Defenders are only looked for this far from the shooter
@@ -85,6 +86,39 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     }
     if !matches!(firer_kind, "ship" | "land" | "fort") {
         return format!("a Unknown firer type '{firer_kind}' (want ship|land|fort)\n");
+    }
+
+    // Firers draw shells from the supply network before the shoot:
+    // ships enough for their guns (and depth charges), artillery one
+    // shot's ammo.  ref: shp_supply()/lnd_supply() in landgun.c
+    {
+        let mut rng = StdRng::from_entropy();
+        if firer_kind == "ship" {
+            for mut s in ships::get_all(ctx.db).await.unwrap_or_default() {
+                if (s.own != ctx.cnum && !ctx.is_deity) || s.own == 0 || !ship_spec_matches(firer_id, &s) {
+                    continue;
+                }
+                let Some(mc) = ShipChr::for_type(s.ship_type as usize) else { continue };
+                let guns = (s.items.get(Item::Gun) as i32).min(mc.glim);
+                let mut want = (guns + 1) / 2;
+                if mc.flags.contains(ShipChrFlags::DCH) {
+                    want = want.max(2);
+                }
+                if want > 0 {
+                    shp_supply(ctx, &mut s, Item::Shell, want, &mut rng).await;
+                }
+            }
+        } else if firer_kind == "land" {
+            for mut u in land_units::get_all(ctx.db).await.unwrap_or_default() {
+                if (u.own != ctx.cnum && !ctx.is_deity) || u.own == 0 || !land_spec_matches(firer_id, &u) {
+                    continue;
+                }
+                let Some(lc) = empire_types::land_chr::LandChr::for_type(u.land_type as usize) else { continue };
+                if lc.frg > 0 && lc.ammo > 0 {
+                    lnd_supply(ctx, &mut u, Item::Shell, lc.ammo, &mut rng).await;
+                }
+            }
+        }
     }
 
     let mut w = match World::load(ctx).await {

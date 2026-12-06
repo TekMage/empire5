@@ -47,4 +47,4 @@ EXAMPLE
   torp c 12             every ship in fleet c takes a shot at ship 12
 
 SEE ALSO
-  fire  bomb  ship  fleetadd  build
+  fire  bomb  ship  fleetadd  build  supply
