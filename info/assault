@@ -86,4 +86,4 @@ EXAMPLES
   assault 32,54 28 0 *        land only the units aboard
 
 SEE ALSO
-  attack   board   load   navigate   happiness   ship   land
+  attack   paradrop   board   load   navigate   happiness   ship   land

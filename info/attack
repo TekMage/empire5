@@ -79,4 +79,5 @@ EXAMPLES
   attack 2,0 * none none        all military, nobody moves in after
 
 SEE ALSO
-  assault   march   army   declare   relations   happiness   guerrilla
+  assault   paradrop   march   army   declare   relations   happiness
+  guerrilla

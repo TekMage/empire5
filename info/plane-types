@@ -73,10 +73,10 @@ HEAVY BOMBERS — the big loads, land-based, thirsty, weak in a dogfight
   Bombing subs needs an ASW plane (below) in the flight.
 
 NAVAL AND HELICOPTERS
-  14 as   anti-sub plane    (100) finds and bombs submarines; range 15
-                                  [mine laying: not yet]
-  15 np   naval plane       (135) ASW, load 3, range 28, carrier
-                                  [cargo, mines: not yet]
+  14 as   anti-sub plane    (100) finds and bombs submarines; range 15;
+                                  sows sea mines ('info drop')
+  15 np   naval plane       (135) ASW, load 3, range 28, carrier; flies
+                                  cargo and sows mines ('info drop')
   16 nc   AH-1 Cobra        (160) chopper; ASW, rides ships
   17 ac   AH-64 Apache      (200) chopper; def 9, stealth 40
   Sweeping: 'sweep' with a plane that can sweep (as, np, nc) clears
@@ -86,7 +86,8 @@ TRANSPORTS — carry cargo and drop paratroopers.
   18 tc   transport chopper (135) load 5, range 7
   19 tr   C-56 Lodestar     (85)  load 7, range 15
   20 jt   C-141 Starlifter  (160) load 16, range 35
-  [air cargo and paradrop: not yet — these fly and rebase only]
+  'drop' flies cargo to your sectors; 'paradrop' air-assaults enemy
+  ones.  Choppers (tc) carry double.
 
 SCOUTS — 'recon' over enemy land; spy planes report more detail.
   21 zep  Zeppelin          (70)  cheap early scout, def -3 (a balloon)
@@ -116,5 +117,6 @@ Ships with missile slots carry the ones marked "carrier".
   33 asat anti-sat          (305) shoots down satellites  [not yet]
 
 SEE ALSO
-  build  plane  fly  bomb  recon  sweep  launch  satellite  wingadd
+  build  plane  fly  bomb  drop  paradrop  recon  sweep  launch
+  satellite  wingadd
   ship-types  land-types  show

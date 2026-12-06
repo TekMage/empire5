@@ -1,0 +1,36 @@
+PARADROP
+  Air-assault an enemy sector with paratroopers.
+
+SYNTAX
+  paradrop <planes> <escorts> <ap-sect> <path|dest>
+
+DESCRIPTION
+  Paratroop planes (tc, tr, jt; see 'info plane-types') take
+  military from their base and fly the route like 'drop' (see 'info
+  drop' for routes, range, escorts and how much a plane carries).
+  Over the landing zone the troops jump and fight the defenders
+  there: the sector's military and any land units in it.  Then the
+  planes fly home.
+
+  You must be at war with the sector's owner.  You can't air-assault
+  your own sector, nor mountains, sea, capitals, fortresses or
+  wasteland.
+
+  Paratroopers fight at plain strength with no support: no
+  fortress, ship or artillery help.  The defenders get their sector's
+  defensive bonus, as in 'attack'.  If the paratroopers win, the
+  survivors occupy the sector and it is yours, with any enemy
+  planes and units in it.  If they lose, all of them are lost.
+
+  Flak and interceptors may thin out the flight before the jump (see
+  'info bomb'); troops in planes that are shot down or turned back
+  are lost.
+
+  Loads are small: a C-141 Starlifter carries 16 troops, so it takes
+  a few planes to take anything defended.
+
+EXAMPLE
+  paradrop 4-5 none -1,1 4,0      planes 4 and 5 drop troops on 4,0
+
+SEE ALSO
+  drop  attack  assault  plane-types  bomb

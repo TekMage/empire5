@@ -25,9 +25,12 @@ DESCRIPTION
   minesweeper that still hits a mine takes half damage.  Planes that
   can sweep do the same from the air with 'sweep'.
 
+  Mine-laying planes (as, np) can sow mines from the air: 'drop' with
+  shells on a sea sector that isn't yours (see 'info drop').
+
 EXAMPLES
   load s 18 40              load 40 shells onto ship 18 in harbor
   mine 18 30                drop 30 mines where ship 18 is
 
 SEE ALSO
-  lmine  sweep  navigate  load  ship-types
+  lmine  drop  sweep  navigate  load  ship-types

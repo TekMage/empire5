@@ -314,7 +314,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
 /// build_route, minus the terrain-passability filter (planes fly over
 /// anything) and the 'v'/VIEW_MARKER sentinel (recon always reports
 /// every step, there's no separate opt-in view action).
-fn build_flight_path(route_str: &str, from_x: Coord, from_y: Coord, ctx: &CmdCtx<'_>) -> Result<Vec<u8>, String> {
+pub(crate) fn build_flight_path(route_str: &str, from_x: Coord, from_y: Coord, ctx: &CmdCtx<'_>) -> Result<Vec<u8>, String> {
     if let Some((rx, ry)) = parse_rel_xy(route_str) {
         let dx = ctx.x_abs(rx);
         let dy = ctx.y_abs(ry);

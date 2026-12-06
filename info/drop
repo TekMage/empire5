@@ -1,0 +1,42 @@
+DROP
+  Fly cargo to a friendly sector, or sow sea mines from the air.
+
+SYNTAX
+  drop <planes> <escorts> <ap-sect> <path|dest> <item>
+
+DESCRIPTION
+  <planes> fly from the assembly point <ap-sect> along <path> (a
+  direction string such as 'jjju') or straight to <dest>, drop their
+  load over the last sector, and fly home again.  <escorts> are
+  fighters or escorts that fly along to fight off interceptors; give
+  'none' for no escorts.  All the planes must be sitting at
+  <ap-sect>, and need range for the round trip (twice the route).
+
+  Each plane takes its load from its base -- the airfield, carrier or
+  land unit it sits on -- plus its usual petrol.  How much it carries:
+  its type's load (more for tech above the type's), divided by the
+  item's weight: guns weigh 10, gold dust 5, gold bars 50, uw 2,
+  rad 8, everything else 1.  Choppers and other VTOL planes carry
+  double.  A C-141 Starlifter carries 16 food, or 1 gun.
+
+  Cargo drop (target is yours or an ally's): cargo planes only (np,
+  tc, tr, jt, zep).  The goods land in the sector, up to 9999; any
+  more are lost.  Civilians only fly to your own sectors, and not to
+  occupied ones.  An ally gets a telegram about the delivery.
+
+  Mine drop (target is not yours or an ally's): only shells, and only
+  mine-laying planes (as, np).  Each carries twice its load in mines.
+  The target must be sea; mines dropped on land have no effect.  See
+  'info mine' for what mines do to ships.
+
+  On the way the flight meets flak and, over the target, interceptors
+  (see 'info bomb').  Planes shot down or turned back lose their
+  load.
+
+EXAMPLES
+  drop 3 none -1,1 1,1 food       plane 3 flies food to 1,1
+  drop 4-6 7 -1,1 jjuu shell      planes 4-6 mine the sea at the end
+                                  of the route, plane 7 escorting
+
+SEE ALSO
+  paradrop  bomb  fly  mine  plane-types  plane

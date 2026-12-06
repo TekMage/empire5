@@ -76,6 +76,7 @@ mod land_cmd;
 mod load_cmd;
 mod lload_cmd;
 mod mine_cmd;
+mod drop_cmd;
 mod tend_cmd;
 mod wingadd_cmd;
 mod fleetadd_cmd;
@@ -210,6 +211,8 @@ pub async fn dispatch(line: &str, cnum: u8, state: &GameState, cfg: &Config) -> 
         "lload"             => lload_cmd::run(args, &ctx).await,
         "mine"              => mine_cmd::run_mine(args, &ctx).await,
         "lmine"             => mine_cmd::run_lmine(args, &ctx).await,
+        "drop"              => drop_cmd::run_drop(args, &ctx).await,
+        "paradrop"          => drop_cmd::run_paradrop(args, &ctx).await,
         "lunload"           => lload_cmd::run_unload(args, &ctx).await,
         "tend"              => tend_cmd::run(args, &ctx).await,
         "enlist"  | "enli"  => enlist_cmd::run(args, &ctx).await,

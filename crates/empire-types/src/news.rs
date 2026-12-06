@@ -51,6 +51,9 @@ pub enum NewsVerb {
     StartCol     = 69,  // N_START_COL  — assault takes unowned land
     HitMine      = 25,  // N_HIT_MINE   — ship hits a sea mine
     LhitMine     = 56,  // N_LHIT_MINE  — land unit hits a land mine
+    PwonSect     = 74,  // N_PWON_SECT  — paratroopers take a sector
+    ParaUnocc    = 75,  // N_PARA_UNOCC — paratroopers take unowned land
+    PloseSct     = 77,  // N_PLOSE_SCT  — failed air-assault
     FreedomFight = 38,  // N_FREEDOM_FIGHT — guerrillas fight the occupier
 }
 
@@ -122,6 +125,9 @@ impl NewsVerb {
             69 => Self::StartCol,
             25 => Self::HitMine,
             56 => Self::LhitMine,
+            74 => Self::PwonSect,
+            75 => Self::ParaUnocc,
+            77 => Self::PloseSct,
             38 => Self::FreedomFight,
             _  => return None,
         })
@@ -133,7 +139,8 @@ impl NewsVerb {
                 | Self::FireBack                                => NewsPage::FrontLine,
             Self::AwonSect | Self::AloseSct | Self::ShpShell | Self::ShipTorp
                 | Self::ShpBomb | Self::SubBomb | Self::HitMine => NewsPage::Sea,
-            Self::LhitMine                                  => NewsPage::FrontLine,
+            Self::LhitMine | Self::PwonSect | Self::PloseSct => NewsPage::FrontLine,
+            Self::ParaUnocc                                 => NewsPage::Frontier,
             Self::SentTel                                   => NewsPage::Telecom,
             Self::FreedomFight                              => NewsPage::Home,
             Self::StartCol                                  => NewsPage::Frontier,
@@ -172,6 +179,9 @@ impl NewsVerb {
             Self::StartCol     =>  0,
             Self::HitMine      =>  0,
             Self::LhitMine     =>  0,
+            Self::PwonSect     => -4,
+            Self::ParaUnocc    =>  0,
+            Self::PloseSct     =>  4,
             Self::FreedomFight =>  0,
         }
     }
@@ -236,11 +246,17 @@ impl NewsVerb {
                                    "ship severely damaged in mine field"),
             Self::LhitMine     => ("troops run afoul of a landmine",
                                    "troops severely damaged in mine field"),
+            Self::PwonSect     => ("paratroopers commandeer a sector from %s",
+                                   "air force parachutists overwhelm a %s sector"),
+            Self::ParaUnocc    => ("parachutists grab unoccupied land",
+                                   "paratroopers break new ground"),
+            Self::PloseSct     => ("paratroopers destroyed in failed air-assault on %s",
+                                   "loses parachutists in failed air-assault of %s"),
         }
     }
 
     /// Whether this verb captures a sector from the victim (for Bottom Line).
     pub fn captures_sector(self) -> bool {
-        matches!(self, Self::WonSect | Self::AwonSect)
+        matches!(self, Self::WonSect | Self::AwonSect | Self::PwonSect)
     }
 }
