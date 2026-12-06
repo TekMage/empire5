@@ -53,7 +53,7 @@ pub const MORALE_BASE: i32 = 42;
 
 /// Military each land unit type carries at 100% (land.config "mil"),
 /// indexed like LandChr.  Casualties cost efficiency in proportion.
-const LAND_MIL: [i32; 22] = [
+pub const LAND_MIL: [i32; 22] = [
     20, 25, 100, 100, 100, 100, 25, 990, 0, 0, 20,
     25, 25, 25, 25, 20, 20, 50, 100, 50, 50, 10,
 ];

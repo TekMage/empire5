@@ -48,6 +48,7 @@ pub enum NewsVerb {
     DownHostile  = 66,  // N_DOWN_HOSTILE
     AwonSect     = 73,  // N_AWON_SECT  — navy secures beachhead
     AloseSct     = 76,  // N_ALOSE_SCT  — sailors repelled
+    StartCol     = 69,  // N_START_COL  — assault takes unowned land
     FreedomFight = 38,  // N_FREEDOM_FIGHT — guerrillas fight the occupier
 }
 
@@ -58,6 +59,7 @@ pub enum NewsPage {
     FrontLine, // N_FRONT = 2
     Sea,       // N_SEA  = 3
     Sky,       // N_SKY  = 4
+    Frontier,  // N_COLONY = 8
     Home,      // N_HOME = 9
     Telecom,   // N_TELE = 11
 }
@@ -69,6 +71,7 @@ impl NewsPage {
             NewsPage::FrontLine => "The Front Line",
             NewsPage::Sea       => "The High Seas",
             NewsPage::Sky       => "Sky Watch",
+            NewsPage::Frontier  => "The Frontier",
             NewsPage::Home      => "The Home Front",
             NewsPage::Telecom   => "Telecommunications",
         }
@@ -80,6 +83,7 @@ impl NewsPage {
             NewsPage::FrontLine => 2,
             NewsPage::Sea       => 3,
             NewsPage::Sky       => 4,
+            NewsPage::Frontier  => 8,
             NewsPage::Home      => 9,
             NewsPage::Telecom   => 11,
         }
@@ -113,6 +117,7 @@ impl NewsVerb {
             66 => Self::DownHostile,
             73 => Self::AwonSect,
             76 => Self::AloseSct,
+            69 => Self::StartCol,
             38 => Self::FreedomFight,
             _  => return None,
         })
@@ -126,6 +131,7 @@ impl NewsVerb {
                 | Self::ShpBomb | Self::SubBomb                => NewsPage::Sea,
             Self::SentTel                                   => NewsPage::Telecom,
             Self::FreedomFight                              => NewsPage::Home,
+            Self::StartCol                                  => NewsPage::Frontier,
             Self::SctBomb | Self::Launch                    => NewsPage::Sky,
             _ /* declare / relations */                     => NewsPage::Foreign,
         }
@@ -158,6 +164,7 @@ impl NewsVerb {
             Self::DownHostile  =>  3,
             Self::AwonSect     => -4,
             Self::AloseSct     =>  4,
+            Self::StartCol     =>  0,
             Self::FreedomFight =>  0,
         }
     }
@@ -216,6 +223,8 @@ impl NewsVerb {
                                    "sailors take a coastal sector from %s"),
             Self::AloseSct     => ("sailors repelled by %s coast-guard",
                                    "naval forces massacred in failed assault of %s"),
+            Self::StartCol     => ("pilgrims settle on a new island",
+                                   "discovers new land and starts a colony"),
         }
     }
 

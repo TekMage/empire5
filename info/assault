@@ -1,0 +1,89 @@
+ASSAULT
+  Storm a coastal sector from a ship.
+
+SYNTAX
+  assault <SECT> <SHIP> [<TROOPS>] [<UNITS>]
+
+DESCRIPTION
+  Assault lets your marines hit the beaches.  Apart from unloading at
+  a harbor, it is the only way to get ashore, so it is the first step
+  to gaining land on a new island.
+
+  The ship must be at sea in a sector next to <SECT>.  Ship #28 at
+  31,53 can assault any of 32,52  33,53  32,54  30,54  29,53  30,52.
+  You can't assault mountains, sea, sanctuaries or wasteland.  To
+  assault another nation's sector you must be at war with it.
+
+  <TROOPS> is how many military go ashore; leave it out to send as
+  many as the ship may land.  One always stays aboard to sail her.
+
+  <UNITS> picks land units aboard the ship to join in, using a land
+  unit spec: * for all, an army letter, or unit numbers such as 3,7.
+  Leave it out (or give "none") to send troops only.  To send units
+  but no troops, give 0 for <TROOPS>, e.g.  assault 32,54 28 0 *
+  Only units with the "assault" ability that have mobility left may
+  go.  'show land c' lists the abilities.
+
+HOW MANY TROOPS CAN LAND
+  Any ship with military can land all of them on a sector that has no
+  military in it: unowned land, an undefended enemy sector, or one of
+  your own.  Against a defended sector the ship type matters:
+
+    landing ship (ls)                      all troops
+    frigate, troop transport (frg, tt)     a quarter ("semi-land")
+    any other ship                         a tenth
+
+  'show ship c' shows a ship's military capacity; a landing ship
+  carries 400.
+
+THE FIGHT
+  The battle is fought one casualty at a time, with odds set by the
+  two sides' strengths and rechecked every few dozen casualties:
+
+    - Your troops fight at full strength.
+    - Land units fight at half their attack value, getting ashore is
+      hard, except marine units which fight at full value.
+    - Defending troops are multiplied by the sector's strength:
+      fortresses and mountains count most, efficiency raises it.
+      Defending land units count their defence value, more if they
+      are fortified.
+    - Assaulting units cannot retreat.  If one fails a morale check it
+      takes extra losses instead.  Defending units that fail one fall
+      back to a neighbouring sector of theirs.
+
+  If you win, your surviving troops and units take the sector, which
+  is conquered just as if you had attacked it overland (che, loyalty,
+  planes and units left in it; see 'info happiness').  Each landing
+  soldier packs a lunch: he takes his share of the ship's food ashore.
+
+  If you lose, the land units that went in cannot get back aboard and
+  are lost.  The defender gets a telegram either way, and the news
+  reports the landing.
+
+MOBILITY
+  Assaulting units pay one update's worth of land unit mobility,
+  marines only half of that.  Unless they come from a landing ship
+  they are also left with no mobility for the next update (marines
+  with none at all now).  This happens even when you assault your own
+  sector, so unload at a harbor when you can.
+
+SPIES
+  If you assault with spy units only, they try to sneak ashore instead
+  of fighting.  Unowned or allied land is safe; otherwise a spy may be
+  spotted, and shot if the owner is hostile or at war with you.
+
+YOUR OWN SECTORS
+  Assaulting your own sector simply puts the troops and units ashore.
+
+NOT YET IN THIS SERVER
+  4.4.1 lets forts, ships, artillery and planes add support fire to an
+  assault, and lets the defender's nearby units react.  Neither exists
+  here yet: the fight is troops and units on the beach only.
+
+EXAMPLES
+  assault 32,54 28            land everything ship #28 can
+  assault 32,54 28 100        land 100 troops
+  assault 32,54 28 0 *        land only the units aboard
+
+SEE ALSO
+  attack   board   load   navigate   happiness   ship   land
