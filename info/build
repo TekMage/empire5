@@ -12,24 +12,50 @@ DESCRIPTION
   players; deities can specify a count.
 
   SHIPS — must be built in a harbor (type 'h') at >=60% efficiency.
-    Materials required (at 20% efficiency): ~20% of full cost in LCM
-    and HCM.  The ship appears at 20% efficiency and builds toward
-    100% over updates as long as it has crew and materials.
+    Building takes 20% of the type's lcm and hcm (and 20% of its
+    work); the ship starts at 20% efficiency.  The other 80% is built
+    at the updates, from materials in the harbor (see GROWING TO
+    100% below).
     Ship types: use 'show s b' to see all types and costs, and
     'info ship-types' for what each one is good for.
 
   LAND UNITS — can be built in any owned sector.
-    Require LCM and HCM proportional to type.
+    Building takes 10% of the type's lcm and hcm; the unit starts at
+    10% and grows at the updates.  Growth is full speed in a
+    headquarters or fortress, a third as fast anywhere else.
     Use 'show l b' to see all types and costs, and 'info land-types'
     for what each one is good for.
 
   PLANES — must be built in an airfield (type '*') at >=60% eff.
-    Require LCM, HCM, and sometimes oil.
+    Building takes 10% of the type's lcm and hcm; the plane starts
+    at 10% and grows at the updates in the airfield.
     Use 'show p b' to see all types and costs, and 'info plane-types'
     for what each one is good for.
 
   All builds require 'avail' workforce in the sector (shown in
   census).  Materials are deducted from the sector at build time.
+
+GROWING TO 100% (and repairing damage)
+  A new or damaged ship, plane or unit only gains efficiency at an
+  update, and only from what sits in the sector it is in:
+    - lcm and hcm: each 1% costs 1/100 of the type's full lcm and hcm
+      ('show s b', 'show p b', 'show l b').  The build already paid
+      the first 20% (ships) or 10% (planes, units); the rest must be
+      in the sector at update time.
+    - work: the sector's 'avail', plus a ship's own crew.
+    - money: each 1% costs 1/100 of the type's price.
+  It grows as far as the scarcest of these allows; with all three
+  on hand a new ship reaches 100% at the next update.
+
+  Example: a tanker (tk) takes 60 lcm and 40 hcm in all.  'build'
+  takes 12 lcm and 8 hcm; to reach 100% the harbor needs another
+  48 lcm and 32 hcm at the next updates.
+
+  Several units in one sector share its materials, lowest number
+  first, so an older half-built ship can use up the lcm before a new
+  one gets any.  Keep extra lcm and hcm in the harbor (a threshold
+  there makes distribution bring it in), and check with 'ship' and
+  'census' after the update.
 
 EXAMPLE
   build s 6,0 0 1           build 1 fishing boat (type 0) at 6,0
