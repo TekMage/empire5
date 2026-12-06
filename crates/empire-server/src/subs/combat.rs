@@ -177,11 +177,13 @@ pub struct Fighter {
     /// Mobility the attack costs it, charged if it quits the field.
     pub mobcost: f64,
     pub out: bool,
+    /// Out-of-supply defenders fight at half strength.  ref: llp->supplied
+    pub supplied: bool,
 }
 
 impl Fighter {
     pub fn new(unit: LandUnit, eff: f64, mobcost: f64) -> Self {
-        Fighter { unit, eff, mobcost, out: false }
+        Fighter { unit, eff, mobcost, out: false, supplied: true }
     }
 }
 
@@ -217,7 +219,11 @@ pub fn dtotal(def: &Side, land_mob_max: i32) -> i32 {
     let eff = def.sources.first().map_or(1.0, |s| s.eff);
     let mut t = def.troops() as f64 * eff;
     for f in def.units.iter().filter(|f| !f.out) {
-        t += defense_val(&f.unit, land_mob_max) * eff;
+        let mut d = defense_val(&f.unit, land_mob_max);
+        if !f.supplied {
+            d /= 2.0;
+        }
+        t += d * eff;
     }
     ldround(t)
 }
@@ -548,6 +554,28 @@ mod tests {
         assert!((mine_dsupport(&t, 6, true) - 0.20).abs() < 1e-9);
         // Your own old mines don't count against you.
         assert_eq!(mine_dsupport(&t, 2, false), 0.0);
+    }
+
+    #[test]
+    fn unsupplied_defenders_fight_at_half_strength() {
+        let mut items = Inventory::zero();
+        items.set(Item::Milit, 100);
+        let u = LandUnit {
+            uid: 1, own: 2, x: 0, y: 0, land_type: 2, effic: 100, mobil: 0,
+            off: false, tech: 50, army: ' ', opx: 0, opy: 0, mission: 0,
+            mission_radius: 0, ship: -1, harden: 0, retreat: 50,
+            retreat_flags: empire_types::ship::RetreatFlags::empty(),
+            retreat_path: String::new(), scar: 0, items, pstage: 0, ptime: 0,
+            carried_by_land: -1, access: 0,
+        };
+        let mut def = Side {
+            sources: vec![Troops { troops: 0, eff: 1.0 }],
+            units: vec![Fighter::new(u, 1.0, 0.0)],
+        };
+        let full = dtotal(&def, 127);
+        assert!(full > 0);
+        def.units[0].supplied = false;
+        assert_eq!(dtotal(&def, 127), ldround(full as f64 / 2.0));
     }
 
 }

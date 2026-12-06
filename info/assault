@@ -46,7 +46,8 @@ THE FIGHT
     - Defending troops are multiplied by the sector's strength:
       fortresses and mountains count most, efficiency raises it.
       Defending land units count their defence value, more if they
-      are fortified.
+      are fortified, half if they are out of supply.  Assaulting
+      units must draw one shot's shells first (see 'info supply').
     - Assaulting units cannot retreat.  If one fails a morale check it
       takes extra losses instead.  Defending units that fail one fall
       back to a neighbouring sector of theirs.
@@ -87,3 +88,4 @@ EXAMPLES
 
 SEE ALSO
   attack   paradrop   board   load   navigate   happiness   ship   land
+  supply

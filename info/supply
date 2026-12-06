@@ -2,15 +2,25 @@ SUPPLY — Feeding the Guns
 
   supply <units>
 
-  Units and ships draw shells (and units, food) from your supply
-  network on their own whenever they need them:
+  Units and ships draw shells from your supply network on their own
+  whenever they need them:
     'fire'      ships top up to half their guns' worth of shells
                 (depth-charge ships at least 2); artillery to one shot
     'torpedo'   ships top up to the 3 shells a torpedo costs
     'lmine'     engineers draw the shells they're about to lay
     anti-missile ships draw 2 shells before shooting at a missile
-  'supply' asks for it by hand: each unit draws one update's food and
-  one shot's shells, and says whether it got them.
+    'attack', 'assault', 'paradrop': every land unit in the fight,
+                attacking or defending, draws one shot's shells
+  'supply' asks for it by hand: each unit draws one shot's shells and
+  says whether it got them.  Units don't need food here.
+
+OUT OF SUPPLY
+  A unit that can't get its shells is out of supply:
+    - it can't attack or assault ("is out of supply, and cannot
+      attack");
+    - defending, it fights at half its defence value.
+  One shot is the type's 'ammo' ('show land stats'): 0 for most
+  infantry, spies and supply units, which are never out of supply.
 
 WHERE SUPPLIES COME FROM, in this order:
   1. The sector the unit or ship is in, if you own it.
@@ -21,7 +31,7 @@ WHERE SUPPLIES COME FROM, in this order:
   3. Your supply ships (cs, tk, can, nsp) sitting in a harbor within
      range.  The harbor pays the mobility.
   4. Your supply units (sup, tra) within range; each keeps one shot
-     of shells and one update's food for itself.
+     of shells for itself.
   Range is 10 x (50 + tech) / (200 + tech) sectors: 2 at tech
   0, 5 at tech 100 and 7 at tech 300.  A source with no mobility or
   no path can't supply.

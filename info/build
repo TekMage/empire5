@@ -53,9 +53,11 @@ GROWING TO 100% (and repairing damage)
 
   Several units in one sector share its materials, lowest number
   first, so an older half-built ship can use up the lcm before a new
-  one gets any.  Keep extra lcm and hcm in the harbor (a threshold
-  there makes distribution bring it in), and check with 'ship' and
-  'census' after the update.
+  one gets any.  Building comes before deliveries and distribution at
+  the update, so goods on their way arrive too late for this update:
+  stock the harbor beforehand (a threshold there makes distribution
+  bring it in for the next one), and check with 'ship' and 'census'
+  after the update.
 
 EXAMPLE
   build s 6,0 0 1           build 1 fishing boat (type 0) at 6,0

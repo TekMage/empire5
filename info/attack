@@ -23,7 +23,9 @@ DESCRIPTION
   give "none") to attack with military only.  Units must stand in one
   of your sectors (or an ally's) next to the target, can't be supply
   units, and need mobility: any at all for easy ground, or the full
-  cost of marching in for rough ground such as mountains.
+  cost of marching in for rough ground such as mountains.  Each must
+  also draw one shot's shells from your supply network, or it is out
+  of supply and stays behind (see 'info supply').
 
   <MOVE> is what follows into the sector if you win: a number of the
   surviving military, * for all that can (the default), or "none".
@@ -48,7 +50,7 @@ THE FIGHT
       mines, banks and a few others, 1.5 for most, and lower in
       inefficient sectors
     - defending land units count their defence value the same way,
-      more when fortified
+      more when fortified, and half if they're out of supply
     - land mines in the sector add 2% each, up to +40%, halved if
       engineers attack with you (see 'info lmine')
 
@@ -83,4 +85,4 @@ EXAMPLES
 
 SEE ALSO
   assault   paradrop   march   army   declare   relations   happiness
-  guerrilla
+  guerrilla   supply

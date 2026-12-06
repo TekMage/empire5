@@ -52,6 +52,7 @@ use crate::subs::damage::{damage, eff_damage};
 use crate::subs::geo::neighbors;
 use crate::subs::lndsub::land_spec_matches;
 use crate::subs::revolt::hap_fact;
+use crate::subs::supply::{lnd_supply_all, supplied_defenders};
 use crate::subs::takeover::{takeover_land_unit, takeover_plane, takeover_sector};
 
 
@@ -191,6 +192,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         Err(e) => return format!("a DB error: {e}\n"),
     };
     let mut olist: Vec<Fighter> = Vec::new();
+    let mut srng = StdRng::from_entropy();
     if unit_spec != "none" {
         for u in all_units.iter().filter(|u| {
             u.own == ship.own && u.ship == ship.uid && land_spec_matches(unit_spec, u)
@@ -211,7 +213,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 out.push_str(&format!("1 {} has no offensive strength\n", prland(u)));
                 continue;
             }
-            olist.push(Fighter::new(u.clone(), 1.0, 0.0));
+            let mut u = u.clone();
+            if !lnd_supply_all(ctx, &mut u, &mut srng).await {
+                out.push_str(&format!("1 {} is out of supply, and cannot assault\n", prland(&u)));
+                continue;
+            }
+            olist.push(Fighter::new(u, 1.0, 0.0));
         }
     }
 
@@ -286,11 +293,9 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     out.push_str(&format!("1 \n1              Initial attack strength: {initial:>8}\n"));
 
     // ── Defence ──
-    let dlist: Vec<Fighter> = all_units.iter()
+    let dlist: Vec<Fighter> = supplied_defenders(ctx, all_units.iter()
         .filter(|u| u.own == def_own && def_own != 0 && u.x == tx && u.y == ty
-            && u.ship < 0 && u.carried_by_land < 0)
-        .map(|u| Fighter::new(u.clone(), 1.0, 0.0))
-        .collect();
+            && u.ship < 0 && u.carried_by_land < 0), &mut srng).await;
     let mut def = Side {
         sources: vec![Troops { troops: def_mil, eff: sector_strength(&target) }],
         units: dlist,

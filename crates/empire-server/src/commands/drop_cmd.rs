@@ -48,6 +48,7 @@ use super::load_cmd::parse_item_name;
 use super::sector_sel::parse_rel_xy;
 use crate::subs::aircombat::{air_combat, find_interceptors, flak_over, flight_evades, sam_intercept};
 use crate::subs::attsub::at_war;
+use crate::subs::supply::supplied_defenders;
 use crate::subs::combat::{
     calcodds, dtotal_supported, fight, mine_dsupport, ototal, round_by, sector_strength, takemob, FightEnv, Fighter, Mode,
     Side, Troops,
@@ -447,11 +448,9 @@ async fn paradrop(ctx: &CmdCtx<'_>, troops: i32, tx: Coord, ty: Coord, rng: &mut
 
     let all_units = land_units::get_all(ctx.db).await.unwrap_or_default();
     let mut off = Side { sources: vec![Troops { troops, eff: 1.0 }], units: Vec::new() };
-    let dlist: Vec<Fighter> = all_units.iter()
+    let dlist: Vec<Fighter> = supplied_defenders(ctx, all_units.iter()
         .filter(|u| def_own != 0 && u.own == def_own && u.x == tx && u.y == ty
-            && u.ship < 0 && u.carried_by_land < 0)
-        .map(|u| Fighter::new(u.clone(), 1.0, 0.0))
-        .collect();
+            && u.ship < 0 && u.carried_by_land < 0), rng).await;
     let mut def = Side {
         sources: vec![Troops { troops: def_mil, eff: sector_strength(&target) }],
         units: dlist,

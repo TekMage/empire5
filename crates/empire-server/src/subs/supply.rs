@@ -62,7 +62,8 @@ fn food_needed(items: &empire_types::commodity::Inventory, ctx: &CmdCtx<'_>) -> 
 pub fn lnd_minimum(u: &LandUnit, item: Item, ctx: &CmdCtx<'_>) -> i32 {
     let Some(lc) = LandChr::for_type(u.land_type as usize) else { return 0 };
     let want = match item {
-        Item::Food => food_needed(&u.items, ctx),
+        // 4.4.1's default opt_NOFOOD: units don't eat, so need no food.
+        Item::Food => 0,
         Item::Shell => lc.ammo,
         _ => 0,
     };
@@ -344,4 +345,23 @@ pub async fn lnd_supply_all(ctx: &CmdCtx<'_>, u: &mut LandUnit, rng: &mut impl R
     let a = lnd_supply(ctx, u, Item::Food, food, rng).await;
     let b = lnd_supply(ctx, u, Item::Shell, shells, rng).await;
     a && b
+}
+
+/// The defending units of a fight, each drawing its supplies first;
+/// those that can't get them defend at half strength.
+/// ref: get_dlist() llp->supplied = lnd_supply_all()
+pub async fn supplied_defenders(
+    ctx: &CmdCtx<'_>,
+    units: impl Iterator<Item = &LandUnit>,
+    rng: &mut impl Rng,
+) -> Vec<crate::subs::combat::Fighter> {
+    let mut out = Vec::new();
+    for u in units {
+        let mut u = u.clone();
+        let ok = lnd_supply_all(ctx, &mut u, rng).await;
+        let mut f = crate::subs::combat::Fighter::new(u, 1.0, 0.0);
+        f.supplied = ok;
+        out.push(f);
+    }
+    out
 }

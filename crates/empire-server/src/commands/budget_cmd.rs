@@ -75,11 +75,11 @@ pub async fn run(_args: &str, ctx: &CmdCtx<'_>) -> String {
         pay_reserve(nat, &mut budgets[nat.cnum as usize], etu, rates);
     }
     produce_sects(&mut sim_sectors, &mut budgets, &all_nations, etu, rates, false);
-    finish_sects(&mut sim_sectors, rates);
     prod_ships(&mut sim_ships, &mut sim_sectors, &mut budgets, etu, rates);
     ship_produce_ocean(&mut sim_ships, &mut sim_sectors, &budgets, &all_nations, etu);
     prod_planes(&mut sim_planes, &mut sim_sectors, &mut budgets, etu, rates);
     prod_land(&mut sim_land, &mut sim_sectors, &mut budgets, etu, rates);
+    finish_sects(&mut sim_sectors, rates);
 
     let mut sim_nations = all_nations.clone();
     prod_nat(&mut sim_nations, &mut budgets, etu, rates);

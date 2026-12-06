@@ -61,6 +61,7 @@ use crate::subs::damage::{damage, eff_damage};
 use crate::subs::geo::neighbors;
 use crate::subs::lndsub::{land_spec_matches, lnd_mobtype, lnd_pathcost};
 use crate::subs::revolt::hap_fact;
+use crate::subs::supply::{lnd_supply_all, supplied_defenders};
 use crate::subs::takeover::takeover_sector;
 
 /// "*" or a count.
@@ -236,6 +237,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // ── Units next door (ref: ask_olist for A_ATTACK) ──
     let lmm = ctx.config.rates.land_mob_max;
     let mut olist: Vec<Fighter> = Vec::new();
+    let mut srng = StdRng::from_entropy();
     if unit_spec != "none" {
         for u in all_units.iter().filter(|u| near(u) && land_spec_matches(unit_spec, u)) {
             let Some(c) = lchr(u) else { continue };
@@ -266,10 +268,15 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 out.push_str(&format!("1 {} has no offensive strength\n", prland(u)));
                 continue;
             }
-            out.push_str(&format!("1 {} has a base attack value of {:.0}\n", prland(u), val));
+            let mut u = u.clone();
+            if !lnd_supply_all(ctx, &mut u, &mut srng).await {
+                out.push_str(&format!("1 {} is out of supply, and cannot attack\n", prland(&u)));
+                continue;
+            }
+            out.push_str(&format!("1 {} has a base attack value of {:.0}\n", prland(&u), val));
             let stand = adjacent.iter().find(|s| s.x == u.x && s.y == u.y);
             let eff = stand.map_or(1.0, |s| attack_eff(s, me));
-            olist.push(Fighter::new(u.clone(), eff, mobcost));
+            olist.push(Fighter::new(u, eff, mobcost));
         }
     }
 
@@ -289,11 +296,9 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     out.push_str(&format!("1 \n1              Initial attack strength: {initial:>8}\n"));
 
     // ── Defence ──
-    let dlist: Vec<Fighter> = all_units.iter()
+    let dlist: Vec<Fighter> = supplied_defenders(ctx, all_units.iter()
         .filter(|u| def_own != 0 && u.own == def_own && u.x == tx && u.y == ty
-            && u.ship < 0 && u.carried_by_land < 0)
-        .map(|u| Fighter::new(u.clone(), 1.0, 0.0))
-        .collect();
+            && u.ship < 0 && u.carried_by_land < 0), &mut srng).await;
     let mut def = Side {
         sources: vec![Troops { troops: def_mil, eff: sector_strength(&target) }],
         units: dlist,

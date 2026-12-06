@@ -352,14 +352,7 @@ async fn update_main(
     // 3. produce_sects — sector production cycle
     produce_sects(&mut sectors, &mut budgets, &nations, etu, rates, verbose);
 
-    // 4. finish: deliver items to neighbors, then distribute via dist centers
-    do_deliver(&mut sectors, &coord_map, world_x, world_y, verbose);
-    do_distribute(&mut sectors, &coord_map, world_x, world_y, verbose);
-
-    // 5. finish_sects — avail rollover clamp
-    finish_sects(&mut sectors, rates);
-
-    // 6. prod_ships/prod_planes/prod_land — repair/build units. Must run
+    // 4. prod_ships/prod_planes/prod_land — repair/build units. Must run
     // BEFORE prod_nat (next step): prod_nat is what actually writes the
     // simulated budget balance into Nation.money before persistence, and
     // real 4.4.1's update loop (update/main.c) runs prod_ship/plane/land
@@ -379,6 +372,15 @@ async fn update_main(
     ship_produce_ocean(&mut ships, &mut sectors, &budgets, &nations, etu);
     prod_planes(&mut planes, &mut sectors, &mut budgets, etu, rates);
     prod_land(&mut land_units, &mut sectors, &mut budgets, etu, rates);
+
+    // finish_sects — deliver to neighbours, distribute via dist centres,
+    // then clamp avail rollover.  4.4.1 (update/main.c) runs this AFTER
+    // the unit builds above, so ships, planes and units build only from
+    // what was already in their sector; goods delivered or distributed
+    // now arrive for the next update.
+    do_deliver(&mut sectors, &coord_map, world_x, world_y, verbose);
+    do_distribute(&mut sectors, &coord_map, world_x, world_y, verbose);
+    finish_sects(&mut sectors, rates);
 
     // A stop lasts one update: 4.4.1 clears shp_off/pln_off/lnd_off in
     // upd_ship/upd_plane/upd_land and sct_off in finish_sects, after the
