@@ -59,6 +59,10 @@ DESCRIPTION
   this is pure intel and never damages or stops you. Submarines are
   invisible to both of these entirely.
 
+  Sea mines: entering a mined sea sector, a minesweeper first sweeps
+  some mines; then any ship may hit one (chance mines / (mines + 20)).
+  A hit damages the ship and stops it there.  See 'info mine'.
+
   Any planes loaded aboard a carrier or missile sub (see 'info load')
   travel with it — their position updates to wherever the ship ends up
   once the route completes.
@@ -102,8 +106,8 @@ DESCRIPTION
   4.4.1 moves a whole convoy behind one leader ship, whereas this
   port moves each matching ship through the route independently, so
   there's no single "convoy" to list or switch leadership within.
-  'd'/'m' aren't ported because no mine-laying/sweeping mechanic
-  exists in empire5 at all yet.
+  'd'/'m' aren't ported as route tokens: lay mines with the 'mine'
+  command, and minesweepers sweep automatically as they sail.
 
 EXAMPLE
   navigate 0 jjjj           move ship 0 four sectors east

@@ -44,7 +44,10 @@ use crate::subs::geo::{DIROFF, DIRCH, DIR_FIRST, DIR_LAST, x_norm, y_norm, dir_f
 use crate::subs::interdict;
 use crate::subs::lookout::{look_neighbors, look_ship_contacts};
 use crate::subs::pathfind::find_path;
-use crate::subs::shpsub::{ship_spec_matches, shp_mobcost};
+use crate::subs::shpsub::{ship_spec_matches, shp_mobcost, shp_sweep_and_check_mines};
+use empire_db::news;
+use empire_types::news::NewsVerb;
+use rand::SeedableRng;
 use super::ctx::CmdCtx;
 use super::radar_cmd::{build_coord_map, render_radar_sweep, sweep_bmap};
 use super::sector_sel::parse_rel_xy;
@@ -257,6 +260,39 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 sweep_bmap(&coord_map, &all_sectors, ship.x, ship.y,
                     ship.effic, ship.tech as f64, spy, ship.own,
                     ctx.world_x, ctx.world_y, b);
+            }
+
+            // Minesweepers sweep, then any ship may hit a mine.  Stops
+            // the ship if it hits one.  ref: shp_nav_gauntlet()
+            if dest_sect.sector_type == SectorType::Sea && dest_sect.mines > 0 {
+                if let (Some(mchr), Some(&si)) =
+                    (ShipChr::for_type(ship.ship_type as usize), coord_map.get(&(nx, ny)))
+                {
+                    let mut rng = rand::rngs::StdRng::from_entropy();
+                    let mut mines = dest_sect.mines;
+                    let o = shp_sweep_and_check_mines(&mut ship, mchr, &mut mines, &mut rng);
+                    let at = ctx.format_xy(nx, ny);
+                    for line in &o.log {
+                        out.push_str(&format!("1 Ship {} at {at}: {line}\n", ship.uid));
+                    }
+                    if o.sect_changed {
+                        all_sectors[si].mines = mines;
+                        let mut fresh = dest_sect.clone();
+                        fresh.mines = mines;
+                        let _ = sectors::put(ctx.db, &fresh).await;
+                    }
+                    if o.hit {
+                        let _ = news::add_news(ctx.db, ship.own, NewsVerb::HitMine as u8, 0, 1).await;
+                        out.push_str(&format!(
+                            "1 Ship {} takes {} damage, now {}%\n",
+                            ship.uid, o.damage, ship.effic
+                        ));
+                        if ship.effic <= 0 {
+                            out.push_str(&format!("1 Ship {} sinks!\n", ship.uid));
+                        }
+                        break;
+                    }
+                }
             }
 
             // Passive coastal-defense gauntlet: any Hostile fort in range

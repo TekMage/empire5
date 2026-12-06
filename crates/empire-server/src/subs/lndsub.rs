@@ -227,8 +227,6 @@ pub fn lnd_mobcost(unit: &LandUnit, lchr: &LandChr, sect: &Sector) -> f64 {
     lnd_pathcost(unit, lchr, cost)
 }
 
-// ── Tests ─────────────────────────────────────────────────────────────────────
-
 /// Move everything a carrier holds to (`x`, `y`): land units aboard a
 /// ship (`ship_uid`) or riding a land unit (`land_uid`), and the planes
 /// on those units, one level down.  Called after a ship sails or a unit
@@ -274,6 +272,96 @@ pub async fn carry_cargo_units(
     }
     err
 }
+
+/// Chance a land unit hits one of `mines` land mines.  ref: DMINE_LHITCHANCE
+pub fn dmine_lhitchance(mines: i32) -> f64 {
+    mines as f64 / (mines as f64 + 35.0)
+}
+
+/// What happened to a unit entering a land sector.
+#[derive(Debug, Default)]
+pub struct LandMineOutcome {
+    pub log: Vec<String>,
+    /// The unit hit a mine (the march stops).
+    pub hit: bool,
+    /// Damage rolled (before vulnerability and fortification).
+    pub damage: i32,
+    /// The sector changed (mines swept or shells gained).
+    pub sect_changed: bool,
+}
+
+/// A unit has marched into land sector `sect`.  Unless its owner is
+/// allied with the sector's old owner, an engineer sweeps first (2 tries
+/// per shell it can carry, each at half its attack value, at a cost of
+/// mobility), swept mines becoming shells; then the unit may hit one of
+/// what's left (engineers are three times less likely to, and take half
+/// damage).  Damage is applied here.
+/// ref: lnd_sweep(), lnd_check_one_mines(), lnd_hit_mine()
+pub fn lnd_sweep_and_check_mines(
+    unit: &mut LandUnit,
+    lchr: &LandChr,
+    sect: &mut Sector,
+    allied_with_old_owner: bool,
+    land_mob_max: f64,
+    rng: &mut impl Rng,
+) -> LandMineOutcome {
+    let mut o = LandMineOutcome::default();
+    if allied_with_old_owner || sect.sector_type == empire_types::sector::SectorType::Sea {
+        return o;
+    }
+    let eng = lchr.flags.contains(LandChrFlags::ENGINEER);
+    if eng {
+        let cost = lnd_pathcost(unit, lchr, 0.2);
+        unit.mobil = (unit.mobil as f64 - cost).max(-127.0) as i8;
+        unit.harden = 0;
+        let max = lchr.cargo_cap(Item::Shell);
+        let mut lshells = unit.items.get(Item::Shell);
+        let mut sshells = sect.items.get(Item::Shell);
+        let mut first = true;
+        let mut m = 0;
+        while sect.mines > 0 && m < max as i32 * 2 {
+            m += 1;
+            if rng.gen_bool((0.5 * lchr.att as f64).clamp(0.0, 1.0)) {
+                if first {
+                    o.log.push("Approaching minefield...".to_string());
+                    first = false;
+                }
+                o.log.push("Sweep...".to_string());
+                sect.mines -= 1;
+                if lshells < max {
+                    lshells += 1;
+                } else if sshells < 9999 {
+                    sshells += 1;
+                }
+                o.sect_changed = true;
+            }
+        }
+        unit.items.set(Item::Shell, lshells);
+        sect.items.set(Item::Shell, sshells);
+    }
+    let mines = sect.mines as i32;
+    if mines > 0 {
+        let chance = dmine_lhitchance(mines) / if eng { 3.0 } else { 1.0 };
+        if rng.gen_bool(chance) {
+            o.log.push("Blammo! Landmines detected!".to_string());
+            let mut m = 10 + rng.gen_range(1..=20);
+            if eng {
+                m /= 2;
+            }
+            damage::land_damage_combat(
+                unit, m, land_mob_max, lchr.vul,
+                lchr.flags.contains(LandChrFlags::SPY), 1.0,
+            );
+            sect.mines -= 1;
+            o.hit = true;
+            o.damage = m;
+            o.sect_changed = true;
+        }
+    }
+    o
+}
+
+// ── Tests ─────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
 mod tests {
@@ -562,5 +650,30 @@ mod tests {
     fn zero_speed_unit_cannot_move() {
         let unit = make_unit(100, 0);
         assert!(lnd_mobcost(&unit, &chr(0, LandChrFlags::empty()), &ground(0)).is_infinite());
+    }
+
+    #[test]
+    fn land_mines_hit_about_half_the_time_at_35() {
+        use rand::SeedableRng;
+        let lchr = LandChr::for_type(18).unwrap(); // hvy armor
+        let mut rng = rand::rngs::StdRng::seed_from_u64(7);
+        let mut hits = 0;
+        for _ in 0..200 {
+            let mut u = make_unit(100, 18);
+            let mut s = ground(0);
+            s.mines = 35;
+            let o = lnd_sweep_and_check_mines(&mut u, lchr, &mut s, false, 127.0, &mut rng);
+            if o.hit {
+                hits += 1;
+                assert!(u.effic < 100);
+                assert_eq!(s.mines, 34);
+            }
+        }
+        assert!((70..130).contains(&hits), "{hits}");
+        // Allied (or own) mines never go off.
+        let mut u = make_unit(100, 18);
+        let mut s = ground(0);
+        s.mines = 1000;
+        assert!(!lnd_sweep_and_check_mines(&mut u, lchr, &mut s, true, 127.0, &mut rng).hit);
     }
 }

@@ -39,7 +39,11 @@ use empire_types::land_chr::LandChr;
 use empire_types::sector::MobType;
 use crate::subs::geo::{DIROFF, DIRCH, DIR_FIRST, DIR_LAST, x_norm, y_norm, dir_from_char};
 use crate::subs::pathfind::find_path_costed;
-use crate::subs::lndsub::{land_spec_matches, lnd_mobcost, lnd_mobtype};
+use crate::subs::lndsub::{land_spec_matches, lnd_mobcost, lnd_mobtype, lnd_sweep_and_check_mines};
+use empire_db::{news, relations};
+use empire_db::relations::Relation;
+use empire_types::news::NewsVerb;
+use rand::SeedableRng;
 use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
 
@@ -177,7 +181,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             {
                 // In the full game this would trigger combat; for now we stop.
                 out.push_str(&format!(
-                    "1 Unit {}: {} is enemy territory — march stopped\n",
+                    "1 Unit {}: {} is enemy territory -- march stopped\n",
                     unit.uid,
                     ctx.format_xy(nx, ny),
                 ));
@@ -193,6 +197,36 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             // Fortification is lost as soon as a unit moves.  ref: lnd_mar_put
             unit.harden = 0;
             path_taken.push(DIRCH[dir_idx as usize]);
+
+            // Engineers sweep, then the unit may hit a land mine.  Mines
+            // laid by you or an ally don't trouble you.  ref: lnd_mar_gauntlet()
+            if dest_sect.mines > 0 {
+                let old = dest_sect.old_own;
+                let allied = old == unit.own
+                    || (old != 0
+                        && relations::get(ctx.db, old, unit.own).await.ok() == Some(Relation::Allied));
+                let mut sect = dest_sect.clone();
+                let mut rng = rand::rngs::StdRng::from_entropy();
+                let o = lnd_sweep_and_check_mines(
+                    &mut unit, lchr, &mut sect, allied,
+                    ctx.config.rates.land_mob_max as f64, &mut rng,
+                );
+                mob = unit.mobil as f64;
+                let at = ctx.format_xy(nx, ny);
+                for line in &o.log {
+                    out.push_str(&format!("1 Unit {} at {at}: {line}\n", unit.uid));
+                }
+                if o.sect_changed {
+                    let _ = sectors::put(ctx.db, &sect).await;
+                }
+                if o.hit {
+                    let _ = news::add_news(ctx.db, unit.own, NewsVerb::LhitMine as u8, 0, 1).await;
+                    out.push_str(&format!(
+                        "1 Unit {} hit a mine, now {}%\n", unit.uid, unit.effic
+                    ));
+                    break;
+                }
+            }
         }
 
         if !path_taken.is_empty() {

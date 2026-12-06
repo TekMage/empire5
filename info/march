@@ -26,10 +26,15 @@ DESCRIPTION
   Land units can attack sectors if they march into enemy territory
   (use info attack for a deliberate assault).
 
+  Land mines: marching into a sector whose old owner isn't you or an
+  ally may set off a mine (chance mines / (mines + 35)); a hit damages
+  the unit and ends the march.  Engineers sweep mines as they go.  See
+  'info lmine'.
+
 EXAMPLE
   march * jj                move all land units right twice
   march 0 njj               move unit 0: lower-right, right, right
   march 0-3 g               move units 0 through 3 left one step
 
 SEE ALSO
-  attack  btu  census  land  army  build
+  attack  btu  census  land  army  build  lmine  lload

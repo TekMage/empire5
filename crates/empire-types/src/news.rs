@@ -49,6 +49,8 @@ pub enum NewsVerb {
     AwonSect     = 73,  // N_AWON_SECT  — navy secures beachhead
     AloseSct     = 76,  // N_ALOSE_SCT  — sailors repelled
     StartCol     = 69,  // N_START_COL  — assault takes unowned land
+    HitMine      = 25,  // N_HIT_MINE   — ship hits a sea mine
+    LhitMine     = 56,  // N_LHIT_MINE  — land unit hits a land mine
     FreedomFight = 38,  // N_FREEDOM_FIGHT — guerrillas fight the occupier
 }
 
@@ -118,6 +120,8 @@ impl NewsVerb {
             73 => Self::AwonSect,
             76 => Self::AloseSct,
             69 => Self::StartCol,
+            25 => Self::HitMine,
+            56 => Self::LhitMine,
             38 => Self::FreedomFight,
             _  => return None,
         })
@@ -128,7 +132,8 @@ impl NewsVerb {
             Self::WonSect | Self::SctLose | Self::TookUnocc | Self::SctShell
                 | Self::FireBack                                => NewsPage::FrontLine,
             Self::AwonSect | Self::AloseSct | Self::ShpShell | Self::ShipTorp
-                | Self::ShpBomb | Self::SubBomb                => NewsPage::Sea,
+                | Self::ShpBomb | Self::SubBomb | Self::HitMine => NewsPage::Sea,
+            Self::LhitMine                                  => NewsPage::FrontLine,
             Self::SentTel                                   => NewsPage::Telecom,
             Self::FreedomFight                              => NewsPage::Home,
             Self::StartCol                                  => NewsPage::Frontier,
@@ -165,6 +170,8 @@ impl NewsVerb {
             Self::AwonSect     => -4,
             Self::AloseSct     =>  4,
             Self::StartCol     =>  0,
+            Self::HitMine      =>  0,
+            Self::LhitMine     =>  0,
             Self::FreedomFight =>  0,
         }
     }
@@ -225,6 +232,10 @@ impl NewsVerb {
                                    "naval forces massacred in failed assault of %s"),
             Self::StartCol     => ("pilgrims settle on a new island",
                                    "discovers new land and starts a colony"),
+            Self::HitMine      => ("ship hits a mine",
+                                   "ship severely damaged in mine field"),
+            Self::LhitMine     => ("troops run afoul of a landmine",
+                                   "troops severely damaged in mine field"),
         }
     }
 

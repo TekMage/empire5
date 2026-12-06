@@ -1,0 +1,33 @@
+MINE
+  Lay sea mines from minelaying ships.
+
+SYNTAX
+  mine <ship-spec> <number>
+
+DESCRIPTION
+  Each ship that can lay mines drops up to <number> mines into the sea
+  sector it is in.  Every mine is one shell taken from the ship's hold,
+  so load shells first ('load s <ship> <n>').  Mines can only go in
+  open sea, not in a harbor.
+
+  Minelayers: light cruiser, minesweeper, destroyer, submarine and nuc
+  attack sub (see 'info ship-types').
+
+  Mines don't care whose they are.  Any ship that sails into a mined
+  sector may hit one: the chance is mines / (mines + 20), so 20 mines
+  give an even chance and 100 mines about 83%.  A hit does 21-42
+  damage before armor and stops the ship where it is; the mine is
+  used up and the news reports "ship hits a mine".
+
+  Minesweepers clear mines as they sail: in each mined sector they
+  enter they get five tries at 66% to sweep a mine, and each swept
+  mine becomes a shell in their hold (up to what it holds).  A
+  minesweeper that still hits a mine takes half damage.  Planes that
+  can sweep do the same from the air with 'sweep'.
+
+EXAMPLES
+  load s 18 40              load 40 shells onto ship 18 in harbor
+  mine 18 30                drop 30 mines where ship 18 is
+
+SEE ALSO
+  lmine  sweep  navigate  load  ship-types

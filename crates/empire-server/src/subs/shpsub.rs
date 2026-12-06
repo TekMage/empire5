@@ -253,6 +253,79 @@ pub fn shp_torp_at_ship(
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
+/// Most mines a sector can hold.  ref: MINES_MAX
+pub const MINES_MAX: i32 = 32767;
+
+/// Chance a ship hits one of `mines` sea mines.  ref: DMINE_HITCHANCE
+pub fn dmine_hitchance(mines: i32) -> f64 {
+    mines as f64 / (mines as f64 + 20.0)
+}
+
+/// What happened to a ship entering a sea sector.
+#[derive(Debug, Default)]
+pub struct MineOutcome {
+    pub log: Vec<String>,
+    /// The ship hit a mine (movement stops).
+    pub hit: bool,
+    /// Damage dealt (before armor).
+    pub damage: i32,
+    /// The sector's mine count changed.
+    pub sect_changed: bool,
+}
+
+/// A ship has entered sea sector `sect`: a minesweeper sweeps first (up
+/// to five tries at 66% each, each swept mine becoming a shell aboard,
+/// up to its hold), then the ship may hit one of what's left.
+/// ref: shp_sweep(), shp_check_one_mines(), shp_hit_mine()
+pub fn shp_sweep_and_check_mines(
+    ship: &mut Ship,
+    mchr: &ShipChr,
+    sect_mines: &mut i16,
+    rng: &mut impl Rng,
+) -> MineOutcome {
+    let mut o = MineOutcome::default();
+    let mut mines = *sect_mines as i32;
+    if mines <= 0 {
+        return o;
+    }
+    if mchr.flags.contains(ShipChrFlags::MINE_SWEEP) {
+        let max = mchr.cargo_cap(Item::Shell);
+        let mut shells = ship.items.get(Item::Shell);
+        let mut first = true;
+        for _ in 0..5 {
+            if mines <= 0 {
+                break;
+            }
+            if rng.gen_bool(0.66) {
+                if first {
+                    o.log.push("Approaching minefield...".to_string());
+                    first = false;
+                }
+                o.log.push("Sweep...".to_string());
+                mines -= 1;
+                shells = (shells + 1).min(max);
+                o.sect_changed = true;
+            }
+        }
+        ship.items.set(Item::Shell, shells);
+    }
+    if mines > 0 && rng.gen_bool(dmine_hitchance(mines)) {
+        o.log.push("Kawhomp! Mine detected!".to_string());
+        let mut m = 21.0 + rng.gen_range(1..=21) as f64;
+        if mchr.flags.contains(ShipChrFlags::MINE_SWEEP) {
+            m /= 2.0;
+        }
+        let dam = m.round() as i32;
+        shp_damage(ship, dam, mchr.armor);
+        mines -= 1;
+        o.hit = true;
+        o.damage = dam;
+        o.sect_changed = true;
+    }
+    *sect_mines = mines as i16;
+    o
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

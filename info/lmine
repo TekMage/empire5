@@ -1,0 +1,33 @@
+LMINE
+  Lay land mines with engineers.
+
+SYNTAX
+  lmine <unit-spec> <number>
+
+DESCRIPTION
+  Each engineer unit (engineer, mech engineer) lays up to <number>
+  mines in the sector it stands in.  The sector must be yours.  Every
+  mine costs the engineer one shell and one point of mobility, so give
+  it shells first ('lload s <unit> <n>').  'lmine <unit> 0' just
+  reports how many mines are there.
+
+  Land mines only go off under units whose owner isn't allied with
+  the sector's old owner, so your own and your allies' units cross
+  your minefields safely, while an enemy who takes the sector inherits
+  your mines.  A unit marching into an enemy minefield may hit one:
+  the chance is mines / (mines + 35).  A hit does 10-30 damage
+  (adjusted for the unit's vulnerability and fortification) and stops
+  the march.
+
+  Engineers sweep land mines as they march through enemy minefields:
+  two tries per shell they can carry, each swept mine becoming a shell
+  (in the unit, or the sector once the unit is full).  Sweeping costs
+  a little mobility.  Engineers are three times less likely to hit a
+  mine and take half damage when they do.
+
+EXAMPLES
+  lload s 4 3               give engineer 4 three shells
+  lmine 4 3                 lay three mines where unit 4 stands
+
+SEE ALSO
+  mine  march  lload  land-types
