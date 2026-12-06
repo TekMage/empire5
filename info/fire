@@ -45,6 +45,17 @@ DESCRIPTION
 
   Ships also spend 15 mobility points firing their guns.
 
+SUBMARINES AND DEPTH CHARGES
+  Guns can't hit a submarine.  Only a ship that carries depth charges
+  (destroyer, asw frigate, asw destroyer, nuc asw cruiser -- see
+  'info ship-types') can attack one with 'fire': it drops up to 2
+  shells as depth charges ("Kawhomp!!!") and needs 60% efficiency,
+  crew and guns aboard.  Damage is like gunfire from 3 guns with 2
+  charges, or 1 gun with only 1.  Any other ship, a land unit or a
+  fort firing at a sub is told "target out of range", so firing
+  doesn't reveal that the target is a sub.  You need to find the sub
+  first: 'sonar', an ASW plane, or a spy satellite.
+
 RETURN FIRE
   Whenever you fire on a ship or a land sector (not open sea), the
   victim's forces fire back at whatever fired -- every one of:
@@ -82,6 +93,8 @@ RETURN FIRE
   relations.
 
 KNOWN GAPS (v1)
+  - Ships on sub-interdiction missions don't drop depth charges on
+    passing subs: missions aren't run on this server yet.
   - No auto-resupply of shells from a nearby sector/warehouse before
     firing; a unit with 0 shells on hand simply can't fire.
   - Submarines firing back don't check line of sight.

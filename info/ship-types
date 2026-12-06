@@ -61,23 +61,24 @@ SURFACE WARSHIPS — gun ships, ordered roughly by punch:
                                   slugger.  Slow-ish (25) and visible
   14 bbc  battlecruiser     (75)  bb's guns (6) at speed 30, but armor 55:
                                   trades protection for speed
-  17 dd   destroyer         (70)  sonar finds subs, range 6, fast (35)
-                                  lays mines  [depth charges: not yet]
+  17 dd   destroyer         (70)  sonar finds subs, depth charges ('info
+                                  fire'), range 6, fast (35), lays mines
   32 aac  aa cruiser        (130) 8 guns at range 1, armor 80
                                   [anti-missile: not yet]
   34 ncr  nuc cruiser       (325) range 14 (the longest), 7 guns, armor
                                   100, speed 45; carries 20 missiles
 
-ANTI-SUBMARINE — find subs (sonar) and torpedo them:
+ANTI-SUBMARINE — find subs (sonar), torpedo and depth-charge them:
   24 af   asw frigate       (220) sonar + torpedoes that hit subs
   26 ad   asw destroyer     (240) the same with range 8 and 10 xlight
                                   planes
   35 nas  nuc asw cruiser   (330) the best sub hunter: speed 45, range 10
-  [depth charges: not yet]
+  All four drop depth charges on subs with 'fire' (see 'info fire').
 
 SUBMARINES — hard to see (visib 2-5): normal lookout misses them, and
-only sonar and ASW planes find them.  Fired on, they answer only ships,
-with torpedoes.  Trade-off: small holds, thin hulls.
+only sonar and ASW planes find them.  Guns can't touch them; only
+depth charges, torpedoes and ASW bombing can.  Fired on, they answer
+only ships, with torpedoes.  Trade-off: small holds, thin hulls.
   18 sb   submarine         (60)  torpedoes, sonar, lays mines; slow
                                   (20)
   25 na   nuc attack sub    (260) speed 40, range 5, can torpedo subs,

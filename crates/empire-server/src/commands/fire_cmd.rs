@@ -64,7 +64,7 @@ use crate::subs::geo::map_dist;
 use crate::subs::lndsub::{land_spec_matches, lnd_can_fire, lnd_fire_range, lnd_fire_shot};
 use crate::subs::lookout::prship;
 use crate::subs::shpsub::{
-    ship_spec_matches, shp_can_fire, shp_damage, shp_fire, shp_fire_range, shp_torprange,
+    ship_spec_matches, shp_can_fire, shp_damage, shp_dchrg, shp_fire, shp_fire_range, shp_torprange,
     torpedo_damage_roll, torpedo_hit_chance,
 };
 use crate::subs::tech::roundrange;
@@ -257,6 +257,14 @@ impl World {
         };
         let wx = ctx.world_x;
         let wy = ctx.world_y;
+        // Guns can't hit a submarine; only depth charges can.  Firing guns
+        // at one reports it out of range so as not to give it away.
+        // ref: c_fire() targ_sub
+        let sub_target = match target {
+            Target::Ship(t) => ShipChr::for_type(self.ships[t].ship_type as usize)
+                .is_some_and(|c| c.flags.contains(ShipChrFlags::SUBMARINE)),
+            Target::Sect(_) => false,
+        };
 
         // ── Firer: eligibility, range, the shot itself ──
         let (label, dam, att, ax, ay) = match firer {
@@ -275,14 +283,25 @@ impl World {
                     return;
                 }
                 let range = roundrange(shp_fire_range(&self.ships[i], mchr), rng);
-                if map_dist(self.ships[i].x, self.ships[i].y, tx, ty, wx, wy) > range {
+                let depth_charge = sub_target && mchr.flags.contains(ShipChrFlags::DCH);
+                if (sub_target && !depth_charge)
+                    || map_dist(self.ships[i].x, self.ships[i].y, tx, ty, wx, wy) > range
+                {
                     out.push_str(&format!("1 Ship #{uid}: target out of range\n"));
                     return;
                 }
-                let Some(dam) = shp_fire(&mut self.ships[i], mchr, rng) else {
+                let shot = if depth_charge {
+                    shp_dchrg(&mut self.ships[i], mchr, rng)
+                } else {
+                    shp_fire(&mut self.ships[i], mchr, rng)
+                };
+                let Some(dam) = shot else {
                     out.push_str(&format!("1 Ship #{uid}: out of ammo\n"));
                     return;
                 };
+                if depth_charge {
+                    out.push_str("1 Kawhomp!!!\n");
+                }
                 let s = &mut self.ships[i];
                 s.mobil = (s.mobil as i32 - 15).max(-100) as i8;
                 self.dirty_ships.insert(i);
@@ -306,7 +325,9 @@ impl World {
                         return;
                     }
                 }
-                if map_dist(ux, uy, tx, ty, wx, wy) > roundrange(lnd_fire_range(&self.units[i], lchr), rng) {
+                if sub_target
+                    || map_dist(ux, uy, tx, ty, wx, wy) > roundrange(lnd_fire_range(&self.units[i], lchr), rng)
+                {
                     out.push_str(&format!("1 Land unit #{uid}: target out of range\n"));
                     return;
                 }
@@ -332,7 +353,7 @@ impl World {
                     out.push_str("1 That fortress can't fire (effic, guns, shells, or militia)\n");
                     return;
                 }
-                if map_dist(fx, fy, tx, ty, wx, wy) > self.fort_range(&self.sectors[i], rng) {
+                if sub_target || map_dist(fx, fy, tx, ty, wx, wy) > self.fort_range(&self.sectors[i], rng) {
                     out.push_str("1 Target out of range\n");
                     return;
                 }

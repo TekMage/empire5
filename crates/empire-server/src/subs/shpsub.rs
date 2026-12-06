@@ -76,6 +76,24 @@ pub fn shp_can_fire(ship: &Ship, mchr: &ShipChr) -> bool {
         && ship.items.get(Item::Milit) >= 1
 }
 
+/// Drop depth charges on a submarine: a DCH ship at >= 60% with crew and
+/// guns drops up to two shells.  Returns damage, or None if it can't.
+/// ref: shp_dchrg() in landgun.c
+pub fn shp_dchrg(ship: &mut Ship, mchr: &ShipChr, rng: &mut impl Rng) -> Option<i32> {
+    if ship.effic < 60 || !mchr.flags.contains(ShipChrFlags::DCH) {
+        return None;
+    }
+    if ship.items.get(Item::Milit) == 0 || ship.items.get(Item::Gun) == 0 {
+        return None;
+    }
+    let dchrgs = ship.items.get(Item::Shell).min(2);
+    if dchrgs == 0 {
+        return None;
+    }
+    ship.items.add(Item::Shell, -dchrgs);
+    Some(seagun_damage(ship.effic, 2 * dchrgs as i32 - 1, rng))
+}
+
 /// Eligibility to fire torpedoes: TORP capability, guns+shells+crew aboard,
 /// effic>=60, mobility remaining. Mirrors `shp_torp()`'s gate.
 pub fn shp_can_torp(ship: &Ship, mchr: &ShipChr) -> bool {
