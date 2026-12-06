@@ -70,7 +70,8 @@ SURFACE WARSHIPS — gun ships, ordered roughly by punch:
                                   and shoots at missiles fired at ships
                                   next to it ('info launch')
   34 ncr  nuc cruiser       (325) range 14 (the longest), 7 guns, armor
-                                  100, speed 45; carries 20 missiles; anti-missile
+                                  100, speed 45; carries 20 missiles;
+                                  anti-missile
 
 ANTI-SUBMARINE — find subs (sonar), torpedo and depth-charge them:
   24 af   asw frigate       (220) sonar + torpedoes that hit subs
