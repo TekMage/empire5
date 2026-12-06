@@ -89,14 +89,33 @@ fn fmt_realm(ctx: &CmdCtx, r: &Realm) -> String {
     format!("1 Realm #{} is {}:{},{}:{}\n", r.realm, xl, xh, yl, yh)
 }
 
-// Parse "xl:xh,yl:yh" (relative coords) → absolute coords.
+// Parse "xl:xh,yl:yh" (relative coords) → absolute coords.  Either half
+// may be a single coordinate, as 4.4.1's area syntax allows: "-10:10,3".
 fn parse_area(s: &str, ctx: &CmdCtx) -> Option<(Coord, Coord, Coord, Coord)> {
     let (x_part, y_part) = s.split_once(',')?;
-    let (xl_s, xh_s) = x_part.split_once(':')?;
-    let (yl_s, yh_s) = y_part.split_once(':')?;
-    let xl: Coord = xl_s.trim().parse().ok()?;
-    let xh: Coord = xh_s.trim().parse().ok()?;
-    let yl: Coord = yl_s.trim().parse().ok()?;
-    let yh: Coord = yh_s.trim().parse().ok()?;
+    let (xl, xh) = parse_span(x_part)?;
+    let (yl, yh) = parse_span(y_part)?;
     Some((ctx.x_abs(xl), ctx.x_abs(xh), ctx.y_abs(yl), ctx.y_abs(yh)))
+}
+
+fn parse_span(s: &str) -> Option<(Coord, Coord)> {
+    match s.split_once(':') {
+        Some((lo, hi)) => Some((lo.trim().parse().ok()?, hi.trim().parse().ok()?)),
+        None => {
+            let v: Coord = s.trim().parse().ok()?;
+            Some((v, v))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_span;
+
+    #[test]
+    fn span_takes_range_or_single() {
+        assert_eq!(parse_span("-10:10"), Some((-10, 10)));
+        assert_eq!(parse_span("3"), Some((3, 3)));
+        assert_eq!(parse_span("x"), None);
+    }
 }

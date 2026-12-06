@@ -15,7 +15,8 @@ DESCRIPTION
 
   With no argument, shows all defined realms.
   With just a number, shows that realm's coordinates.
-  With a number and coordinates, defines the realm.
+  With a number and coordinates, defines the realm.  Either half of
+  the area may be a single coordinate: realm 3 -10:10,4 is one row.
 
   Once defined, use #N in any sector-spec command to refer to
   realm N.  You can combine a realm with a ?condition by appending
