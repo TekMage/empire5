@@ -53,6 +53,9 @@ DESCRIPTION
   on either side, and no radar/prior detection required to trigger
   it (range and relations are the only gates). A hit halts the rest
   of that navigate order for the ship, whether or not it sinks.
+  Your own forts work the same way against others' ships, and you get
+  a telegram each time: which fort fired, at whose ship and where,
+  the damage, and whether the ship sank or how efficient it still is.
   Separately, any nation with the coastwatch flag on (see 'info
   toggle') gets a telegram if one of their sectors has you in vision
   range, as long as their relation to you is Neutral or worse --

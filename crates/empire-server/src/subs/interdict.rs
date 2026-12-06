@@ -85,11 +85,13 @@ pub async fn run(
 
     coastwatch_sightings(db, all_sectors, ship, world_x, world_y).await;
 
-    let total_dam = fort_gauntlet(db, all_sectors, ship, world_x, world_y).await;
+    let shots = fort_gauntlet(db, all_sectors, ship, world_x, world_y).await;
+    let total_dam: i32 = shots.iter().map(|s| s.3).sum();
     if total_dam <= 0 {
         return no_dam;
     }
     let sunk = shp_damage(ship, total_dam, mchr.armor);
+    report_fort_fire(db, &shots, ship, mchr.name, sunk, world_x, world_y).await;
     InterdictOutcome { total_dam, sunk }
 }
 
@@ -101,7 +103,7 @@ async fn fort_gauntlet(
     ship: &Ship,
     world_x: i32,
     world_y: i32,
-) -> i32 {
+) -> Vec<(i16, i16, u8, i32)> {
     let mut firing: Vec<usize> = Vec::new();
 
     for (idx, sect) in all_sectors.iter().enumerate() {
@@ -125,25 +127,61 @@ async fn fort_gauntlet(
         firing.push(idx);
     }
 
+    let mut shots = Vec::new();
     if firing.is_empty() {
-        return 0;
+        return shots;
     }
 
     let mut rng = StdRng::from_entropy();
-    let mut total_dam = 0i32;
     for idx in firing {
         let sect = &mut all_sectors[idx];
         let guns = sect.items.get(Item::Gun) as i32;
         let dam = fortgun_damage(sect.effic, guns, &mut rng);
         sect.items.add(Item::Shell, -1);
-        total_dam += dam;
-
         let fort_own = sect.own;
         let _ = sectors::put(db, sect).await;
         let _ = news::add_news(db, fort_own, NewsVerb::ShpShell as u8, ship.own, 1).await;
+        shots.push((sect.x, sect.y, fort_own, dam));
     }
 
-    total_dam
+    shots
+}
+
+/// Tell each fort's owner what its guns did: one telegram per owner,
+/// a line per fort.  4.4.1 sends "<fort> fires at <country> ships in
+/// <sect> for <dam>!" (shp_fort_interdiction); this also names the
+/// ship and how it came off.
+async fn report_fort_fire(
+    db: &Db,
+    shots: &[(i16, i16, u8, i32)],
+    ship: &Ship,
+    type_name: &str,
+    sunk: bool,
+    world_x: i32,
+    world_y: i32,
+) {
+    let Ok(Some(victim)) = nations::get_by_cnum(db, ship.own).await else { return };
+    let mut owners: Vec<u8> = shots.iter().map(|s| s.2).collect();
+    owners.sort_unstable();
+    owners.dedup();
+    for own in owners {
+        let Ok(Some(fort_nat)) = nations::get_by_cnum(db, own).await else { continue };
+        let at = format_xy(&fort_nat, ship.x, ship.y, world_x, world_y);
+        let mut body = String::new();
+        for &(fx, fy, _, dam) in shots.iter().filter(|s| s.2 == own) {
+            body.push_str(&format!(
+                "{} fires at {} {} #{} in {} for {}!\n",
+                format_xy(&fort_nat, fx, fy, world_x, world_y),
+                format_nat(&victim), type_name, ship.uid, at, dam,
+            ));
+        }
+        if sunk {
+            body.push_str(&format!("{type_name} #{} sinks!", ship.uid));
+        } else {
+            body.push_str(&format!("{type_name} #{} is now at {}% efficiency.", ship.uid, ship.effic));
+        }
+        let _ = telegrams::send(db, own, 0, TEL_NORM, &body).await;
+    }
 }
 
 /// "Inform neutral and worse" pass — tells any coastwatching nation with a
