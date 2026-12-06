@@ -23,7 +23,9 @@ DESCRIPTION
   <ship-uid>     - pin-point a specific ship sitting AT <target-x,y>
                    instead of damaging the sector
 
-  Over the target the flight first meets flak, then any interceptors
+  A stealthy flight may slip in unseen (see 'stealth' in 'info
+  plane-types').  Otherwise, over the target the flight first meets
+  flak, then any interceptors
   based near the target (see 'info fly' for how air combat resolves).
   Planes shot down or turned back never reach the target and do no
   damage.

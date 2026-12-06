@@ -44,7 +44,7 @@ use rand::rngs::StdRng;
 
 use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
-use crate::subs::aircombat::{air_combat, find_interceptors, flak_over};
+use crate::subs::aircombat::{air_combat, find_interceptors, flak_over, flight_evades};
 use crate::subs::plnsub::{is_bomber, pln_capable, pln_bomb_eff, pln_fly_cost, pln_fuel, pln_put_or_kill, pln_range, plane_spec_matches};
 use crate::subs::geo::map_dist;
 use crate::subs::damage::damage;
@@ -197,16 +197,21 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     // Flak over the target, before the fighters get there.  Planes shot
     // down or turned back go to `gone`.  ref: ac_encounter()
+    // A stealthy flight may slip in unseen: no flak, no interceptors.
     let mut gone: Vec<Plane> = Vec::new();
-    {
+    let evaded = flight_evades(&att_planes, &mut StdRng::from_entropy());
+    if evaded {
+        out.push_str("1 The flight slips in unseen.\n");
+    } else {
         let mut rng = StdRng::from_entropy();
         out.push_str(&flak_over(ctx.db, &mut att_planes, &mut gone, tx, ty, ctx.cnum, &mut rng).await);
     }
 
     // Find interceptors at target
-    let mut interceptors = match find_interceptors(
-        ctx.db, tx, ty, ctx.cnum, ctx.world_x, ctx.world_y,
-    ).await {
+    let found = if evaded { Ok(vec![]) } else {
+        find_interceptors(ctx.db, tx, ty, ctx.cnum, ctx.world_x, ctx.world_y).await
+    };
+    let mut interceptors = match found {
         Ok(v) => v,
         Err(e) => {
             out.push_str(&format!("1 Warning: could not load interceptors: {e}\n"));

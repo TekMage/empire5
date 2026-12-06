@@ -62,7 +62,7 @@ use empire_types::ship_chr::ShipChr;
 use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
 use super::satellite_cmd::format_sect_row;
-use crate::subs::aircombat::{air_combat, find_interceptors, flak_over};
+use crate::subs::aircombat::{air_combat, find_interceptors, flak_over, flight_evades};
 use crate::subs::geo::{dir_from_char, x_norm, y_norm, DIROFF, DIR_FIRST, DIR_LAST};
 use crate::subs::pathfind::find_path;
 use crate::subs::plnsub::{pln_capable, pln_fly_cost, pln_fuel, pln_put_or_kill, pln_range, plane_spec_matches};
@@ -174,8 +174,10 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
         let (dx, dy) = DIROFF[dir as usize];
         cx = x_norm(cx + dx, ctx.world_x);
         cy = y_norm(cy + dy, ctx.world_y);
-        out.push_str(&flak_over(ctx.db, &mut spy_planes, &mut gone, cx, cy, ctx.cnum, &mut rng).await);
-        out.push_str(&flak_over(ctx.db, &mut escort_planes, &mut gone, cx, cy, ctx.cnum, &mut rng).await);
+        if !flight_evades(spy_planes.iter().chain(&escort_planes), &mut rng) {
+            out.push_str(&flak_over(ctx.db, &mut spy_planes, &mut gone, cx, cy, ctx.cnum, &mut rng).await);
+            out.push_str(&flak_over(ctx.db, &mut escort_planes, &mut gone, cx, cy, ctx.cnum, &mut rng).await);
+        }
         if spy_planes.is_empty() && escort_planes.is_empty() {
             break;
         }
@@ -185,7 +187,11 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
     // Single combined interception check at the destination (matches
     // bomb.rs's existing simplification level — see module doc gaps).
     let mut all_mission: Vec<Plane> = spy_planes.drain(..).chain(escort_planes.drain(..)).collect();
-    let mut interceptors = match find_interceptors(ctx.db, cx, cy, ctx.cnum, ctx.world_x, ctx.world_y).await {
+    let evaded = flight_evades(&all_mission, &mut rng);
+    let found = if evaded { Ok(vec![]) } else {
+        find_interceptors(ctx.db, cx, cy, ctx.cnum, ctx.world_x, ctx.world_y).await
+    };
+    let mut interceptors = match found {
         Ok(v) => v,
         Err(e) => {
             out.push_str(&format!("1 Warning: could not load interceptors: {e}\n"));

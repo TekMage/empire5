@@ -161,16 +161,31 @@ fn roll_hit(att_str: i32, def_str: i32, rng: &mut impl Rng) -> bool {
     rng.gen::<f64>() * 100.0 < chance
 }
 
-/// Get air-to-air attack strength of a plane.
+/// Get air-to-air attack strength of a plane.  Stealth adds 1 per 25:
+/// a plane that can't be seen gets the first shot.  ref: ac_dog()
 fn att_chr_att(plane: &Plane, chrs: &[PlaneChr]) -> i32 {
     let idx = plane.plane_type as usize;
-    chrs.get(idx).map(|c| c.att * plane.effic as i32 / 100).unwrap_or(0)
+    chrs.get(idx).map(|c| c.att * plane.effic as i32 / 100 + c.stealth / 25).unwrap_or(0)
 }
 
-/// Get air-to-air defense strength of a plane.
+/// Get air-to-air defense strength of a plane, stealth included.
 fn def_chr_def(plane: &Plane, chrs: &[PlaneChr]) -> i32 {
     let idx = plane.plane_type as usize;
-    chrs.get(idx).map(|c| c.def * plane.effic as i32 / 100).unwrap_or(1)
+    chrs.get(idx).map(|c| c.def * plane.effic as i32 / 100 + c.stealth / 25).unwrap_or(1)
+}
+
+/// Does the flight slip past unseen?  The chance is the stealth of its
+/// least stealthy plane, so one Zeppelin gives away a B-2 raid.  An
+/// evading flight meets no flak and no interceptors there.
+/// ref: do_evade()
+pub fn flight_evades<'a>(flight: impl IntoIterator<Item = &'a Plane>, rng: &mut impl Rng) -> bool {
+    let chrs = PlaneChr::all();
+    let evade = flight
+        .into_iter()
+        .map(|p| chrs.get(p.plane_type as usize).map_or(0, |c| c.stealth))
+        .min()
+        .unwrap_or(0);
+    evade > 0 && rng.gen_range(0..100) < evade
 }
 
 /// Find interceptor planes near (`tx`, `ty`) that will scramble against `attacker_cnum`.

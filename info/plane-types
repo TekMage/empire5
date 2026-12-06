@@ -22,7 +22,11 @@ THE STATS THAT MATTER
   att/def Air-to-air strength.  Fighters need both; bombers rely on
           def to survive interceptors.
   acc     Accuracy (lower is better in 4.4.1).
-  stealth How hard it is to spot  [not yet used]
+  stealth Chance (in %) that a flight slips past unseen at each
+          sector: no flak, no interceptors.  A flight is only as
+          stealthy as its least stealthy plane, so mixing in one
+          ordinary plane gives the raid away.  Stealth also adds 1
+          to air-combat strength per 25 points.
   Every sortie also costs 5-25 mobility (more for long trips and
   damaged planes), and planes need 40% efficiency to fly.
 
