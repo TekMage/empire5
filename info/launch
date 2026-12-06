@@ -2,54 +2,72 @@ LAUNCH
   Fire missiles or launch satellites.
 
 SYNTAX
-  launch <plane-spec> <target-x,y> [y|n]
-  lnch   <plane-spec> <target-x,y> [y|n]
+  launch <plane-spec> <target-x,y> [y|n]      missile or satellite
+  launch <plane-spec> <ship-uid>              marine missile (Harpoon)
+  launch <plane-spec> <satellite-uid>         anti-sat
+  lnch   (same)
 
 DESCRIPTION
-  Launches missiles at a target sector, or puts satellite-capable
-  planes into orbit over a target sector. <plane-spec> accepts a
-  uid, a uid range, a comma list, "*", "~" (planes with no wing
-  assigned), or a single letter naming a wing (see 'info wingadd').
+  <plane-spec> accepts a uid, a uid range, a comma list, "*", "~"
+  (planes with no wing assigned), or a single letter naming a wing
+  (see 'info wingadd').  A missile needs 40% efficiency to launch,
+  and its target must be within its range.  Missiles are used up
+  whatever happens.
 
-  Only missile-type or satellite-type planes can be launched — check
-  a plane's type with 'show plane b' or 'plane <uid>'.
+  LAUNCHING.  A missile can blow up on the pad ("KABOOOOM!").  The
+  chance is about 5% at full efficiency, more when damaged, less
+  with high tech.
 
-  MISSILES are destroyed on use (one-shot). Damage to the target
-  sector's efficiency scales with the missile's own efficiency
-  (roughly effic*2%, capped at 100%).
+  MISSILES AT SECTORS (V2, Atlas, Titan, Trident, Minuteman).  The
+  owner is warned, and ABMs (Patriot) belonging to the owner or to
+  any nation Hostile or At War with you, within range, fire at the
+  warhead: up to two, each with a hit chance of roughly 50% minus
+  the missile's defence.  If the warhead gets through it always
+  hits.  Damage is a dice roll per point of load, more for accurate
+  missiles, and lands on the sector (less on fortified and mountain
+  sectors), its goods and people, land units there (at 30%) and
+  planes on the ground.
 
-  SATELLITES are not destroyed — they enter orbit and stay there.
-  The trailing [y|n] argument is REQUIRED for a satellite launch:
+  MARINE MISSILES (Harpoon) target a ship by number; not subs.
+  Anti-missile ships (missile, aa, aegis and nuc cruisers) of the owner or any
+  nation Hostile or At War with you, within one sector of the
+  target, fire first: each spends 2 shells and hits with a chance
+  that grows with its guns, efficiency and tech.  Then the missile
+  rolls to hit: about 50% against a slow freighter, less against
+  fast, small ships at sea.  A miss is a "splash".  A hit does
+  damage like a bomb, reduced by the ship's armor.
+
+  ANTI-SATS target a satellite in orbit by number (your own
+  satellites report enemy ones).  Hit chance is roughly 50% minus the
+  satellite's defence; a hit destroys it.
+
+  SAMs (Sea Sparrow) and ABMs (Patriot) can't be launched by hand:
+  they fire themselves.  SAMs attack expensive planes (cost 1000+,
+  such as heavy bombers and jets) flying over their sector, one SAM
+  per plane: see 'info bomb'.
+
+  SATELLITES are not used up -- they enter orbit and stay there.
+  The trailing [y|n] argument is required for a satellite launch:
   "y" for geostationary orbit (stays fixed over the target), "n" for
-  a moving orbit. It's ignored for missile launches.
+  a moving orbit.  A launch can fail ("Range safety officer
+  detonates booster!") or drift one sector off target.  The owner of
+  the sector below is told, and anti-sats of nations Hostile or At
+  War with you within range may shoot it down on the way up.  A
+  successful launch reports how many time units until the satellite
+  is ready; then use 'satellite' to get a report from it.
 
-  Launching a satellite can fail outright (a chance that increases
-  the lower the plane's efficiency — "KABOOOOM! Range safety officer
-  detonates booster!", plane destroyed) or drift one hex off target
-  (chance decreases with higher tech and efficiency). A successful
-  launch reports how many time units until the satellite is ready —
-  it needs to fully regenerate its mobility first (same passive
-  regen every plane gets each update; no special action needed, just
-  wait). Once ready, use 'satellite' to get a report from it.
-
-  Requirements to launch a satellite:
-    - Not already in orbit
-    - At least 40% efficiency
-    - Target within the plane's range
+  Missiles and satellites burn their petrol from their base.
 
 KNOWN GAPS (v1)
-  - No fuel/petrol consumption check for either missiles or
-    satellites (the underlying per-mission fuel mechanic isn't wired
-    up anywhere in empire5 yet, not just here).
-  - No airbase-readiness check before launch (4.4.1 requires the
-    plane be at a valid airfield/carrier; empire5 doesn't verify this).
-  - Anti-satellite missiles (shooting down an enemy's orbiting
-    satellite) aren't implemented.
+  - No airbase-readiness check before launch.
+  - No nuclear warheads.
+  - Missile missions (interdiction) aren't run yet.
 
 EXAMPLE
   launch 5 -4,2             fire missile (plane 5) at sector -4,2
+  launch 9 1234             fire Harpoon (plane 9) at ship 1234
   launch 10 0,0 y           launch satellite (plane 10), geostationary
-  launch 10 0,0 n           launch satellite (plane 10), moving orbit
+  launch 11 77              fire anti-sat (plane 11) at satellite 77
 
 SEE ALSO
-  satellite  bomb  fly  wingadd  mission  build  show
+  satellite  bomb  fly  wingadd  mission  build  show  plane-types

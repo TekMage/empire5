@@ -41,6 +41,11 @@ FLAK
     - surface ships there, same relations: every gun the ship can
       fire at once (subs don't fire flak)
   Units and ships each count as at most 14 guns in total.
+
+  After flak, SAMs (Sea Sparrow) of nations Hostile or At War with
+  you, within range, each take on one plane that costs 1000 or more
+  and are used up.  The plane may be damaged, turned back or shot
+  down; cheap planes are ignored.
   Damage per plane is 3-10 times a factor that grows with the guns
   minus the plane's defence (tactical planes dodge one gun better),
   so a few guns barely scratch a bomber and 14 guns take 5-20%.

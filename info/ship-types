@@ -66,10 +66,11 @@ SURFACE WARSHIPS — gun ships, ordered roughly by punch:
                                   trades protection for speed
   17 dd   destroyer         (70)  sonar finds subs, depth charges ('info
                                   fire'), range 6, fast (35), lays mines
-  32 aac  aa cruiser        (130) 8 guns at range 1, armor 80
-                                  [anti-missile: not yet]
+  32 aac  aa cruiser        (130) 8 guns at range 1, armor 80; flak,
+                                  and shoots at missiles fired at ships
+                                  next to it ('info launch')
   34 ncr  nuc cruiser       (325) range 14 (the longest), 7 guns, armor
-                                  100, speed 45; carries 20 missiles
+                                  100, speed 45; carries 20 missiles; anti-missile
 
 ANTI-SUBMARINE — find subs (sonar), torpedo and depth-charge them:
   24 af   asw frigate       (220) sonar + torpedoes that hit subs
@@ -94,9 +95,10 @@ only ships, with torpedoes.  Trade-off: small holds, thin hulls.
 MISSILE SHIPS — carry missiles to launch with 'launch':
   29 mb   missile boat      (180) 10 missiles, cheap, fast (40), fragile
   30 mf   missile frigate   (280) 20 missiles
-  31 mc   missile cruiser   (290) 40 missiles, 6 guns, range 8
+  31 mc   missile cruiser   (290) 40 missiles, 6 guns, range 8;
+                                  anti-missile ('info launch')
   33 agc  aegis cruiser     (265) 32 missiles, 16 guns at range 1, 30
-                                  xlight planes  [anti-missile: not yet]
+                                  xlight planes; anti-missile ('info launch')
 
 CARRIERS — floating airfields.  Only carrier-capable planes land on
 them (see 'info plane-types'), and the carrier needs 50% efficiency to

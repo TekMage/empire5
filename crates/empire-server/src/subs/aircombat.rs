@@ -435,6 +435,133 @@ pub async fn flak_over(
     out
 }
 
+// ── SAMs ──────────────────────────────────────────────────────────────────────
+
+/// Plane attack at its tech.  ref: pl_att() / PLN_ATTDEF
+fn pln_att(p: &Plane, chr: &PlaneChr) -> i32 {
+    let over = (p.tech as i32 - chr.tech).max(0);
+    chr.att + if chr.att != 0 { (over / 20).min(10) } else { 0 }
+}
+
+/// Damage a dogfight does to the attacker `ap` against `dp`: the odds
+/// of each exchange favour the stronger, stealth helps, and the fight
+/// lasts 4d20+1 exchanges.  ref: ac_dog()
+fn dogfight_damage(ap: &Plane, ac: &PlaneChr, dp: &Plane, dc: &PlaneChr, rng: &mut impl Rng) -> i32 {
+    let mut att = pln_att(ap, ac);
+    if att == 0 {
+        att = pln_def(ap, ac);
+    }
+    att = (att * ap.effic as i32 / 100).max(ac.def / 2) + ac.stealth / 25;
+    let mut def = (pln_def(dp, dc) * dp.effic as i32 / 100).max(dc.def / 2) + dc.stealth / 25;
+    if att < 1 {
+        def += 1 - att;
+        att = 1;
+    }
+    if def < 1 {
+        att += 1 - def;
+        def = 1;
+    }
+    let odds = (att as f64 / (att + def) as f64).max(0.05);
+    let intensity: i32 = (0..4).map(|_| rng.gen_range(1..=20)).sum::<i32>() + 1;
+    let mut adam = 0;
+    for _ in 0..intensity {
+        if rng.gen::<f64>() >= odds {
+            adam += 1;
+            if ap.effic as i32 - adam < PLANE_MIN_EFF as i32 {
+                break;
+            }
+        }
+    }
+    adam
+}
+
+/// Surface-to-air missiles near (`x`, `y`) belonging to nations hostile
+/// to `owner` each take on one of the flight's expensive planes (cost
+/// 1000 or more) and are used up.  Planes shot down or aborting go to
+/// `gone`.  ref: sam_intercept()
+pub async fn sam_intercept(
+    db: &Db,
+    flight: &mut Vec<Plane>,
+    gone: &mut Vec<Plane>,
+    x: Coord,
+    y: Coord,
+    owner: u8,
+    world_x: i32,
+    world_y: i32,
+    rng: &mut impl Rng,
+) -> String {
+    use empire_db::relations::{self, Relation};
+    use empire_types::plane::PlaneFlags;
+
+    let mut out = String::new();
+    let chrs = PlaneChr::all();
+    if !flight.iter().any(|p| chrs.get(p.plane_type as usize).is_some_and(|c| c.cost >= 1000)) {
+        return out;
+    }
+    let mut sams = Vec::new();
+    for p in empire_db::planes::get_all(db).await.unwrap_or_default() {
+        let Some(c) = chrs.get(p.plane_type as usize) else { continue };
+        if !c.flags.contains(PlaneChrFlags::MISSILE) || !c.flags.contains(PlaneChrFlags::FIGHTER) {
+            continue;
+        }
+        if p.own == 0 || p.own == owner || p.effic < PLANE_MIN_EFF || p.mobil <= 0
+            || p.flags.contains(PlaneFlags::LAUNCHED)
+            || crate::subs::plnsub::pln_range(&p, c) < map_dist(x, y, p.x, p.y, world_x, world_y)
+        {
+            continue;
+        }
+        if relations::get(db, p.own, owner).await.unwrap_or(Relation::Neutral) > Relation::Hostile {
+            continue;
+        }
+        sams.push(p);
+    }
+    if sams.is_empty() {
+        return out;
+    }
+    let mut sams = sams.into_iter();
+    let mut keep = Vec::with_capacity(flight.len());
+    let mut first = true;
+    for mut ap in flight.drain(..) {
+        let ac = &chrs[ap.plane_type as usize];
+        if ac.cost < 1000 {
+            keep.push(ap);
+            continue;
+        }
+        let Some(sam) = sams.next() else {
+            keep.push(ap);
+            continue;
+        };
+        if first {
+            out.push_str("1 SAMs launched!\n");
+            first = false;
+        }
+        let sc = &chrs[sam.plane_type as usize];
+        let n = dogfight_damage(&ap, ac, &sam, sc, rng);
+        let _ = empire_db::planes::delete(db, sam.uid).await;
+        let eff = (ap.effic as i32 - n).max(0);
+        let mut away = false;
+        let msg = if n <= 0 {
+            " no damage".to_string()
+        } else if eff < PLANE_MIN_EFF as i32 {
+            away = true;
+            " shot down".to_string()
+        } else if eff < 80 && rng.gen::<f64>() < (80 - eff) as f64 / 100.0 {
+            away = true;
+            format!(" aborted @{eff:2}%")
+        } else {
+            " cleared".to_string()
+        };
+        if n > 0 {
+            ap.effic = eff as i8;
+            ap.mobil = (ap.mobil as i32 - (32 + ap.mobil as i32).min(n / 2)) as i8;
+        }
+        out.push_str(&format!("1     {} #{} vs {} #{}: takes {n} --{msg}\n", ac.name, ap.uid, sc.name, sam.uid));
+        if away { gone.push(ap) } else { keep.push(ap) }
+    }
+    *flight = keep;
+    out
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]

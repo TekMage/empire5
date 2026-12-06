@@ -109,12 +109,16 @@ Ships with missile slots carry the ones marked "carrier".
   30 irbm Titan             (260) range 15, load 8
   32 slbm Trident           (280) range 23, load 8, carrier (sub-launched)
   31 icbm Minuteman         (310) range 41, load 10
-  26 mi   Harpoon           (160) anti-ship missile, carrier
-                                  [hitting ships: not yet]
-  27 sam  Sea Sparrow       (180) shoots down planes, xlight
-                                  [not yet]
-  34 abm  Patriot           (270) shoots down missiles  [not yet]
-  33 asat anti-sat          (305) shoots down satellites  [not yet]
+  26 mi   Harpoon           (160) anti-ship missile, carrier:
+                                  'launch <mi> <ship#>'
+  27 sam  Sea Sparrow       (180) fires itself at expensive planes
+                                  (cost 1000+) overhead; xlight
+  34 abm  Patriot           (270) fires itself at missiles aimed at
+                                  your (or allies') sectors in range
+  33 asat anti-sat          (305) 'launch <asat> <satellite#>'; also
+                                  fires itself at enemy satellites
+                                  launched over your land
+  See 'info launch' for hit chances and damage.
 
 SEE ALSO
   build  plane  fly  bomb  drop  paradrop  recon  sweep  launch

@@ -33,6 +33,7 @@ const PAGES: &[NewsPage] = &[
     NewsPage::FrontLine,
     NewsPage::Sea,
     NewsPage::Sky,
+    NewsPage::Missile,
     NewsPage::Frontier,
     NewsPage::Home,
     NewsPage::Telecom,

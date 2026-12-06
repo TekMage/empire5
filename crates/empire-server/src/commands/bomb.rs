@@ -44,7 +44,7 @@ use rand::rngs::StdRng;
 
 use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
-use crate::subs::aircombat::{air_combat, find_interceptors, flak_over, flight_evades};
+use crate::subs::aircombat::{air_combat, find_interceptors, flak_over, flight_evades, sam_intercept};
 use crate::subs::plnsub::{is_bomber, pln_capable, pln_bomb_eff, pln_fly_cost, pln_fuel, pln_put_or_kill, pln_range, plane_spec_matches};
 use crate::subs::geo::map_dist;
 use crate::subs::damage::damage;
@@ -205,6 +205,8 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     } else {
         let mut rng = StdRng::from_entropy();
         out.push_str(&flak_over(ctx.db, &mut att_planes, &mut gone, tx, ty, ctx.cnum, &mut rng).await);
+        out.push_str(&sam_intercept(ctx.db, &mut att_planes, &mut gone, tx, ty, ctx.cnum,
+            ctx.world_x, ctx.world_y, &mut rng).await);
     }
 
     // Find interceptors at target

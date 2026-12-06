@@ -62,7 +62,7 @@ use empire_types::ship_chr::ShipChr;
 use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
 use super::satellite_cmd::format_sect_row;
-use crate::subs::aircombat::{air_combat, find_interceptors, flak_over, flight_evades};
+use crate::subs::aircombat::{air_combat, find_interceptors, flak_over, flight_evades, sam_intercept};
 use crate::subs::geo::{dir_from_char, x_norm, y_norm, DIROFF, DIR_FIRST, DIR_LAST};
 use crate::subs::pathfind::find_path;
 use crate::subs::plnsub::{pln_capable, pln_fly_cost, pln_fuel, pln_put_or_kill, pln_range, plane_spec_matches};
@@ -188,6 +188,10 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
     // bomb.rs's existing simplification level — see module doc gaps).
     let mut all_mission: Vec<Plane> = spy_planes.drain(..).chain(escort_planes.drain(..)).collect();
     let evaded = flight_evades(&all_mission, &mut rng);
+    if !evaded {
+        out.push_str(&sam_intercept(ctx.db, &mut all_mission, &mut gone, cx, cy, ctx.cnum,
+            ctx.world_x, ctx.world_y, &mut rng).await);
+    }
     let found = if evaded { Ok(vec![]) } else {
         find_interceptors(ctx.db, cx, cy, ctx.cnum, ctx.world_x, ctx.world_y).await
     };

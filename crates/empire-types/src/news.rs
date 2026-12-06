@@ -54,6 +54,14 @@ pub enum NewsVerb {
     PwonSect     = 74,  // N_PWON_SECT  — paratroopers take a sector
     ParaUnocc    = 75,  // N_PARA_UNOCC — paratroopers take unowned land
     PloseSct     = 77,  // N_PLOSE_SCT  — failed air-assault
+    DownPlane    = 36,  // N_DOWN_PLANE — planes shot down
+    SatKill      = 41,  // N_SAT_KILL   — anti-sat kills a satellite
+    NukeStop     = 46,  // N_NUKE_STOP  — ABMs stop a missile
+    SctMiss      = 47,  // N_SCT_MISS   — missile hits a sector
+    ShpMiss      = 48,  // N_SHP_MISS   — missile hits a ship
+    SctSmiss     = 67,  // N_SCT_SMISS  — sub-launched missile hits a sector
+    ShpSmiss     = 68,  // N_SHP_SMISS  — sub-launched missile hits a ship
+    NukeSstop    = 70,  // N_NUKE_SSTOP — ABMs stop a sub-launched missile
     FreedomFight = 38,  // N_FREEDOM_FIGHT — guerrillas fight the occupier
 }
 
@@ -64,6 +72,7 @@ pub enum NewsPage {
     FrontLine, // N_FRONT = 2
     Sea,       // N_SEA  = 3
     Sky,       // N_SKY  = 4
+    Missile,   // N_MISS = 5
     Frontier,  // N_COLONY = 8
     Home,      // N_HOME = 9
     Telecom,   // N_TELE = 11
@@ -76,6 +85,7 @@ impl NewsPage {
             NewsPage::FrontLine => "The Front Line",
             NewsPage::Sea       => "The High Seas",
             NewsPage::Sky       => "Sky Watch",
+            NewsPage::Missile   => "Guidance Systems",
             NewsPage::Frontier  => "The Frontier",
             NewsPage::Home      => "The Home Front",
             NewsPage::Telecom   => "Telecommunications",
@@ -88,6 +98,7 @@ impl NewsPage {
             NewsPage::FrontLine => 2,
             NewsPage::Sea       => 3,
             NewsPage::Sky       => 4,
+            NewsPage::Missile   => 5,
             NewsPage::Frontier  => 8,
             NewsPage::Home      => 9,
             NewsPage::Telecom   => 11,
@@ -128,6 +139,14 @@ impl NewsVerb {
             74 => Self::PwonSect,
             75 => Self::ParaUnocc,
             77 => Self::PloseSct,
+            36 => Self::DownPlane,
+            41 => Self::SatKill,
+            46 => Self::NukeStop,
+            47 => Self::SctMiss,
+            48 => Self::ShpMiss,
+            67 => Self::SctSmiss,
+            68 => Self::ShpSmiss,
+            70 => Self::NukeSstop,
             38 => Self::FreedomFight,
             _  => return None,
         })
@@ -144,7 +163,10 @@ impl NewsVerb {
             Self::SentTel                                   => NewsPage::Telecom,
             Self::FreedomFight                              => NewsPage::Home,
             Self::StartCol                                  => NewsPage::Frontier,
-            Self::SctBomb | Self::Launch                    => NewsPage::Sky,
+            Self::SctBomb | Self::DownPlane                 => NewsPage::Sky,
+            Self::Launch | Self::SatKill | Self::NukeStop | Self::SctMiss
+                | Self::ShpMiss | Self::SctSmiss | Self::ShpSmiss
+                | Self::NukeSstop                           => NewsPage::Missile,
             _ /* declare / relations */                     => NewsPage::Foreign,
         }
     }
@@ -182,6 +204,14 @@ impl NewsVerb {
             Self::PwonSect     => -4,
             Self::ParaUnocc    =>  0,
             Self::PloseSct     =>  4,
+            Self::DownPlane    => -3,
+            Self::SatKill      => -8,
+            Self::NukeStop     => -10,
+            Self::SctMiss      => -2,
+            Self::ShpMiss      => -2,
+            Self::SctSmiss     =>  0,
+            Self::ShpSmiss     =>  0,
+            Self::NukeSstop    =>  0,
             Self::FreedomFight =>  0,
         }
     }
@@ -252,6 +282,22 @@ impl NewsVerb {
                                    "paratroopers break new ground"),
             Self::PloseSct     => ("paratroopers destroyed in failed air-assault on %s",
                                    "loses parachutists in failed air-assault of %s"),
+            Self::DownPlane    => ("pilots down %s planes",
+                                   "victorious in air-to-air combat against %s"),
+            Self::SatKill      => ("strikes a %s big bird",
+                                   "rockets damage a %s satellite"),
+            Self::NukeStop     => ("ABMs intercept a %s missile",
+                                   "strategic defense systems destroy a %s missile"),
+            Self::SctMiss      => ("missile fired at one of %s's sectors",
+                                   "missile wreaks havoc on %s"),
+            Self::ShpMiss      => ("missile fired at a ship flying the flag of %s",
+                                   "missiles hit %s ships"),
+            Self::SctSmiss     => ("sector is struck by a sub-launched missile",
+                                   "sector devastated by missile"),
+            Self::ShpSmiss     => ("ship is hit by a sub-launched missile",
+                                   "ship damaged by marine missile"),
+            Self::NukeSstop    => ("ABMs intercept an incoming sub-launched missile",
+                                   "strategic defense systems destroy an incoming sub-launched warhead"),
         }
     }
 

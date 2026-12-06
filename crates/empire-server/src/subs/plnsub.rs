@@ -174,6 +174,17 @@ pub async fn pln_fuel(
 /// Returns true if the plane is destroyed (effic <= 0).
 ///
 /// Equivalent to `planedamage()` in damage.c.
+/// Plane load at its tech: the type's load times log50 of the tech above
+/// the type's, if that is more than 1.  ref: pl_load() / PLN_LOAD
+pub fn pln_load(p: &Plane, chr: &PlaneChr) -> i32 {
+    let over = (p.tech as i32 - chr.tech).max(0);
+    if over == 0 {
+        return chr.load;
+    }
+    let f = (over as f64).ln() / 50f64.ln();
+    (chr.load as f64 * f.max(1.0)) as i32
+}
+
 /// Save a plane, or remove it if it was destroyed (below 10%, the
 /// minimum to fly).  ref: pln_put1() / putplane()
 pub async fn pln_put_or_kill(db: &empire_db::Db, plane: &Plane) {

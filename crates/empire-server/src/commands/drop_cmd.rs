@@ -46,7 +46,7 @@ use empire_types::sector::SectorType;
 use super::ctx::CmdCtx;
 use super::load_cmd::parse_item_name;
 use super::sector_sel::parse_rel_xy;
-use crate::subs::aircombat::{air_combat, find_interceptors, flak_over, flight_evades};
+use crate::subs::aircombat::{air_combat, find_interceptors, flak_over, flight_evades, sam_intercept};
 use crate::subs::attsub::at_war;
 use crate::subs::combat::{
     calcodds, dtotal, fight, ototal, round_by, sector_strength, takemob, FightEnv, Fighter, Mode,
@@ -55,7 +55,7 @@ use crate::subs::combat::{
 use crate::subs::damage::{damage, eff_damage};
 use crate::subs::geo::{neighbors, x_norm, y_norm, DIROFF};
 use crate::subs::plnsub::{
-    pln_capable, pln_fly_cost, pln_fuel, pln_put_or_kill, pln_range, plane_spec_matches,
+    pln_capable, pln_fly_cost, pln_fuel, pln_load, pln_put_or_kill, pln_range, plane_spec_matches,
 };
 use crate::subs::revolt::hap_fact;
 use crate::subs::shpsub::MINES_MAX;
@@ -73,17 +73,6 @@ fn item_lbs(i: Item) -> i32 {
         Item::Rad => 8,
         _ => 1,
     }
-}
-
-/// Plane load at its tech: the type's load times log50 of the tech above
-/// the type's, if that is more than 1.  ref: pl_load() / PLN_LOAD
-pub fn pln_load(p: &Plane, chr: &PlaneChr) -> i32 {
-    let over = (p.tech as i32 - chr.tech).max(0);
-    if over == 0 {
-        return chr.load;
-    }
-    let f = (over as f64).ln() / 50f64.ln();
-    (chr.load as f64 * f.max(1.0)) as i32
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -283,6 +272,10 @@ async fn run(args: &str, ctx: &CmdCtx<'_>, para: bool) -> String {
         }
     }
     if !flight.is_empty() && !flight_evades(flight.iter().chain(&escorts), &mut rng) {
+        out.push_str(&sam_intercept(ctx.db, &mut flight, &mut gone, tx, ty, ctx.cnum,
+            ctx.world_x, ctx.world_y, &mut rng).await);
+        out.push_str(&sam_intercept(ctx.db, &mut escorts, &mut gone, tx, ty, ctx.cnum,
+            ctx.world_x, ctx.world_y, &mut rng).await);
         let mut interceptors = find_interceptors(ctx.db, tx, ty, ctx.cnum, ctx.world_x, ctx.world_y)
             .await
             .unwrap_or_default();
