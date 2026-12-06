@@ -53,4 +53,4 @@ EXAMPLE
   ship *?realm=2&type=can   nuc carriers within realm 2 only
 
 SEE ALSO
-  sdump  build  navigate  load  unload  show  plane  land  fire  torpedo  fleetadd  scrap  scuttle  realm
+  ship-types  sdump  build  navigate  load  unload  show  plane  land  fire  torpedo  fleetadd  scrap  scuttle  realm

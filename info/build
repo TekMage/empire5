@@ -15,15 +15,18 @@ DESCRIPTION
     Materials required (at 20% efficiency): ~20% of full cost in LCM
     and HCM.  The ship appears at 20% efficiency and builds toward
     100% over updates as long as it has crew and materials.
-    Ship types: use 'show s b' to see all types and costs.
+    Ship types: use 'show s b' to see all types and costs, and
+    'info ship-types' for what each one is good for.
 
   LAND UNITS — can be built in any owned sector.
     Require LCM and HCM proportional to type.
-    Use 'show l b' to see all types and costs.
+    Use 'show l b' to see all types and costs, and 'info land-types'
+    for what each one is good for.
 
   PLANES — must be built in an airfield (type '*') at >=60% eff.
     Require LCM, HCM, and sometimes oil.
-    Use 'show p b' to see all types and costs.
+    Use 'show p b' to see all types and costs, and 'info plane-types'
+    for what each one is good for.
 
   All builds require 'avail' workforce in the sector (shown in
   census).  Materials are deducted from the sector at build time.
@@ -35,4 +38,5 @@ EXAMPLE
   show s b                  list all ship types and requirements
 
 SEE ALSO
-  show  ship  census  resource  designate  sector-types  scrap  scuttle
+  show  ship  census  resource  designate  sector-types  ship-types
+  plane-types  land-types  scrap  scuttle

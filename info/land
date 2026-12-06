@@ -52,4 +52,4 @@ EXAMPLE
   land *?realm=2&type=cav    cavalry within realm 2 only
 
 SEE ALSO
-  ldump  build  ship  plane  fire  attack  army  lradar  scrap  scuttle  realm
+  land-types  ldump  build  ship  plane  fire  attack  army  lradar  scrap  scuttle  realm

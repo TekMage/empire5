@@ -49,4 +49,4 @@ EXAMPLE
   plane *?realm=2&type=f35   F-35s within realm 2 only
 
 SEE ALSO
-  pdump  build  ship  land  wingadd  bomb  fly  launch  satellite  recon  load  scrap  scuttle  realm
+  plane-types  pdump  build  ship  land  wingadd  bomb  fly  launch  satellite  recon  load  scrap  scuttle  realm

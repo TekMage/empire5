@@ -1,0 +1,114 @@
+PLANE-TYPES — What Each Plane Is For
+
+  Use 'build p <airfield> <type#>' to build one at an airfield ('*'),
+  using the number in the first column.  'show plane build' and
+  'show plane stats' give the full numbers.  Tech is the minimum tech
+  level needed to build.
+
+  KEY: type#  sname  name  (tech) — what it does / trade-offs
+       [not yet]  the ability exists in 4.4.1 but this server doesn't
+                  do it yet.
+
+THE STATS THAT MATTER
+  range   How far it flies, in sectors, plus a little for tech above
+          the type's.  Bombing needs the round trip (2x the distance);
+          fly and recon need the one-way trip.  See 'info fly'.
+  fuel    Petrol burned per sortie, taken from the plane's base
+          (sector, carrier or land unit).  No petrol, no flight.
+  load    Bomb load: bombing damage is load x efficiency.  For cargo
+          planes it is also what they carry.
+  att/def Air-to-air strength.  Fighters need both; bombers rely on
+          def to survive interceptors.
+  acc     Accuracy (lower is better in 4.4.1).
+  stealth How hard it is to spot  [not yet used]
+  Every sortie also costs 5-25 mobility (more for long trips and
+  damaged planes), and planes need 40% efficiency to fly.
+
+  Carrier capable: planes marked "carrier" below can land on carriers
+  and missile ships (see 'info ship-types'); the rest are land-based.
+  Choppers and xlight planes use their own slots on ships.
+
+FIGHTERS — intercept enemy planes over your land; also fly escort.
+   0 f1   Sopwith Camel     (50)  att/def 1, range 4: barely a deterrent
+   1 f2   P-51 Mustang      (80)  4/4, range 8, carrier
+   2 jf1  F-4 Phantom       (125) 14/14, range 11, carrier, fuel 3
+   3 jf2  AV-8B Harrier     (195) 17/17, range 14, carrier
+                                  [VTOL: not yet]
+   4 sf   F-117A Nighthawk  (325) 19/19, range 20, load 3, stealth 80
+  35 fa18 F/A-18 Super Hornet (335) 20/20, range 16, load 4, carrier:
+                                  fighter that can also bomb
+  37 f35  F-35 Lightning II (380) 24/24, range 18, load 5, carrier
+  38 f22  F-22 Raptor       (405) 30/30, pure air superiority, land only
+  40 f47  F-47              (460) 35/35, range 22: the top fighter
+
+ESCORTS — long-range fighters that fly along on 'recon' and 'sweep'
+to fight off interceptors.  They don't intercept themselves.
+[escorting bombers: not yet]
+   5 es   P-38 Lightning    (90)  5/5, range 15
+   6 jes  F-14E jet escort  (160) 10/10, range 25
+
+LIGHT AND TACTICAL BOMBERS — small loads, carrier-capable, cheap fuel.
+   7 lb   TBD-1 Devastator  (60)  load 2, range 7, carrier
+   8 jl   A-6 Intruder      (130) load 3, range 11, carrier
+   9 mb   medium bomber     (80)  load 4, range 14, land only
+
+HEAVY BOMBERS — the big loads, land-based, thirsty, weak in a dogfight
+(att 0).  Bring escorts or bomb where there are no fighters.
+  11 hb   B-26B Marauder    (90)  load 5, range 15, fuel 2: cheap
+                                  early bomber
+  10 jfb  FB-111 Aardvark   (140) load 7, range 20, att/def 8: can
+                                  defend itself a little
+  12 jhb  B-52 Strato-Fort. (150) load 12, range 35, fuel 6: the
+                                  long-range hammer (bombs 17 away)
+  13 sb   B-2 stealth bomber(325) load 8, range 28, def 15, stealth 80
+  36 b52h B-52H Stratofort. (350) load 13, range 40, def 13
+  39 b21  B-21 Raider       (425) load 10, range 32, def 22, stealth 95
+
+  Bombing subs needs an ASW plane (below) in the flight.
+
+NAVAL AND HELICOPTERS
+  14 as   anti-sub plane    (100) finds and bombs submarines; range 15
+                                  [mine laying: not yet]
+  15 np   naval plane       (135) ASW, load 3, range 28, carrier
+                                  [cargo, mines: not yet]
+  16 nc   AH-1 Cobra        (160) chopper; ASW, rides ships
+  17 ac   AH-64 Apache      (200) chopper; def 9, stealth 40
+  Sweeping: 'sweep' with a plane that can sweep (as, np, nc) clears
+  sea mines along its route.
+
+TRANSPORTS — carry cargo and drop paratroopers.
+  18 tc   transport chopper (135) load 5, range 7
+  19 tr   C-56 Lodestar     (85)  load 7, range 15
+  20 jt   C-141 Starlifter  (160) load 16, range 35
+  [air cargo and paradrop: not yet — these fly and rebase only]
+
+SCOUTS — 'recon' over enemy land; spy planes report more detail.
+  21 zep  Zeppelin          (70)  cheap early scout, def -3 (a balloon)
+  22 re   recon             (130) range 15, stealth 20
+  23 sp   E2-C Hawkeye      (190) range 32, def 11, stealth 50
+  Any plane can fly 'recon', but only spy planes (zep, re, sp)
+  bring back a full report on sectors, ships and units.
+
+SATELLITES — 'launch' into orbit, then use 'satellite'.  Burn 9 petrol
+at launch and never come down.
+  24 lst  landsat           (245) maps the sectors below
+  25 ss   KH-7 spysat       (305) spy report: who owns what, plus ships
+                                  (even submarines) and land units
+
+MISSILES — fired once with 'launch' at a sector, then gone.  No fuel.
+Ships with missile slots carry the ones marked "carrier".
+  28 ssm  V2                (145) range 4, load 3
+  29 srbm Atlas             (200) range 9, load 6
+  30 irbm Titan             (260) range 15, load 8
+  32 slbm Trident           (280) range 23, load 8, carrier (sub-launched)
+  31 icbm Minuteman         (310) range 41, load 10
+  26 mi   Harpoon           (160) anti-ship missile, carrier
+                                  [hitting ships: not yet]
+  27 sam  Sea Sparrow       (180) shoots down planes, xlight
+                                  [not yet]
+  34 abm  Patriot           (270) shoots down missiles  [not yet]
+  33 asat anti-sat          (305) shoots down satellites  [not yet]
+
+SEE ALSO
+  build  plane  fly  bomb  recon  sweep  launch  satellite  wingadd
+  ship-types  land-types  show

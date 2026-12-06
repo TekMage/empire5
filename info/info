@@ -24,6 +24,9 @@ EXAMPLE
   info                      list all available topics
   info census               help for the census command
   info sector-types         list all sector designation types
+  info ship-types           what each ship type is for
+  info plane-types          what each plane type is for
+  info land-types           what each land unit type is for
   info syntax               how sector/ship specs work
   info overview             general game introduction
 

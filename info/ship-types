@@ -1,0 +1,110 @@
+SHIP-TYPES — What Each Ship Is For
+
+  Use 'build s <harbor> <type#>' to build one in a harbor ('h'),
+  using the number in the first column.  'show ship build', 'show
+  ship stats' and 'show ship cap' give the full numbers.  Tech is the
+  minimum tech level needed to build.
+
+  KEY: type#  sname  name  (tech) — what it does / trade-offs
+       [not yet]  the ability exists in 4.4.1 but this server doesn't
+                  do it yet; the ship is still built and sails.
+
+THE STATS THAT MATTER
+  speed   Mobility cost per sector is roughly 480 / (speed + 15),
+          scaled down by efficiency, so speed 20 costs about 14 a
+          sector and speed 45 about 8.  See 'info navigate'.
+  armor   Soaks gunfire, torpedo and bomb damage.  Low armor (10-25)
+          sinks fast; 80-100 can take a real pounding.
+  frnge   Gun range in sectors (grows with tech).  0 = unarmed.
+  glim    How many guns can fire at once: more guns, more damage.
+  visib   How easily others spot it.  Subs are 2-5, big ships 35+.
+  vrnge   How far it sees.
+  cargo   Each type has its own hold limits per commodity
+          ('show ship cap'); 'load'/'unload' move goods in harbor.
+
+UTILITY — cheap, unarmed, keep them out of the line of fire:
+   0 fb   fishing boat      (0)   catches fish (food) at sea each update;
+                                  slow (10), holds 900 food
+   1 ft   fishing trawler   (35)  same, at speed 25
+   7 oe   oil explor. boat  (40)  drills oil at sea, but holds only 1:
+                                  a scout for finding oil, not a producer
+   8 od   oil derrick       (50)  parks on an offshore oil field and
+                                  drills, holding 990 oil; slow (15)
+   2 cs   cargo ship        (20)  the workhorse hauler: 1400 lcm, 900 hcm,
+                                  600 civ, 300 shells; carries 2 land units
+                                  [supply: not yet]
+   3 os   ore ship          (20)  990 iron, dust and rad: bulk raw ore
+   4 ss   slave ship        (0)   1200 uw; slow (10)
+  16 ms   minesweeper       (40)  small and cheap  [mine laying and
+                                  sweeping: not yet]
+  15 tk   tanker            (35)  990 petrol and 990 oil; well armored (75)
+                                  for a cargo hull  [supply: not yet]
+   5 ts   trade ship        (30)  disabled on this server
+
+AMPHIBIOUS — getting troops ashore (see 'info assault'):
+  23 ls   landing ship      (145) the beach-stormer: 400 mil, 6 land units,
+                                  and lands its whole load against a
+                                  defended coast.  Unarmed (frnge 0).
+  12 tt   troop transport   (10)  120 mil, 2 units; lands 1/4 of its load.
+                                  Early-game invasion ship.
+   6 frg  frigate           (0)   the first warship: 60 mil, 1 weak gun,
+                                  lands 1/4 of its troops.  Every other
+                                  warship lands only 1/10.
+
+SURFACE WARSHIPS — gun ships, ordered roughly by punch:
+   9 pt   patrol boat       (40)  fast (38), nearly invisible (10), fires
+                                  torpedoes; paper-thin (armor 10)
+  10 lc   light cruiser     (45)  range 6, 3 guns, 100 mil; cheap escort
+                                  [mine laying: not yet]
+  11 hc   heavy cruiser     (50)  range 8, 4 guns, armor 70, 4 land units
+  13 bb   battleship        (45)  range 10, 7 guns, armor 95: the
+                                  slugger.  Slow-ish (25) and visible
+  14 bbc  battlecruiser     (75)  bb's guns (6) at speed 30, but armor 55:
+                                  trades protection for speed
+  17 dd   destroyer         (70)  sonar finds subs, range 6, fast (35)
+                                  [depth charges, mines: not yet]
+  32 aac  aa cruiser        (130) 8 guns at range 1, armor 80
+                                  [anti-missile: not yet]
+  34 ncr  nuc cruiser       (325) range 14 (the longest), 7 guns, armor
+                                  100, speed 45; carries 20 missiles
+
+ANTI-SUBMARINE — find subs (sonar) and torpedo them:
+  24 af   asw frigate       (220) sonar + torpedoes that hit subs
+  26 ad   asw destroyer     (240) the same with range 8 and 10 xlight
+                                  planes
+  35 nas  nuc asw cruiser   (330) the best sub hunter: speed 45, range 10
+  [depth charges: not yet]
+
+SUBMARINES — hard to see (visib 2-5): normal lookout misses them, and
+only sonar and ASW planes find them.  Fired on, they answer only ships,
+with torpedoes.  Trade-off: small holds, thin hulls.
+  18 sb   submarine         (60)  torpedoes, sonar; slow (20)
+  25 na   nuc attack sub    (260) speed 40, range 5, can torpedo subs
+  19 sbc  cargo submarine   (150) sneaky hauler: 500 lcm, 300 hcm, 900
+                                  food; no weapons
+  28 msb  missile sub       (230) carries 10 missiles
+  27 nm   nuc missile sub   (270) carries 20 missiles
+
+MISSILE SHIPS — carry missiles to launch with 'launch':
+  29 mb   missile boat      (180) 10 missiles, cheap, fast (40), fragile
+  30 mf   missile frigate   (280) 20 missiles
+  31 mc   missile cruiser   (290) 40 missiles, 6 guns, range 8
+  33 agc  aegis cruiser     (265) 32 missiles, 16 guns at range 1, 30
+                                  xlight planes  [anti-missile: not yet]
+
+CARRIERS — floating airfields.  Only carrier-capable planes land on
+them (see 'info plane-types'), and the carrier needs 50% efficiency to
+fly planes off.  Slots: fixed-wing / choppers / xlight.
+  20 cal  light carrier     (80)  20 / 20 / 4
+  21 car  aircraft carrier  (160) 40 / 40 / 10, speed 35
+  22 can  nuc carrier       (305) 60 / 4 / 20, speed 45, armor 100,
+                                  999 petrol and shells for its wing
+                                  [supply: not yet]
+
+SUPPORT
+  36 nsp  nuc supply ship   (360) 1500 lcm, 900 hcm, 999 petrol, food and
+                                  shells at speed 45  [supply: not yet]
+
+SEE ALSO
+  build  ship  navigate  load  fire  torpedo  sonar  assault  launch
+  plane-types  land-types  show

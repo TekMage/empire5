@@ -40,4 +40,5 @@ CONNECT SECTORS
     threshold food 0,0 2000 capital keeps 2000 food
 
 SEE ALSO
-  overview  syntax  sector-types  census  explore  threshold
+  overview  syntax  sector-types  ship-types  plane-types  land-types
+  census  explore  threshold

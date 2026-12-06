@@ -1,0 +1,95 @@
+LAND-TYPES — What Each Land Unit Is For
+
+  Use 'build l <sect> <type#>' to build one in any sector you own,
+  using the number in the first column.  'show land build' and
+  'show land stats' give the full numbers.  Tech is the minimum tech
+  level needed to build.
+
+  KEY: type#  sname  name  (tech)  mil  att/def — what it does / trade-offs
+       mil      soldiers it holds at 100%.  Losses cost efficiency.
+       att/def  combat strength at 100%: mil x the type's attack or
+                defence value (both grow a little with tech above the
+                type's).  Compare a sector's plain mil, which count 1
+                each (more in fortresses and mountains; see
+                'info attack').
+       [not yet]  the ability exists in 4.4.1 but this server doesn't
+                  do it yet.
+
+THE STATS THAT MATTER
+  spd     Marching speed: higher = less mobility per sector.  Rough
+          ground (mountains) costs more.  See 'info march'.
+  vis     How easily the unit is spotted.
+  spy     How far it sees ('llook').
+  frg     Artillery range (only units that can 'fire').
+  dam     Artillery damage per shot; needs guns and shells aboard.
+  Units need 40% efficiency to fight or fire.
+
+INFANTRY — the backbone.  Cheap, and good defenders.
+   1 linf light infantry    (40)  25   25/38   cheap early unit, can
+                                               assault from ships
+   2 inf  infantry          (50)  100  100/150 the standard: solid
+                                               defence, can assault
+   3 mtif motor inf         (190) 100  120/220 faster (33), no assault
+   4 mif  mech inf          (190) 100  150/250 best defensive infantry;
+                                               fast (33), no assault
+   5 mar  marines           (140) 100  140/240 THE amphibious unit: no
+                                               penalty assaulting from
+                                               ships (others fight at
+                                               half strength)
+
+ARMOR — hit hard, defend poorly.  Use them to attack, not to hold.
+   0 cav  cavalry           (30)  20   24/10   fast early scout
+  17 lar  lt armor          (150) 50   100/50  raider, scout; fast (42)
+  19 arm  armor             (170) 50   150/75  breakthrough; fast (33)
+  18 har  hvy armor         (120) 100  200/80  the biggest punch, but
+                                               slow (18)
+
+ARTILLERY — barely fight in melee; they shell from a distance with
+'fire', and fire back when nearby friends are shot at.  They need guns
+and shells aboard.
+  11 art  artillery         (35)  25   frg 8, dam 5, slow (18)
+  12 lat  lt artillery      (70)  25   frg 5, dam 3, fast (30): mobile
+                                       but weak
+  13 hat  hvy artillery     (100) 25   frg 11, dam 8, but slow (12)
+  14 mat  mech artillery    (200) 25   frg 8, dam 6, fast (35)
+  10 aau  aa unit           (70)  20   10/20   [shooting at planes:
+                                               not yet]
+
+SPECIAL
+  20 sec  security          (170) 50   50/100  hunts guerrillas: in a
+                                               sector with che, each
+                                               security soldier counts
+                                               triple, and kills che
+                                               before the fight (see
+                                               'info guerrilla')
+   8 spy  infiltrator       (40)  0    -       hard to spot; can sneak
+                                               ashore in an assault
+                                               without a fight
+   9 com  commando          (55)  0    -       same as infiltrator
+  21 rad  radar unit        (270) 10   -       a mobile radar: 'lradar'
+  15 eng  engineer          (130) 20   24/48   can assault
+                                               [building bridges, clearing
+                                               mines: not yet]
+  16 meng mech engineer     (260) 20   36/70   faster engineer; can
+                                               assault
+
+LOGISTICS — can't attack.
+   6 sup  supply            (50)  25   -       carries 200 shells, 300
+                                               petrol, 300 food; slows
+                                               down as it's damaged
+                                               [supplying others: not yet]
+   7 tra  train             (40)  990  -       freight train: 990 of
+                                               most goods, 12 land units, 5
+                                               xlight planes; rail only,
+                                               slow (10)
+                                               [supplying others: not yet]
+
+ASSAULTING FROM SHIPS
+  Only units that can assault (linf, inf, mar, spy, com, eng, meng)
+  may join an 'assault' from a ship, and only marines fight at full
+  strength there.  [Loading land units onto ships: not yet.  There is
+  no 'lload' command yet, so only units already aboard can assault.]
+
+SEE ALSO
+  build  land  march  army  attack  assault  fire  llook  lradar
+  guerrilla  ship-types  plane-types  show
