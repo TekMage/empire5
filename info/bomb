@@ -8,8 +8,10 @@ SYNTAX
 
 DESCRIPTION
   Sends planes on a bombing mission against a target sector. Planes
-  fly from wherever they're currently based, and must be within
-  range (see 'info fly'/'info wingadd' for how range/fuel work).
+  fly from wherever they're currently based and must get there and
+  back: twice the distance to the target must be within the plane's
+  range ("Plane #3 out of range (have:need)" otherwise).  The sortie
+  costs mobility for that distance as in 'info fly'.
 
   <plane-spec>   - plane uid ("5"), range ("0-5"), comma list ("2,14"),
                    "*" for all eligible planes, "~" for planes with no
@@ -42,8 +44,8 @@ DESCRIPTION
   least one ASW-capable plane -- non-ASW planes can't find it at all,
   matching 4.4.1's asw_shipsatxy() gate.
 
-  Planes require at least 40% efficiency to fly, and burn fuel making
-  the trip.
+  Planes require at least 40% efficiency to fly.  (4.4.1 also burns
+  petrol per sortie; this server doesn't yet.)
 
 KNOWN GAPS (v1)
   - The <commodity> argument is accepted for compatibility but has no

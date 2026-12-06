@@ -9,7 +9,11 @@ SYNTAX
 DESCRIPTION
   Moves one or more ships along a sequence of direction steps.
   Ships consume mobility with each step.  A ship must have at least
-  1 mobility point to move.
+  1 mobility point to move.  Each sector costs 480 / (speed + tech
+  bonus), with speed scaled by efficiency: a fast, efficient ship pays
+  a few points a sector, a landing ship about 10, and a damaged ship
+  much more.  The last step may take mobility below zero (down to
+  -127), and the ship then waits for updates to recover.
 
   <ship-spec>  - ship uid, range (0-5), comma list, * for all, ~ for
                  unassigned ships, or a fleet letter (see 'info fleetadd')

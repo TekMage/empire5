@@ -14,8 +14,12 @@ DESCRIPTION
                   wing assigned, or a single letter naming a wing
                   (see 'info wingadd' to group planes into a wing)
 
-  The destination must be within the plane's range.
-  Planes consume fuel (petrol) during flight.
+  The destination must be within the plane's range: its type's
+  range plus a little for tech above the type's (see the range
+  column of 'plane').  Planes below 40% efficiency can't fly.
+  Each flight costs 20 / efficiency * distance / range + 5 mobility
+  (so 5 to 25 at full efficiency); a plane can go out again only
+  while it has mobility left.
 
   Planes must land at a friendly airfield (type '*') at >=40% eff,
   unless they are dropped as paratroopers — OR aboard a friendly
