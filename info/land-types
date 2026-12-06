@@ -87,9 +87,11 @@ LOGISTICS — can't attack.
 ASSAULTING FROM SHIPS
   Only units that can assault (linf, inf, mar, spy, com, eng, meng)
   may join an 'assault' from a ship, and only marines fight at full
-  strength there.  [Loading land units onto ships: not yet.  There is
-  no 'lload' command yet, so only units already aboard can assault.]
+  strength there.  Put units aboard with 'load land' (see 'info
+  load'); heavy units only fit on supply ships.  Give units their
+  soldiers, food, guns and shells with 'lload' (see 'info lload').
 
 SEE ALSO
-  build  land  march  army  attack  assault  fire  llook  lradar
+  build  land  lload  load  march  army  attack  assault  fire  llook
+  lradar
   guerrilla  ship-types  plane-types  show

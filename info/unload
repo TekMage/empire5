@@ -6,6 +6,7 @@ SYNTAX
   unload <commodity> <ship-spec> <amount>
   unlo   <commodity> <ship-spec> <amount>
   unload plane <ship-spec> <plane-spec>
+  unload land  <ship-spec> <unit-spec>
 
 DESCRIPTION
   COMMODITIES: transfers goods from a ship's hold into the harbor
@@ -23,11 +24,16 @@ DESCRIPTION
   up sitting at the ship's current sector, free-standing again; use
   'fly' from there if it needs to go somewhere else.
 
+  LAND UNITS: 'unload land' puts units aboard a ship ashore.  Unlike
+  planes, the ship must be docked in your harbor (2% efficient); to
+  land on a hostile shore use 'assault' instead.
+
 EXAMPLE
+  unload land 27 *          put every unit aboard ship 27 ashore
   unload food 0 200         take 200 food off ship 0
   unload civ 1 50           disembark 50 civilians from ship 1
   unload oil * 100          unload up to 100 oil from every ship
   unload plane 14 5         take plane 5 off ship 14
 
 SEE ALSO
-  load  fly  recon  ship  navigate  build
+  load  lload  assault  fly  recon  ship  navigate  build

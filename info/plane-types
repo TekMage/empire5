@@ -16,7 +16,9 @@ THE STATS THAT MATTER
   fuel    Petrol burned per sortie, taken from the plane's base
           (sector, carrier or land unit).  No petrol, no flight.
   load    Bomb load: bombing damage is load x efficiency.  For cargo
-          planes it is also what they carry.
+          planes it is also what they carry.  Planes that are neither
+          bombers nor tactical can still bomb, but only toss a token
+          load (at most 1; see 'info bomb').
   att/def Air-to-air strength.  Fighters need both; bombers rely on
           def to survive interceptors.
   acc     Accuracy (lower is better in 4.4.1).

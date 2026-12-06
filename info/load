@@ -5,6 +5,7 @@ LOAD
 SYNTAX
   load <commodity> <ship-spec> <amount>
   load plane <ship-spec> <plane-spec>
+  load land  <ship-spec> <unit-spec>
 
 DESCRIPTION
   COMMODITIES: transfers goods from a harbor sector into a ship's
@@ -57,7 +58,25 @@ DESCRIPTION
   a specific carrier among several at the same sector).
 
   Use 'info ship'/'show ship' to find ship uids and types.
-  Use 'info unload' to take a commodity or plane back off.
+  LAND UNITS: 'load land' puts land units standing in the same harbor
+  aboard a ship.  The harbor must be yours and at least 2% efficient.
+    - Each ship type has room for a fixed number of units (the "ln"
+      column of 'show ship stats' / 'info ship-types'): landing ship
+      6, heavy cruiser and aa cruiser 4, frigate, troop transport,
+      cargo ship, most cruisers and battleships 2, destroyer 1.
+    - Only light units go aboard (most infantry, marines, artillery,
+      armor and specialists).  Heavy units such as heavy armor and
+      heavy artillery only fit on a (non-sub) supply ship: the cargo
+      ship or nuc supply ship.  Trains never load.
+    - Submarines have no unit room, but each can carry up to two
+      spies (infiltrators or commandos).
+    - A unit that is carrying other units can't be loaded.
+  Units aboard sail with the ship, can't march, attack or fire, and
+  go ashore with 'unload land' in a harbor, or fight their way ashore
+  with 'assault'.  Loading a unit ends its fortification.
+
+  Use 'info unload' to take a commodity, plane or unit back off, and
+  'info lload' to load things onto land units.
 
 EXAMPLE
   load food 0 500           load 500 food onto ship 0
@@ -65,9 +84,12 @@ EXAMPLE
                             cargo ship; a frigate would take none)
   load lcm * 50             load up to 50 LCM onto each ship in harbor
   load plane 14 5           load plane 5 onto ship 14 (same sector)
+  load land 27 0            put land unit 0 aboard ship 27
+  load land 27 3,5,8        put units 3, 5 and 8 aboard ship 27
   load plane 19 20-25       load planes 20-25 onto ship 19 (a missile
                             sub, say — only planes flagged MISSILE or
                             otherwise carrier-eligible actually fit)
 
 SEE ALSO
-  unload  fly  recon  tend  ship  navigate  build  harbor
+  unload  lload  assault  fly  recon  tend  ship  navigate  build
+  harbor  ship-types  land-types

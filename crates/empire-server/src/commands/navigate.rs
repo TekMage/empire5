@@ -312,6 +312,10 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                         "1 Warning: could not load planes aboard ship {}: {e}\n", ship.uid
                     )),
                 }
+                // Land units aboard (and their planes) sail along too.
+                out.push_str(&crate::subs::lndsub::carry_cargo_units(
+                    ctx.db, Some(ship.uid), None, ship.x, ship.y,
+                ).await);
             }
         }
     }

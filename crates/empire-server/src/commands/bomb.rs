@@ -43,7 +43,7 @@ use rand::rngs::StdRng;
 use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
 use crate::subs::aircombat::{air_combat, find_interceptors};
-use crate::subs::plnsub::{pln_capable, pln_bomb_eff, pln_fly_cost, pln_fuel, pln_range, plane_spec_matches};
+use crate::subs::plnsub::{is_bomber, pln_capable, pln_bomb_eff, pln_fly_cost, pln_fuel, pln_range, plane_spec_matches};
 use crate::subs::geo::map_dist;
 use crate::subs::damage::damage;
 use crate::subs::shpsub::shp_damage;
@@ -154,6 +154,17 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     if att_planes.is_empty() {
         return format!("{range_notes}a No planes could be fuelled.\n");
     }
+    // Planes that aren't bombers improvise: a token load at best.
+    for p in &att_planes {
+        if let Some(c) = chrs.get(p.plane_type as usize) {
+            if !is_bomber(c) {
+                range_notes.push_str(&format!(
+                    "1 Plane #{} ({}) isn't a bomber: its crew tosses what it can over the side\n",
+                    p.uid, c.name
+                ));
+            }
+        }
+    }
 
     // A submarine can only be pin-pointed by ASW-capable planes — matches
     // 4.4.1's ship_bomb(), which searches for subs via asw_shipsatxy()
@@ -230,8 +241,8 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Compute bombing damage — sum of all plane bomb loads
     // Use SmallRng (Send-safe) to avoid crossing await points with ThreadRng
     let mut rng = StdRng::from_entropy();
-    let total_bomb_eff: i32 = att_planes.iter().map(|p| {
-        let Some(chr) = chrs.get(p.plane_type as usize) else { return 0; };
+    let total_bomb_eff: f64 = att_planes.iter().map(|p| {
+        let Some(chr) = chrs.get(p.plane_type as usize) else { return 0.0; };
         pln_bomb_eff(p, chr)
     }).sum();
 
@@ -241,7 +252,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     if let Some(mut ship) = target_ship {
         // Pin-point bombing a ship is twice as accurate as area bombing a
         // sector — matches 4.4.1's `dam = 2 * pln_damage(...)` in ship_bomb().
-        let raw_damage = (total_bomb_eff as f64 * mult * 2.0) as i32;
+        let raw_damage = (total_bomb_eff * mult * 2.0).round() as i32;
         let dam = raw_damage.clamp(1, 100);
 
         let armor = ShipChr::for_type(ship.ship_type as usize).map(|c| c.armor).unwrap_or(0);
@@ -269,7 +280,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             out.push_str(&format!("1 Warning: error saving ship: {e}\n"));
         }
     } else {
-        let raw_damage = (total_bomb_eff as f64 * mult) as i32;
+        let raw_damage = (total_bomb_eff * mult).round() as i32;
         let bomb_pct = raw_damage.clamp(1, 100);
 
         // Re-read: interceptors based here have drawn petrol from it.

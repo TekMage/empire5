@@ -23,7 +23,7 @@
 // All functions are pure (no I/O, no DB).
 
 use empire_types::plane::{Plane, PLANE_MIN_EFF};
-use empire_types::plane_chr::PlaneChr;
+use empire_types::plane_chr::{PlaneChr, PlaneChrFlags};
 use super::damage;
 
 /// Minimum mobility required to fly a mission.
@@ -184,18 +184,36 @@ pub fn pln_damage(plane: &mut Plane, dam: i32) -> bool {
     plane.effic <= 0
 }
 
-/// Compute air-to-ground bombing effectiveness.
-///
-/// Formula (simplified from plnsub.c):
-///   `eff = (pchr.load * plane.effic) / 100`
-///
-/// Higher load = more bombs; scaled by current plane efficiency.
-pub fn pln_bomb_eff(plane: &Plane, pchr: &PlaneChr) -> i32 {
-    if plane.effic < PLANE_MIN_EFF {
-        return 0;
+/// Most an improvised bomber (a plane that is neither a bomber nor
+/// tactical) can drop: half the load of the weakest real bomber.
+pub const IMPROVISED_LOAD_MAX: f64 = 1.0;
+
+/// May this plane type bomb properly?  4.4.1 lets only P_B and P_T
+/// planes bomb; others here may still toss something over the side.
+pub fn is_bomber(pchr: &PlaneChr) -> bool {
+    pchr.flags.intersects(PlaneChrFlags::BOMBER | PlaneChrFlags::TACTICAL)
+}
+
+/// Bomb load a plane brings: its type's load for bombers and tactical
+/// planes; for anything else an improvised load (grenades out the
+/// window) of a quarter bomb plus a little for its cargo room, growing
+/// with tech above the type's, capped at IMPROVISED_LOAD_MAX.
+pub fn pln_bomb_load(plane: &Plane, pchr: &PlaneChr) -> f64 {
+    if is_bomber(pchr) {
+        return pchr.load as f64;
     }
-    let base = (pchr.load * plane.effic as i32) / 100;
-    base.max(0)
+    let tech_over = (plane.tech as i32 - pchr.tech).max(0) as f64;
+    ((0.25 + 0.05 * pchr.load.max(0) as f64) * (1.0 + tech_over / 200.0))
+        .min(IMPROVISED_LOAD_MAX)
+}
+
+/// Air-to-ground bombing effectiveness: bomb load scaled by efficiency.
+/// Simplified from pln_damage() in plnsub.c.
+pub fn pln_bomb_eff(plane: &Plane, pchr: &PlaneChr) -> f64 {
+    if plane.effic < PLANE_MIN_EFF {
+        return 0.0;
+    }
+    pln_bomb_load(plane, pchr) * plane.effic as f64 / 100.0
 }
 
 /// Compute intercept effectiveness for air-to-air combat.
@@ -309,14 +327,33 @@ mod tests {
     fn bomb_eff_full() {
         let plane = make_plane(100, 30);
         let chr = medium_bomber_chr(); // load = 4
-        assert_eq!(pln_bomb_eff(&plane, &chr), 4);
+        assert_eq!(pln_bomb_eff(&plane, &chr), 4.0);
     }
 
     #[test]
     fn bomb_eff_half_effic() {
         let plane = make_plane(50, 30);
         let chr = medium_bomber_chr(); // load = 4
-        assert_eq!(pln_bomb_eff(&plane, &chr), 2);
+        assert_eq!(pln_bomb_eff(&plane, &chr), 2.0);
+    }
+
+    #[test]
+    fn improvised_bombing_is_small_and_capped() {
+        let mut chr = medium_bomber_chr();
+        chr.flags = PlaneChrFlags::FIGHTER;
+        chr.load = 2;
+        chr.tech = 400;
+        let mut plane = make_plane(100, 30);
+        plane.tech = 400;
+        let base = pln_bomb_eff(&plane, &chr);
+        assert!((base - 0.35).abs() < 1e-9, "{base}");
+        plane.tech = 500;
+        assert!(pln_bomb_eff(&plane, &chr) > base);
+        // A tech-1000 cargo hauler still tops out below the weakest bomber.
+        chr.load = 16;
+        plane.tech = 1000;
+        assert_eq!(pln_bomb_eff(&plane, &chr), IMPROVISED_LOAD_MAX);
+        assert!(IMPROVISED_LOAD_MAX < 2.0);
     }
 
     #[test]

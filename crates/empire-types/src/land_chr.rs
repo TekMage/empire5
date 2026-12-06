@@ -340,4 +340,40 @@ impl LandChr {
     pub fn count() -> usize {
         LCHR.len()
     }
+
+    /// Per-commodity carrying capacity for this land unit type (0 if it
+    /// can't carry that item).  ref: land.config l_item[]
+    pub fn cargo_cap(&self, item: crate::commodity::Item) -> i16 {
+        let idx = LCHR.iter().position(|c| std::ptr::eq(c, self)).unwrap_or(usize::MAX);
+        LCHR_ITEMS.get(idx).map(|row| row[item as usize]).unwrap_or(0)
+    }
 }
+
+// Per-commodity carrying capacity, indexed like LCHR.
+// Columns: [civ, mil, she, gun, pet, iro, dus, bar, foo, oil, lcm, hcm, uw, rad]
+// Source: 4.4.1 land.config (third land-chr block).
+static LCHR_ITEMS: &[[i16; 14]] = &[
+    //  civ  mil  she  gun  pet  iro  dus  bar  foo  oil  lcm  hcm   uw  rad
+    [   0,  20,   0,   0,   0,   0,   0,   0,  12,   0,   0,   0,   0,   0], //  0 cav
+    [   0,  25,   1,   0,   0,   0,   0,   0,  15,   0,   0,   0,   0,   0], //  1 linf
+    [   0, 100,   0,   0,   0,   0,   0,   0,  24,   0,   0,   0,   0,   0], //  2 inf
+    [   0, 100,   8,   0,   0,   0,   0,   0,  60,   0,   0,   0,   0,   0], //  3 mtif
+    [   0, 100,   8,   0,   0,   0,   0,   0,  60,   0,   0,   0,   0,   0], //  4 mif
+    [   0, 100,   4,   0,   0,   0,   0,   0,  60,   0,   0,   0,   0,   0], //  5 mar
+    [   0,  25, 200,  10, 300, 100, 100,  10, 300,   0, 200, 100,   0,   0], //  6 sup
+    [   0, 990, 990, 200, 990, 500, 500, 100, 990, 990, 990, 990,   0, 150], //  7 tra
+    [   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0], //  8 spy
+    [   0,   0,   3,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0], //  9 com
+    [   0,  20,   5,   0,   0,   0,   0,   0,  12,   0,   0,   0,   0,   0], // 10 aau
+    [   0,  25,  40,  10,   0,   0,   0,   0,  24,   0,   0,   0,   0,   0], // 11 art
+    [   0,  25,  20,   6,   0,   0,   0,   0,  12,   0,   0,   0,   0,   0], // 12 lat
+    [   0,  25,  80,  12,   0,   0,   0,   0,  24,   0,   0,   0,   0,   0], // 13 hat
+    [   0,  25,  40,  10,   0,   0,   0,   0,  15,   0,   0,   0,   0,   0], // 14 mat
+    [   0,  20,   3,   0,   0,   0,   0,   0,  12,   0,   0,   0,   0,   0], // 15 eng
+    [   0,  20,   4,   0,   0,   0,   0,   0,  15,   0,   0,   0,   0,   0], // 16 meng
+    [   0,  50,   4,   0,   0,   0,   0,   0,  30,   0,   0,   0,   0,   0], // 17 lar
+    [   0, 100,   3,   0,   0,   0,   0,   0,  48,   0,   0,   0,   0,   0], // 18 har
+    [   0,  50,   4,   0,   0,   0,   0,   0,  30,   0,   0,   0,   0,   0], // 19 arm
+    [   0,  50,   4,   0,   0,   0,   0,   0,  30,   0,   0,   0,   0,   0], // 20 sec
+    [   0,  10,   0,   0,   0,   0,   0,   0,   7,   0,   0,   0,   0,   0], // 21 rad
+];

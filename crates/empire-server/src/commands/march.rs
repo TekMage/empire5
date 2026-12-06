@@ -72,10 +72,18 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         if !land_spec_matches(unit_spec, &unit) {
             continue;
         }
+        // Cannot march while riding another unit
+        if unit.carried_by_land >= 0 {
+            out.push_str(&format!(
+                "1 Unit {} is loaded on land unit {} -- cannot march\n",
+                unit.uid, unit.carried_by_land,
+            ));
+            continue;
+        }
         // Cannot march if loaded on a ship
         if unit.ship >= 0 {
             out.push_str(&format!(
-                "1 Unit {} is loaded on ship {} — cannot march\n",
+                "1 Unit {} is loaded on ship {} -- cannot march\n",
                 unit.uid, unit.ship,
             ));
             continue;
@@ -197,6 +205,11 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
             if let Err(e) = land_units::put(ctx.db, &unit).await {
                 out.push_str(&format!("1 Unit {}: save error: {e}\n", unit.uid));
+            } else {
+                // Units and planes riding this one (a train) go along.
+                out.push_str(&crate::subs::lndsub::carry_cargo_units(
+                    ctx.db, None, Some(unit.uid), unit.x, unit.y,
+                ).await);
             }
         }
     }

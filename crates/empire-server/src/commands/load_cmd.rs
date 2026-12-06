@@ -26,17 +26,20 @@
 // and that harbor must be ≥2% efficient. Loading/unloading *planes*
 // (see load_plane) has no harbor requirement -- only commodities do.
 
-use empire_db::{planes, sectors, ships};
+use empire_db::{land_units, planes, sectors, ships};
+use empire_types::land::LandUnit;
+use empire_types::land_chr::{LandChr, LandChrFlags};
 use empire_types::commodity::Item;
 use empire_types::plane::Plane;
 use empire_types::plane_chr::PlaneChr;
 use empire_types::sector::SectorType;
 use empire_types::ship::Ship;
-use empire_types::ship_chr::ShipChr;
+use empire_types::ship_chr::{ShipChr, ShipChrFlags};
 use super::ctx::CmdCtx;
 use crate::subs::shipcarry;
 use crate::subs::shpsub::ship_spec_matches;
 use crate::subs::plnsub::plane_spec_matches;
+use crate::subs::lndsub::land_spec_matches;
 
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     run_inner(args, ctx, false).await
@@ -55,6 +58,9 @@ async fn run_inner(args: &str, ctx: &CmdCtx<'_>, unload: bool) -> String {
 
     if parts[0].eq_ignore_ascii_case("plane") {
         return run_plane_load(&parts, ctx, unload).await;
+    }
+    if parts[0].eq_ignore_ascii_case("land") {
+        return run_land_load(&parts, ctx, unload).await;
     }
 
     let item = match Item::from_mnemonic(parts[0].chars().next().unwrap_or(' ')) {
@@ -346,6 +352,172 @@ async fn run_plane_load(parts: &[&str], ctx: &CmdCtx<'_>, unload: bool) -> Strin
     out
 }
 
+/// Can this unit go aboard a ship or another unit at all?
+/// ref: land_loadable() in load.c
+pub(crate) fn land_loadable(u: &LandUnit, all: &[LandUnit], out: &mut String) -> bool {
+    let name = LandChr::for_type(u.land_type as usize).map_or("unit", |c| c.name);
+    if u.ship >= 0 {
+        out.push_str(&format!("1 {name} #{} is already on ship #{}!\n", u.uid, u.ship));
+        return false;
+    }
+    if u.carried_by_land >= 0 {
+        out.push_str(&format!("1 {name} #{} is already on land unit #{}!\n", u.uid, u.carried_by_land));
+        return false;
+    }
+    if all.iter().any(|o| o.own != 0 && o.carried_by_land == u.uid) {
+        out.push_str(&format!("1 {name} #{} cannot be loaded since it is carrying units\n", u.uid));
+        return false;
+    }
+    if LandChr::for_type(u.land_type as usize).is_some_and(|c| c.flags.contains(LandChrFlags::HEAVY)) {
+        out.push_str(&format!("1 {name} #{} is too heavy to load.\n", u.uid));
+        return false;
+    }
+    true
+}
+
+/// `load land <ship-spec> <unit-spec>` / `unload land <ship-spec> <unit-spec>`.
+///
+/// ref: c_load() + load_land_ship() in load.c.  The ship must be in a
+/// harbor you own that is at least 2% efficient.  Light units go aboard
+/// any ship with land-unit room; other units only aboard a (non-sub)
+/// supply ship.  Subs with no land-unit room may carry up to two spies.
+async fn run_land_load(parts: &[&str], ctx: &CmdCtx<'_>, unload: bool) -> String {
+    let cmd_name = if unload { "unload" } else { "load" };
+    if parts.len() < 3 {
+        return format!("a Usage: {cmd_name} land <ship-spec> <unit-spec>\n");
+    }
+    let (ship_spec, unit_spec) = (parts[1], parts[2]);
+
+    let all_ships = match ships::get_all(ctx.db).await {
+        Ok(v) => v,
+        Err(e) => return format!("a DB error: {e}\n"),
+    };
+    let mut all_units = match land_units::get_all(ctx.db).await {
+        Ok(v) => v,
+        Err(e) => return format!("a DB error: {e}\n"),
+    };
+    let mut matching_ships: Vec<Ship> = all_ships
+        .into_iter()
+        .filter(|s| s.own != 0 && (s.own == ctx.cnum || ctx.is_deity))
+        .filter(|s| ship_spec_matches(ship_spec, s))
+        .collect();
+    matching_ships.sort_by_key(|s| s.uid);
+    if matching_ships.is_empty() {
+        return format!("1 No ships match '{ship_spec}'\n0 {cmd_name}\n");
+    }
+
+    let mut out = String::new();
+    let mut nships = 0;
+    for ship in &matching_ships {
+        let Some(mchr) = ShipChr::for_type(ship.ship_type as usize) else { continue };
+        let xy = ctx.format_xy(ship.x, ship.y);
+        let sname = format!("{} #{}", mchr.name, ship.uid);
+
+        // The ship must be docked.  ref: c_load()
+        let sect = match sectors::get_at(ctx.db, ship.x, ship.y).await {
+            Ok(Some(s)) => s,
+            _ => continue,
+        };
+        if sect.sector_type != SectorType::Harbor {
+            out.push_str(&format!("1 Sector {xy} is not a harbor.\n"));
+            continue;
+        }
+        if sect.own != ctx.cnum && !ctx.is_deity {
+            out.push_str(&format!("1 You don't own {xy}\n"));
+            continue;
+        }
+        if sect.effic < 2 {
+            out.push_str(&format!("1 The harbor at {xy} is not 2% efficient yet.\n"));
+            continue;
+        }
+
+        let is_sub = mchr.flags.contains(ShipChrFlags::SUBMARINE);
+        if mchr.nland == 0 && !is_sub {
+            out.push_str(&format!("1 {sname} cannot carry land units!\n"));
+            continue;
+        }
+        let spy_only = is_sub && mchr.nland == 0;
+        let room = if spy_only { 2 } else { mchr.nland as usize };
+        let supply_ship = mchr.flags.contains(ShipChrFlags::SUPPLY) && !is_sub;
+        let mut aboard = all_units.iter().filter(|u| u.own != 0 && u.ship == ship.uid).count();
+
+        let mut loaded = false;
+        for i in 0..all_units.len() {
+            let u = &all_units[i];
+            if u.own == 0 || (u.own != ctx.cnum && !ctx.is_deity) {
+                continue;
+            }
+            if !land_spec_matches(unit_spec, u) {
+                continue;
+            }
+            let Some(lchr) = LandChr::for_type(u.land_type as usize) else { continue };
+            let uname = format!("{} #{}", lchr.name, u.uid);
+            if unload {
+                if u.ship != ship.uid || u.carried_by_land >= 0 {
+                    continue;
+                }
+            } else {
+                if u.x != ship.x || u.y != ship.y {
+                    continue;
+                }
+                if !land_loadable(u, &all_units, &mut out) {
+                    continue;
+                }
+                if spy_only && !lchr.flags.contains(LandChrFlags::SPY) {
+                    out.push_str("1 Subs can only carry spy units.\n");
+                    continue;
+                }
+                if !lchr.flags.contains(LandChrFlags::LIGHT) && !supply_ship {
+                    out.push_str(&format!(
+                        "1 You can only load light units onto ships,\n\
+                         1 unless the ship is a non-sub supply ship\n\
+                         1 {uname} not loaded\n"
+                    ));
+                    continue;
+                }
+                if aboard >= room {
+                    out.push_str(&format!("1 {sname} doesn't have room for any more land units!\n"));
+                    break;
+                }
+            }
+
+            let u = &mut all_units[i];
+            if unload {
+                u.ship = -1;
+            } else {
+                u.ship = ship.uid;
+                u.harden = 0;
+                aboard += 1;
+            }
+            u.x = ship.x;
+            u.y = ship.y;
+            if let Err(e) = land_units::put(ctx.db, u).await {
+                out.push_str(&format!("1 {uname}: save error: {e}\n"));
+                continue;
+            }
+            out.push_str(&format!(
+                "1 {uname} {} {sname} at {xy}.\n",
+                if unload { "unloaded from" } else { "loaded onto" }
+            ));
+            loaded = true;
+        }
+        if loaded {
+            nships += 1;
+        }
+    }
+    if nships == 0 {
+        out.push_str("1 No ships affected\n");
+    } else {
+        out.push_str(&format!(
+            "1 {nships} ship{} {}loaded\n",
+            if nships == 1 { "" } else { "s" },
+            if unload { "un" } else { "" }
+        ));
+    }
+    out.push_str(&format!("0 {cmd_name}\n"));
+    out
+}
+
 fn matches_ship(uid: i32, spec: &str) -> bool {
     if spec.is_empty() || spec == "*" { return true; }
     if let Ok(n) = spec.parse::<i32>() { return uid == n; }
@@ -357,7 +529,7 @@ fn matches_ship(uid: i32, spec: &str) -> bool {
     true
 }
 
-fn parse_item_name(s: &str) -> Option<Item> {
+pub(crate) fn parse_item_name(s: &str) -> Option<Item> {
     let s_lc = s.to_lowercase();
     let all_items = [
         Item::Civil, Item::Milit, Item::Shell, Item::Gun, Item::Petrol,

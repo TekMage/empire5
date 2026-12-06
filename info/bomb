@@ -31,6 +31,14 @@ DESCRIPTION
   loads (scaled by their own efficiency) times a random 0.5x-1.5x
   multiplier, applied to the sector's efficiency.
 
+  Who can bomb: bombers (B) and tactical planes (T) drop their type's
+  full load.  Any other plane (transports, recon planes, pure
+  fighters like the F-22) can still go, but its crew only tosses
+  what it can over the side: a quarter of a bomb, plus a little for
+  the plane's cargo room, growing slowly with tech above the type's,
+  and never more than 1 -- half what the weakest real bomber
+  carries.  The mission report flags each such plane.
+
   Ship bombing ('ship <uid>'): same damage formula, but doubled --
   pin-point bombing a single ship is more accurate than carpet-bombing
   a whole sector, matching 4.4.1's precision-bombing bonus. You must

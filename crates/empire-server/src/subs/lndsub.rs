@@ -229,6 +229,52 @@ pub fn lnd_mobcost(unit: &LandUnit, lchr: &LandChr, sect: &Sector) -> f64 {
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
+/// Move everything a carrier holds to (`x`, `y`): land units aboard a
+/// ship (`ship_uid`) or riding a land unit (`land_uid`), and the planes
+/// on those units, one level down.  Called after a ship sails or a unit
+/// marches.  Returns error text, if any.
+pub async fn carry_cargo_units(
+    db: &empire_db::Db,
+    ship_uid: Option<i32>,
+    land_uid: Option<i32>,
+    x: empire_types::Coord,
+    y: empire_types::Coord,
+) -> String {
+    use empire_db::{land_units, planes};
+    let mut err = String::new();
+    let Ok(units) = land_units::get_all(db).await else { return err };
+    let Ok(all_planes) = planes::get_all(db).await else { return err };
+    let riders: Vec<LandUnit> = units
+        .into_iter()
+        .filter(|u| u.own != 0
+            && (ship_uid.is_some_and(|s| u.ship == s)
+                || land_uid.is_some_and(|l| u.carried_by_land == l)))
+        .collect();
+    for mut u in riders {
+        u.x = x;
+        u.y = y;
+        if let Err(e) = land_units::put(db, &u).await {
+            err.push_str(&format!("1 Unit #{}: save error: {e}\n", u.uid));
+        }
+        for p in all_planes.iter().filter(|p| p.own != 0 && p.land == u.uid) {
+            let mut p = p.clone();
+            p.x = x;
+            p.y = y;
+            let _ = planes::put(db, &p).await;
+        }
+    }
+    // Planes riding the carrier unit itself.
+    if let Some(l) = land_uid {
+        for p in all_planes.iter().filter(|p| p.own != 0 && p.land == l) {
+            let mut p = p.clone();
+            p.x = x;
+            p.y = y;
+            let _ = planes::put(db, &p).await;
+        }
+    }
+    err
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

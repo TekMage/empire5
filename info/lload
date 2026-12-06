@@ -1,0 +1,53 @@
+LLOAD
+  Load goods, land units or planes onto land units.  'lunload' takes
+  them back off.
+
+SYNTAX
+  lload <commodity> <unit-spec> <amount>
+  lload land  <unit-spec> <unit-spec>
+  lload plane <unit-spec> <plane-spec>
+  lunload <commodity> <unit-spec> <amount>
+  lunload land  <unit-spec> <unit-spec>
+  lunload plane <unit-spec> <plane-spec>
+
+DESCRIPTION
+  GOODS move between a land unit and the sector it stands in.  This
+  is how units get their soldiers, food, shells and guns: an
+  artillery unit can't 'fire' without guns and shells aboard, and a
+  unit with no military can't fight.
+
+  <amount> is how many to move.  A negative amount means "make the
+  unit hold exactly this many": 'lload m 4 -100' tops unit 4 up to
+  100 military (or unloads the extra).  Loading takes goods from the
+  sector, so it must be yours; loading military ends a unit's
+  fortification.  Each unit type holds only so much of each
+  commodity; for example:
+    infantry, marines, mech inf   100 mil
+    artillery                     25 mil, 40 shells, 10 guns
+    heavy artillery               25 mil, 80 shells, 12 guns
+    supply                        200 shells, 300 petrol, 300 food,
+                                  200 lcm, 100 hcm, and more
+    train                         990 of most goods
+  A unit that can't carry a commodity takes none.
+
+  LAND UNITS ride units with room for them -- trains carry 12.  The
+  units must stand in the same sector.  Heavy units, units already
+  aboard something, and units carrying units can't be loaded.  Units
+  riding a unit move with it when it marches and can't march
+  themselves.
+
+  PLANES: extra-light planes ride units with room for them (a train
+  carries 5, a radar unit 1).
+
+  To put land units on ships, use 'load land' (see 'info load').
+
+EXAMPLES
+  lload m 0 100             100 military onto unit 0
+  lload s 2 40              40 shells onto artillery unit 2
+  lload g 2 -10             top unit 2 up to 10 guns
+  lload land 3 2            put unit 2 aboard train 3
+  lunload land 3 *          take every unit off train 3
+  lunload f 0 20            put 20 of unit 0's food into its sector
+
+SEE ALSO
+  load  unload  land  march  fire  land-types
