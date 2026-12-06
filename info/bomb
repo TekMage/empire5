@@ -23,9 +23,27 @@ DESCRIPTION
   <ship-uid>     - pin-point a specific ship sitting AT <target-x,y>
                    instead of damaging the sector
 
-  Any interceptors based near the target scramble first (see 'info
-  fly' for how interception/air combat resolves) -- planes that don't
-  survive that pass never reach the target and do no damage.
+  Over the target the flight first meets flak, then any interceptors
+  based near the target (see 'info fly' for how air combat resolves).
+  Planes shot down or turned back never reach the target and do no
+  damage.
+
+FLAK
+  Flak comes from three sources, each firing once at every plane in
+  the flight:
+    - the sector's own guns, if its owner is Hostile or At War with
+      you: up to 14 guns, doubled and scaled by the owner's tech
+    - flak land units there (aa unit, 'info land-types') whose owner
+      is Hostile or At War: 1.5 guns per point of AA rating, scaled
+      by efficiency and tech
+    - surface ships there, same relations: every gun the ship can
+      fire at once (subs don't fire flak)
+  Units and ships each count as at most 14 guns in total.
+  Damage per plane is 3-10 times a factor that grows with the guns
+  minus the plane's defence (tactical planes dodge one gun better),
+  so a few guns barely scratch a bomber and 14 guns take 5-20%.
+  A plane knocked below 80% may abort and turn home; below 10% it is
+  shot down and lost.  Planes below 40% can't fly at all.
 
   Sector bombing: total damage is the sum of surviving planes' bomb
   loads (scaled by their own efficiency) times a random 0.5x-1.5x
@@ -63,10 +81,9 @@ KNOWN GAPS (v1)
     effect yet -- sector bombing always targets efficiency, never a
     specific stockpiled commodity (4.4.1's 'c' bomb-what mode).
   - No land-unit bombing mode yet (4.4.1's 'l' bomb-what mode).
-  - No flak: a targeted ship's own guns don't shoot back at the
-    bombers the way a fortress's guns do during 'fire'/navigate
-    gauntlet -- see 'info navigate' for the fort gauntlet that DOES
-    model return fire.
+  - Flak and interceptors only meet the flight over the target, not
+    over every sector on the way ('recon' and 'sweep' do get flak
+    along their route).
   - No strategic/nuclear bombing mode (4.4.1's 's' mission distinct
     from 'p' pinpoint) -- this command is 4.4.1's pinpoint bombing
     only.

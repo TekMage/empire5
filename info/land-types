@@ -52,8 +52,9 @@ and shells aboard.
                                        but weak
   13 hat  hvy artillery     (100) 25   frg 11, dam 8, but slow (12)
   14 mat  mech artillery    (200) 25   frg 8, dam 6, fast (35)
-  10 aau  aa unit           (70)  20   10/20   [shooting at planes:
-                                               not yet]
+  10 aau  aa unit           (70)  20   10/20   flak: fires on hostile
+                                               planes overhead (see
+                                               'info bomb')
 
 SPECIAL
   20 sec  security          (170) 50   50/100  hunts guerrillas: in a

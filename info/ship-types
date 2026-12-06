@@ -17,6 +17,9 @@ THE STATS THAT MATTER
           sinks fast; 80-100 can take a real pounding.
   frnge   Gun range in sectors (grows with tech).  0 = unarmed.
   glim    How many guns can fire at once: more guns, more damage.
+          They also fire flak at hostile planes overhead ('info bomb'),
+          so the aa cruiser (8) and aegis cruiser (16) are strong
+          air cover.
   visib   How easily others spot it.  Subs are 2-5, big ships 35+.
   vrnge   How far it sees.
   cargo   Each type has its own hold limits per commodity

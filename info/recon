@@ -53,9 +53,9 @@ KNOWN GAPS (v1)
   - No Anti-Sub Patrol report variant (a plane with ASW capability
     but no SPY capability gets the generic report, not a specialized
     submarine-patrol one).
-  - A single combined interception check happens at the destination
-    only, not per-hex flak/interception along the route (same
-    simplification 'bomb' already makes).
+  - Flak fires at the flight over every sector it enters (see 'info
+    bomb' for how flak works), but interceptors only rise once, at the
+    destination.
   - No news event is filed for recon missions (matches 4.4.1 — it
     doesn't file one either).
 

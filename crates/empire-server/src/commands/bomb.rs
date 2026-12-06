@@ -32,7 +32,9 @@
 //   ship's uid ('satellite'/'recon' with a SPY-flagged plane).
 
 use empire_db::{news, planes, sectors, ships};
+use empire_types::coords::Coord;
 use empire_types::news::NewsVerb;
+use empire_types::plane::{Plane, PLANE_MIN_EFF};
 use empire_types::plane_chr::{PlaneChr, PlaneChrFlags};
 use empire_types::sector::SectorType;
 use empire_types::ship_chr::{ShipChr, ShipChrFlags};
@@ -42,8 +44,8 @@ use rand::rngs::StdRng;
 
 use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
-use crate::subs::aircombat::{air_combat, find_interceptors};
-use crate::subs::plnsub::{is_bomber, pln_capable, pln_bomb_eff, pln_fly_cost, pln_fuel, pln_range, plane_spec_matches};
+use crate::subs::aircombat::{air_combat, find_interceptors, flak_over};
+use crate::subs::plnsub::{is_bomber, pln_capable, pln_bomb_eff, pln_fly_cost, pln_fuel, pln_put_or_kill, pln_range, plane_spec_matches};
 use crate::subs::geo::map_dist;
 use crate::subs::damage::damage;
 use crate::subs::shpsub::shp_damage;
@@ -193,6 +195,14 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     ));
     out.push_str(&format!("1 {} plane(s) airborne\n", att_planes.len()));
 
+    // Flak over the target, before the fighters get there.  Planes shot
+    // down or turned back go to `gone`.  ref: ac_encounter()
+    let mut gone: Vec<Plane> = Vec::new();
+    {
+        let mut rng = StdRng::from_entropy();
+        out.push_str(&flak_over(ctx.db, &mut att_planes, &mut gone, tx, ty, ctx.cnum, &mut rng).await);
+    }
+
     // Find interceptors at target
     let mut interceptors = match find_interceptors(
         ctx.db, tx, ty, ctx.cnum, ctx.world_x, ctx.world_y,
@@ -221,17 +231,21 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             lost_att, lost_def,
         ));
 
-        // Save interceptors (some may be destroyed)
+        // Save interceptors; destroyed ones are removed.
         for plane in &interceptors {
-            let _ = planes::put(ctx.db, plane).await;
+            pln_put_or_kill(ctx.db, plane).await;
         }
     }
 
     // Keep only surviving attackers
-    att_planes.retain(|p| p.effic > 0);
+    let (alive, dead): (Vec<Plane>, Vec<Plane>) =
+        att_planes.into_iter().partition(|p| p.effic >= PLANE_MIN_EFF);
+    att_planes = alive;
+    gone.extend(dead);
 
     if att_planes.is_empty() {
-        out.push_str("1 All attacking planes destroyed — bombing aborted.\n");
+        save_sortie(ctx, &gone, tx, ty).await;
+        out.push_str("1 No planes made it to the target -- bombing aborted.\n");
         out.push_str("0 bomb\n");
         return out;
     }
@@ -306,15 +320,23 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         }
     }
 
-    // Deduct fuel from attacking planes and save
-    for mut plane in att_planes {
-        let Some(chr) = chrs.get(plane.plane_type as usize) else { continue; };
-        // Sortie mobility for the distance out (ref: pln_arm)
-        let dist = map_dist(plane.x, plane.y, tx, ty, ctx.world_x, ctx.world_y);
-        pln_fly_cost(&mut plane, chr, dist, false);
-        let _ = planes::put(ctx.db, &plane).await;
-    }
+    gone.extend(att_planes);
+    save_sortie(ctx, &gone, tx, ty).await;
 
     out.push_str("0 bomb\n");
     out
+}
+
+/// Charge every plane that flew its sortie mobility and save it; planes
+/// shot down are removed.  ref: pln_arm(), pln_put()
+async fn save_sortie(ctx: &CmdCtx<'_>, flown: &[Plane], tx: Coord, ty: Coord) {
+    let chrs = PlaneChr::all();
+    for plane in flown {
+        let mut plane = plane.clone();
+        if let Some(chr) = chrs.get(plane.plane_type as usize) {
+            let dist = map_dist(plane.x, plane.y, tx, ty, ctx.world_x, ctx.world_y);
+            pln_fly_cost(&mut plane, chr, dist, false);
+        }
+        pln_put_or_kill(ctx.db, &plane).await;
+    }
 }

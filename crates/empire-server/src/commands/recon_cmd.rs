@@ -54,7 +54,7 @@ use rand::rngs::StdRng;
 use empire_db::{land_units, planes, sectors, ships};
 use empire_types::coords::Coord;
 use empire_types::land_chr::{LandChr, LandChrFlags};
-use empire_types::plane::Plane;
+use empire_types::plane::{Plane, PLANE_MIN_EFF};
 use empire_types::plane_chr::{PlaneChr, PlaneChrFlags};
 use empire_types::sector::SectorType;
 use empire_types::ship_chr::ShipChr;
@@ -62,10 +62,10 @@ use empire_types::ship_chr::ShipChr;
 use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
 use super::satellite_cmd::format_sect_row;
-use crate::subs::aircombat::{air_combat, find_interceptors};
+use crate::subs::aircombat::{air_combat, find_interceptors, flak_over};
 use crate::subs::geo::{dir_from_char, x_norm, y_norm, DIROFF, DIR_FIRST, DIR_LAST};
 use crate::subs::pathfind::find_path;
-use crate::subs::plnsub::{pln_capable, pln_fly_cost, pln_fuel, pln_range, plane_spec_matches};
+use crate::subs::plnsub::{pln_capable, pln_fly_cost, pln_fuel, pln_put_or_kill, pln_range, plane_spec_matches};
 
 pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
@@ -162,6 +162,10 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
 
     // Walk the path, reporting at every sector visited (including the
     // assembly point itself).
+    // Flak greets the flight over every hostile sector, ship or flak
+    // unit on the way; planes shot down or turned back drop out into
+    // `gone`.  ref: ac_encounter()
+    let mut gone: Vec<Plane> = Vec::new();
     let mut cx = ap_x;
     let mut cy = ap_y;
     report_sector(ctx, cx, cy, &spy_planes, &escort_planes, chrs, sweep_mode, &mut rng, &mut out).await;
@@ -170,6 +174,11 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
         let (dx, dy) = DIROFF[dir as usize];
         cx = x_norm(cx + dx, ctx.world_x);
         cy = y_norm(cy + dy, ctx.world_y);
+        out.push_str(&flak_over(ctx.db, &mut spy_planes, &mut gone, cx, cy, ctx.cnum, &mut rng).await);
+        out.push_str(&flak_over(ctx.db, &mut escort_planes, &mut gone, cx, cy, ctx.cnum, &mut rng).await);
+        if spy_planes.is_empty() && escort_planes.is_empty() {
+            break;
+        }
         report_sector(ctx, cx, cy, &spy_planes, &escort_planes, chrs, sweep_mode, &mut rng, &mut out).await;
     }
 
@@ -191,13 +200,20 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
             out.push_str(&format!("1 {line}\n"));
         }
         for plane in &interceptors {
-            let _ = planes::put(ctx.db, plane).await;
+            pln_put_or_kill(ctx.db, plane).await;
         }
     }
 
-    all_mission.retain(|p| p.effic > 0);
+    // Shot down planes are removed; aborted ones are back at their base.
+    let (alive, dead): (Vec<Plane>, Vec<Plane>) =
+        all_mission.into_iter().partition(|p| p.effic >= PLANE_MIN_EFF);
+    let mut all_mission = alive;
+    gone.extend(dead);
+    for plane in &gone {
+        pln_put_or_kill(ctx.db, plane).await;
+    }
     if all_mission.is_empty() {
-        out.push_str("1 All planes lost — no survivors to land.\n");
+        out.push_str("1 No planes left to land.\n");
         out.push_str(&format!("0 {trailer}\n"));
         return out;
     }

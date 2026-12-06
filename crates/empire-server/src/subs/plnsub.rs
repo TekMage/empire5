@@ -174,6 +174,16 @@ pub async fn pln_fuel(
 /// Returns true if the plane is destroyed (effic <= 0).
 ///
 /// Equivalent to `planedamage()` in damage.c.
+/// Save a plane, or remove it if it was destroyed (below 10%, the
+/// minimum to fly).  ref: pln_put1() / putplane()
+pub async fn pln_put_or_kill(db: &empire_db::Db, plane: &Plane) {
+    if plane.effic < PLANE_MIN_EFF {
+        let _ = empire_db::planes::delete(db, plane.uid).await;
+    } else {
+        let _ = empire_db::planes::put(db, plane).await;
+    }
+}
+
 pub fn pln_damage(plane: &mut Plane, dam: i32) -> bool {
     if dam <= 0 {
         return plane.effic <= 0;

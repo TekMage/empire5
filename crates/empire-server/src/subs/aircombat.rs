@@ -241,6 +241,185 @@ fn can_intercept(
     dist <= crate::subs::plnsub::pln_range(p, chr)
 }
 
+// ── Flak ──────────────────────────────────────────────────────────────────────
+
+/// Most flak guns that can fire from one source.  ref: FLAK_GUN_MAX
+pub const FLAK_GUN_MAX: f64 = 14.0;
+/// ref: flakscale in constants.c
+const FLAKSCALE: f64 = 1.75;
+
+/// Plane defence at its tech: +1 per 20 tech above the type, up to +10,
+/// for planes with any defence.  ref: pl_def() / PLN_ATTDEF
+pub fn pln_def(p: &Plane, chr: &PlaneChr) -> i32 {
+    let over = (p.tech as i32 - chr.tech).max(0);
+    chr.def + if chr.def != 0 { (over / 20).min(10) } else { 0 }
+}
+
+fn roundavg(v: f64, rng: &mut impl Rng) -> i32 {
+    let f = v.floor();
+    f as i32 + i32::from(rng.gen::<f64>() < v - f)
+}
+
+/// Flak damage to one plane from `guns` guns.  ref: ac_flak_dam()
+pub fn flak_dam(guns: i32, def: i32, tactical: bool, rng: &mut impl Rng) -> i32 {
+    const TABLE: [f64; 18] = [
+        0.132, 0.20, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.50, 0.55, 0.60,
+        0.65, 0.70, 0.75, 0.80, 0.85, 1.1305,
+    ];
+    let mut flak = guns - def;
+    if !tactical {
+        flak -= 1;
+    }
+    let mult = if flak > 8 {
+        TABLE[17]
+    } else if flak < -7 {
+        TABLE[0]
+    } else {
+        TABLE[(flak + 8) as usize]
+    } * FLAKSCALE;
+    (((rng.gen_range(1..=8) + 2) as f64 * mult) as i32).min(100)
+}
+
+/// Fire `guns` flak guns at every plane in the flight.  Planes shot down
+/// or forced to abort leave `planes` and go to `gone`.  ref: ac_fireflak()
+/// and ac_damage_plane() with flak set.
+fn fire_flak(
+    planes: &mut Vec<Plane>,
+    gone: &mut Vec<Plane>,
+    guns: i32,
+    out: &mut String,
+    rng: &mut impl Rng,
+) {
+    let chrs = PlaneChr::all();
+    let mut keep = Vec::with_capacity(planes.len());
+    for mut p in planes.drain(..) {
+        let Some(chr) = chrs.get(p.plane_type as usize) else { continue };
+        let tactical = chr.flags.contains(PlaneChrFlags::TACTICAL);
+        let n = flak_dam(guns, pln_def(&p, chr), tactical, rng);
+        let mut msg = String::new();
+        let mut away = false;
+        if n > 0 {
+            let eff = (p.effic as i32 - n).max(0);
+            if eff < PLANE_MIN_EFF as i32 {
+                msg = " -- shot down".into();
+                away = true;
+            } else if eff < 80 && rng.gen::<f64>() < (80 - eff) as f64 / 100.0 {
+                msg = format!(" -- aborted @{eff:2}%");
+                away = true;
+            }
+            p.effic = eff as i8;
+            p.mobil = (p.mobil as i32 - (32 + p.mobil as i32).min(n / 2)) as i8;
+        }
+        out.push_str(&format!("1     {} #{} takes {n}{msg}.\n", chr.name, p.uid));
+        if away { gone.push(p) } else { keep.push(p) }
+    }
+    *planes = keep;
+}
+
+/// Flak over (`x`, `y`) against `owner`'s planes: the sector's guns if
+/// its owner is hostile or at war, then flak land units, then ships.
+/// Removed planes (shot down or aborted) are moved to `gone`; the caller
+/// saves both lists.  ref: ac_doflak(), ac_landflak(), ac_shipflak()
+pub async fn flak_over(
+    db: &Db,
+    planes: &mut Vec<Plane>,
+    gone: &mut Vec<Plane>,
+    x: Coord,
+    y: Coord,
+    owner: u8,
+    rng: &mut impl Rng,
+) -> String {
+    use empire_db::relations::{self, Relation};
+    use empire_types::commodity::Item;
+    use empire_types::land_chr::{LandChr, LandChrFlags};
+    use empire_types::ship_chr::{ShipChr, ShipChrFlags};
+    use crate::subs::tech::techfact;
+
+    let mut out = String::new();
+    if planes.is_empty() {
+        return out;
+    }
+    async fn hostile(db: &Db, cn: u8, owner: u8) -> bool {
+        cn != 0
+            && cn != owner
+            && relations::get(db, cn, owner).await.unwrap_or(Relation::Neutral) <= Relation::Hostile
+    }
+
+    // The sector's own guns.
+    if let Ok(Some(sect)) = empire_db::sectors::get_at(db, x, y).await {
+        if hostile(db, sect.own, owner).await {
+            let tlev = empire_db::nations::get(db, sect.own as i32).await.ok().flatten()
+                .map(|n| n.tech).unwrap_or(0.0);
+            let gun = (sect.items.get(Item::Gun) as f64).min(FLAK_GUN_MAX);
+            let gun = roundavg(2.0 * gun * (50.0 + tlev) / (200.0 + tlev), rng);
+            if gun > 0 {
+                out.push_str(&format!("1 firing {gun} flak guns...\n"));
+                fire_flak(planes, gone, gun, &mut out, rng);
+            }
+        }
+    }
+
+    // Flak land units.
+    if !planes.is_empty() {
+        let (mut total, mut ngun) = (0.0, 0.0);
+        for u in empire_db::land_units::get_all(db).await.unwrap_or_default() {
+            if u.x != x || u.y != y || u.ship >= 0 || u.carried_by_land >= 0 {
+                continue;
+            }
+            let Some(lc) = LandChr::for_type(u.land_type as usize) else { continue };
+            if !lc.flags.contains(LandChrFlags::FLAK) || !hostile(db, u.own, owner).await {
+                continue;
+            }
+            let over = (u.tech as f64 - lc.tech as f64).max(0.0);
+            let aaf = ((lc.aaf as f64) * (1.0 + over.sqrt() / 100.0 * 3.0)).min(127.0) as i32;
+            if aaf == 0 {
+                continue;
+            }
+            let flak = aaf as f64 * 1.5 * u.effic as f64 / 100.0;
+            ngun += flak;
+            total += techfact(flak * 2.0, u.tech as f64);
+        }
+        if ngun > FLAK_GUN_MAX {
+            total *= FLAK_GUN_MAX / ngun;
+        }
+        let gun = roundavg(total, rng);
+        if gun > 0 {
+            out.push_str(&format!("1 Flak!  Land units firing {gun} flak guns...\n"));
+            fire_flak(planes, gone, gun, &mut out, rng);
+        }
+    }
+
+    // Ships (not subs): every usable gun.
+    if !planes.is_empty() {
+        let (mut total, mut ngun) = (0.0, 0.0);
+        for s in empire_db::ships::get_all(db).await.unwrap_or_default() {
+            if s.x != x || s.y != y {
+                continue;
+            }
+            let Some(mc) = ShipChr::for_type(s.ship_type as usize) else { continue };
+            if mc.flags.contains(ShipChrFlags::SUBMARINE) || !hostile(db, s.own, owner).await {
+                continue;
+            }
+            let gun = (s.items.get(Item::Gun) as i32).min(mc.glim);
+            if gun == 0 {
+                continue;
+            }
+            let flak = gun as f64 * s.effic as f64 / 100.0;
+            ngun += flak;
+            total += techfact(flak * 2.0, s.tech as f64);
+        }
+        if ngun > FLAK_GUN_MAX {
+            total *= FLAK_GUN_MAX / ngun;
+        }
+        let gun = roundavg(total, rng);
+        if gun > 0 {
+            out.push_str(&format!("1 Flak!  Ships firing {gun} flak guns...\n"));
+            fire_flak(planes, gone, gun, &mut out, rng);
+        }
+    }
+    out
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
@@ -269,6 +448,19 @@ mod tests {
         // but we can't guarantee it in 3 rounds — just verify no panic.
         let _log = air_combat(&mut atts, &mut defs, chrs, chrs, &mut rng);
         // Must still produce something even if empty
+    }
+
+    #[test]
+    fn flak_hurts_more_with_more_guns() {
+        let mut rng = rand::thread_rng();
+        let avg = |guns, rng: &mut rand::rngs::ThreadRng| {
+            (0..2000).map(|_| flak_dam(guns, 4, false, rng)).sum::<i32>() as f64 / 2000.0
+        };
+        let few = avg(2, &mut rng);
+        let many = avg(14, &mut rng);
+        // 2 guns vs def 4: table 0.35*1.75*6.5 ~ 4;  14 guns: 1.13*1.75*6.5 ~ 13
+        assert!(few > 2.5 && few < 5.5, "few={few}");
+        assert!(many > 11.0 && many < 15.0, "many={many}");
     }
 
     #[test]
