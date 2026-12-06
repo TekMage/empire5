@@ -100,6 +100,10 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     for missile in candidates {
         let Some(chr) = chrs.get(missile.plane_type as usize) else { continue };
+        // Fuel from its base (satellites burn petrol).  ref: pln_equip()
+        let mut one = vec![missile];
+        out.push_str(&crate::subs::plnsub::pln_fuel(ctx.db, &mut one, false).await);
+        let Some(missile) = one.pop() else { continue };
 
         if chr.flags.contains(PlaneChrFlags::MISSILE) {
             missile_attempts += 1;

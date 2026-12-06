@@ -65,7 +65,7 @@ use super::satellite_cmd::format_sect_row;
 use crate::subs::aircombat::{air_combat, find_interceptors};
 use crate::subs::geo::{dir_from_char, x_norm, y_norm, DIROFF, DIR_FIRST, DIR_LAST};
 use crate::subs::pathfind::find_path;
-use crate::subs::plnsub::{pln_capable, pln_fly_cost, pln_range, plane_spec_matches};
+use crate::subs::plnsub::{pln_capable, pln_fly_cost, pln_fuel, pln_range, plane_spec_matches};
 
 pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
@@ -145,6 +145,13 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
     escort_planes.retain(|p| in_range(p, &mut out));
     if spy_planes.is_empty() && escort_planes.is_empty() {
         out.push_str(&format!("1 No planes have the range for that route.\n0 {trailer}\n"));
+        return out;
+    }
+    // Fuel from each plane's base.  ref: pln_equip()
+    out.push_str(&pln_fuel(ctx.db, &mut spy_planes, false).await);
+    out.push_str(&pln_fuel(ctx.db, &mut escort_planes, false).await);
+    if spy_planes.is_empty() && escort_planes.is_empty() {
+        out.push_str(&format!("1 No planes could be fuelled.\n0 {trailer}\n"));
         return out;
     }
     let escort_uids: Vec<i32> = escort_planes.iter().map(|p| p.uid).collect();

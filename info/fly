@@ -20,6 +20,10 @@ DESCRIPTION
   Each flight costs 20 / efficiency * distance / range + 5 mobility
   (so 5 to 25 at full efficiency); a plane can go out again only
   while it has mobility left.
+  Every sortie (fly, bomb, recon, launching a satellite, and
+  interceptors scrambling) also burns the plane type's fuel in
+  petrol, taken from where the plane is based: the sector, the
+  carrier, or the land unit carrying it.  No petrol, no flight.
 
   Planes must land at a friendly airfield (type '*') at >=40% eff,
   unless they are dropped as paratroopers — OR aboard a friendly

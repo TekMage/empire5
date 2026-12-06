@@ -194,7 +194,7 @@ pub async fn find_interceptors(
     let all_planes = empire_db::planes::get_all(db).await?;
     let chrs = PlaneChr::all();
 
-    let interceptors = all_planes
+    let mut interceptors: Vec<Plane> = all_planes
         .into_iter()
         .filter(|p| can_intercept(p, chrs, tx, ty, attacker_cnum, world_x, world_y))
         .map(|mut p| {
@@ -206,6 +206,10 @@ pub async fn find_interceptors(
             p
         })
         .collect();
+
+    // Interceptors need petrol at their base too; those without stay
+    // grounded.  ref: mission_pln_equip() in ac_intercept()
+    crate::subs::plnsub::pln_fuel(db, &mut interceptors, true).await;
 
     Ok(interceptors)
 }

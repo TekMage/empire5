@@ -44,7 +44,7 @@ use empire_types::ship_chr::ShipChr;
 use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
 use crate::subs::geo::map_dist;
-use crate::subs::plnsub::{pln_capable, pln_fly_cost, pln_range, plane_spec_matches};
+use crate::subs::plnsub::{pln_capable, pln_fly_cost, pln_fuel, pln_range, plane_spec_matches};
 use crate::subs::shipcarry;
 
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
@@ -155,6 +155,16 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             continue;
         }
 
+        // Fuel from its base (ref: pln_equip)
+        let mut one = vec![plane];
+        let note = pln_fuel(ctx.db, &mut one, false).await;
+        let Some(p) = one.pop() else {
+            out.push_str(&note);
+            grounded += 1;
+            continue;
+        };
+        plane = p;
+
         // Sortie mobility (ref: pln_arm)
         pln_fly_cost(&mut plane, chr, dist, false);
 
@@ -184,6 +194,8 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         } else if sector_ok {
             plane.x = dx;
             plane.y = dy;
+            plane.ship = -1;
+            plane.land = -1;
             if let Err(e) = planes::put(ctx.db, &plane).await {
                 out.push_str(&format!("1 Plane #{}: save error: {e}\n", plane.uid));
             } else {

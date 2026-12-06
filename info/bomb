@@ -44,8 +44,11 @@ DESCRIPTION
   least one ASW-capable plane -- non-ASW planes can't find it at all,
   matching 4.4.1's asw_shipsatxy() gate.
 
-  Planes require at least 40% efficiency to fly.  (4.4.1 also burns
-  petrol per sortie; this server doesn't yet.)
+  Planes require at least 40% efficiency to fly, and each burns its
+  type's fuel in petrol (see the fuel column of 'show plane stats')
+  from the sector, ship or land unit it is based on.  Planes whose base
+  is out of petrol stay on the ground: "Plane #3 not enough petrol
+  there!".
 
 KNOWN GAPS (v1)
   - The <commodity> argument is accepted for compatibility but has no

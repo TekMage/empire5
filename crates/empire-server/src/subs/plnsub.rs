@@ -71,6 +71,105 @@ pub fn pln_fly_cost(plane: &mut Plane, pchr: &PlaneChr, dist: i32, escort: bool)
     plane.mobil = (plane.mobil as i32 - cost).max(-127) as i8;
 }
 
+/// Where a plane draws its petrol from: the carrier, the carrying land
+/// unit, or the sector it sits in.  ref: pln_equip()
+enum FuelBase {
+    Ship(i32),
+    Land(i32),
+    Sect(empire_types::Coord, empire_types::Coord),
+}
+
+fn fuel_base(p: &Plane) -> FuelBase {
+    if p.ship >= 0 {
+        FuelBase::Ship(p.ship)
+    } else if p.land >= 0 {
+        FuelBase::Land(p.land)
+    } else {
+        FuelBase::Sect(p.x, p.y)
+    }
+}
+
+/// Fuel the planes for a sortie: each takes its type's fuel in petrol
+/// from its base.  Planes whose base runs dry are dropped from `planes`,
+/// with a note for each in the returned text (lines prefixed "1 ").
+/// `quiet` drops them silently (interceptors).  ref: pln_equip(),
+/// mission_pln_equip()
+pub async fn pln_fuel(
+    db: &empire_db::Db,
+    planes: &mut Vec<Plane>,
+    quiet: bool,
+) -> String {
+    use empire_db::{land_units, sectors, ships};
+    use empire_types::commodity::Item;
+    use std::collections::HashMap;
+
+    let mut out = String::new();
+    // Bases are loaded once and written back once, so several planes on
+    // one airfield draw down the same stock.
+    let mut ship_cache: HashMap<i32, empire_types::Ship> = HashMap::new();
+    let mut land_cache: HashMap<i32, empire_types::LandUnit> = HashMap::new();
+    let mut sect_cache: HashMap<(empire_types::Coord, empire_types::Coord), empire_types::Sector> = HashMap::new();
+
+    let mut kept = Vec::with_capacity(planes.len());
+    for p in planes.drain(..) {
+        let need = PlaneChr::for_type(p.plane_type as usize).map(|c| c.fuel).unwrap_or(0);
+        if need <= 0 {
+            kept.push(p);
+            continue;
+        }
+        let items = match fuel_base(&p) {
+            FuelBase::Ship(uid) => {
+                if !ship_cache.contains_key(&uid) {
+                    if let Ok(Some(s)) = ships::get(db, uid).await {
+                        ship_cache.insert(uid, s);
+                    }
+                }
+                ship_cache.get_mut(&uid).map(|s| &mut s.items)
+            }
+            FuelBase::Land(uid) => {
+                if !land_cache.contains_key(&uid) {
+                    if let Ok(Some(u)) = land_units::get(db, uid).await {
+                        land_cache.insert(uid, u);
+                    }
+                }
+                land_cache.get_mut(&uid).map(|u| &mut u.items)
+            }
+            FuelBase::Sect(x, y) => {
+                let k = (x, y);
+                if !sect_cache.contains_key(&k) {
+                    if let Ok(Some(s)) = sectors::get_at(db, x, y).await {
+                        sect_cache.insert(k, s);
+                    }
+                }
+                sect_cache.get_mut(&k).map(|s| &mut s.items)
+            }
+        };
+        match items {
+            Some(items) if items.get(Item::Petrol) as i32 >= need => {
+                items.add(Item::Petrol, -(need as i16));
+                kept.push(p);
+            }
+            _ => {
+                if !quiet {
+                    out.push_str(&format!("1 Plane #{} not enough petrol there!\n", p.uid));
+                }
+            }
+        }
+    }
+    *planes = kept;
+
+    for s in ship_cache.values() {
+        let _ = ships::put(db, s).await;
+    }
+    for u in land_cache.values() {
+        let _ = land_units::put(db, u).await;
+    }
+    for s in sect_cache.values() {
+        let _ = sectors::put(db, s).await;
+    }
+    out
+}
+
 /// Apply `dam` percentage damage to the plane.
 /// Returns true if the plane is destroyed (effic <= 0).
 ///

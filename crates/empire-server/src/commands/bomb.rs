@@ -43,7 +43,7 @@ use rand::rngs::StdRng;
 use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
 use crate::subs::aircombat::{air_combat, find_interceptors};
-use crate::subs::plnsub::{pln_capable, pln_bomb_eff, pln_fly_cost, pln_range, plane_spec_matches};
+use crate::subs::plnsub::{pln_capable, pln_bomb_eff, pln_fly_cost, pln_fuel, pln_range, plane_spec_matches};
 use crate::subs::geo::map_dist;
 use crate::subs::damage::damage;
 use crate::subs::shpsub::shp_damage;
@@ -147,6 +147,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     if att_planes.is_empty() {
         return format!("{range_notes}a No capable planes in range match that specification.\n");
+    }
+
+    // Each bomber burns its fuel in petrol from its base.  ref: pln_equip()
+    range_notes.push_str(&pln_fuel(ctx.db, &mut att_planes, false).await);
+    if att_planes.is_empty() {
+        return format!("{range_notes}a No planes could be fuelled.\n");
     }
 
     // A submarine can only be pin-pointed by ASW-capable planes — matches
@@ -265,6 +271,11 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     } else {
         let raw_damage = (total_bomb_eff as f64 * mult) as i32;
         let bomb_pct = raw_damage.clamp(1, 100);
+
+        // Re-read: interceptors based here have drawn petrol from it.
+        if let Ok(Some(fresh)) = sectors::get_at(ctx.db, tx, ty).await {
+            target_sector = fresh;
+        }
 
         // Apply to sector efficiency
         let old_effic = target_sector.effic as i32;
