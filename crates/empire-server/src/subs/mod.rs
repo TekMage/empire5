@@ -30,6 +30,7 @@ pub mod plnsub;
 pub mod satsub;
 pub mod aircombat;
 pub mod attsub;
+pub mod combat;
 pub mod shipcarry;
 pub mod interdict;
 pub mod lookout;

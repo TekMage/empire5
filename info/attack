@@ -1,41 +1,82 @@
 ATTACK
-  Launch a ground assault on an enemy sector.
+  Take a sector by force from the sectors around it.
 
 SYNTAX
-  attack <target-x,y> <attacking-sects> [land-unit-spec]
-  atta   <target-x,y> <attacking-sects> [land-unit-spec]
+  attack <SECT> [<MIL>] [<UNITS>] [<MOVE>]
 
 DESCRIPTION
-  Attacks an adjacent enemy sector with military from one or more
-  of your neighboring sectors.  The result depends on relative
-  military strength, efficiency, and tech levels.
+  Attacks <SECT> with military from your sectors next to it and with
+  land units standing next to it.  The target can be an enemy sector
+  (you must be at war with its owner) or unowned land.  You can't
+  attack sea, sanctuaries or wasteland.
 
-  [land-unit-spec] optionally commits land units alongside the
-  sector militia: a uid, a uid range, a comma list, "*" for all
-  eligible units, "~" for units with no army assigned, or a single
-  letter naming an army (see 'info army'). Omit it to attack with
-  sector militia only.
+  <MIL> is how many military join from your adjacent sectors: a
+  number, taken from the sectors with the most to spare first, or *
+  for every one they can send.  Leave it out for *.  Each sector keeps
+  one soldier, and sends only as many as its mobility pays for: each
+  costs the mobility it takes to move one military into the target.
+  "Sector 3,1 has 12 mobility which can only support 20 mil" tells you
+  when mobility is the limit.
 
-  If the attack succeeds, you capture the sector.  It will have 0%
-  efficiency under your control initially.  The previous owner's
-  civilians and resources remain in the sector.
+  <UNITS> picks land units to join in, using a land unit spec: * for
+  all, an army letter, or unit numbers such as 3,7.  Leave it out (or
+  give "none") to attack with military only.  Units must stand in one
+  of your sectors (or an ally's) next to the target, can't be supply
+  units, and need mobility: any at all for easy ground, or the full
+  cost of marching in for rough ground such as mountains.
 
-  Attack strength scales with:
-    - number of attacking military
-    - efficiency of attacking sectors
-    - tech level of your nation
-    - land units committed (if any)
+  <MOVE> is what follows into the sector if you win: a number of the
+  surviving military, * for all that can (the default), or "none".
+  Moving in costs the source sectors mobility again.  Attacking land
+  units move in too, paying their march cost, unless <MOVE> is "none".
+  One soldier, or one unit if no soldier can, always moves in to hold
+  the sector.
 
-  Defense strength scales with:
-    - defending military
-    - sector efficiency and fortress bonus
-    - defender's tech level
+THE FIGHT
+  The battle is fought one casualty at a time, with odds set by the two
+  sides' strengths and rechecked every few dozen casualties.
 
-  Attacking costs military lives on both sides regardless of outcome.
+  Attack strength:
+    - each soldier counts 1, multiplied by the sector he attacks from:
+      an efficient fortress doubles it
+    - each land unit counts its military times its attack value
+      (higher with tech above its type's), times its efficiency, times
+      the sector it attacks from
+  Defence strength:
+    - each defending soldier, multiplied by the sector's strength:
+      up to 4 for a fortress or mountain, 2 for wilderness, capitals,
+      mines, banks and a few others, 1.5 for most, and lower in
+      inefficient sectors
+    - defending land units count their defence value the same way,
+      more when fortified
 
-EXAMPLE
-  attack 2,0 0,0            attack 2,0 from your capital
-  attack -2,2 -3,1 -1,1    attack from two adjacent sectors
+  Casualties come off loose military first, then the land unit with
+  the most military.  A unit below its retreat percentage may fail a
+  morale check: an attacking unit leaves the battlefield, a defending
+  one falls back to a neighbouring sector of its owner's.
+
+  Both sides' land units lose a little mobility for their losses, the
+  defending sector loses efficiency, and your attacking sectors lose
+  mobility for the troops they lost.
+
+WINNING
+  The sector is yours, with everything in it: civilians, goods, and
+  planes; the defender's units left there may be captured or blown up
+  by their crews.  The people may stay loyal to the old owner and raise
+  guerrillas (che) against you; see 'info happiness' and 'info
+  guerrilla'.  The old owner gets a telegram and the news reports it.
+
+NOT YET IN THIS SERVER
+  4.4.1 lets forts, ships, artillery and planes add support fire, lets
+  the defender's nearby units react, and treats taking a capital
+  specially.  None of that is here yet.
+
+EXAMPLES
+  attack 2,0                    every soldier that can, then move in
+  attack 2,0 50                 50 military
+  attack 2,0 50 *               50 military plus all units next to 2,0
+  attack 2,0 0 a                only the land units of army a
+  attack 2,0 * none none        all military, nobody moves in after
 
 SEE ALSO
-  march  bomb  fire  torpedo  army  relations  declare  census
+  assault   march   army   declare   relations   happiness   guerrilla
