@@ -624,7 +624,7 @@ async fn build_bridge_span(ctx: &CmdCtx<'_>, sect_spec: &str, direction: &str) -
         Ok(f) => f,
         Err(e) => return format!("a {e}\n"),
     };
-    let all_sectors = match sectors::get_all(ctx.db).await {
+    let mut all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
         Err(e) => return format!("a database error: {e}\n"),
     };
@@ -634,6 +634,8 @@ async fn build_bridge_span(ctx: &CmdCtx<'_>, sect_spec: &str, direction: &str) -
     let wx = ctx.world_x;
     let wy = ctx.world_y;
 
+    // Money left as spans are paid for: one command may build several.
+    let mut money = ctx.nat.money;
     for mut sp in all_sectors.clone() {
         if sp.own != ctx.cnum && !ctx.is_deity { continue; }
         if sp.own == 0 { continue; }
@@ -660,7 +662,7 @@ async fn build_bridge_span(ctx: &CmdCtx<'_>, sect_spec: &str, direction: &str) -
             continue;
         }
         // Check cash
-        if ctx.nat.money < BSPAN_CASH_REQ as i32 {
+        if money < BSPAN_CASH_REQ as i32 {
             out.push_str(&format!("1 Not enough money (need ${:.0})\n", BSPAN_CASH_REQ));
             break;
         }
@@ -715,9 +717,14 @@ async fn build_bridge_span(ctx: &CmdCtx<'_>, sect_spec: &str, direction: &str) -
             continue;
         }
         // Deduct cash from nation
+        money = (money as f64 - BSPAN_CASH_REQ) as i32;
         let mut nat = ctx.nat.clone();
-        nat.money = (nat.money as f64 - BSPAN_CASH_REQ) as i32;
+        nat.money = money;
         let _ = empire_db::nations::put(ctx.db, &nat).await;
+        // Later bridge heads must see this sea sector as bridged already.
+        if let Some(t) = all_sectors.iter_mut().find(|s| s.x == tx && s.y == ty) {
+            *t = new_span;
+        }
 
         out.push_str(&format!(
             "1 Bridge span built over {}\n",

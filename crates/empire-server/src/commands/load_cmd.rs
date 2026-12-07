@@ -87,7 +87,7 @@ async fn run_inner(args: &str, ctx: &CmdCtx<'_>, unload: bool) -> String {
         Ok(v) => v,
         Err(e) => return format!("a database error: {e}\n"),
     };
-    let all_sectors = match sectors::get_all(ctx.db).await {
+    let mut all_sectors = match sectors::get_all(ctx.db).await {
         Ok(v) => v,
         Err(e) => return format!("a database error: {e}\n"),
     };
@@ -149,9 +149,15 @@ async fn run_inner(args: &str, ctx: &CmdCtx<'_>, unload: bool) -> String {
 
         let actual = if unload {
             // Move from ship to sector
-            let can_move = ship_have.min(amount);
-            if can_move <= 0 {
+            if ship_have <= 0 {
                 out.push_str(&format!("1 Ship {} has no {}\n", ship.uid, item.name()));
+                continue;
+            }
+            // A sector holds at most 9999 of anything.  ref: move_amount()
+            let can_move = ship_have.min(amount).min(9999 - sect_have);
+            if can_move <= 0 {
+                let xy = ctx.format_xy(sx, sy);
+                out.push_str(&format!("1 {xy} can't hold any more {}\n", item.name()));
                 continue;
             }
             ship.items.set(item, ship_have - can_move);
@@ -194,6 +200,11 @@ async fn run_inner(args: &str, ctx: &CmdCtx<'_>, unload: bool) -> String {
         if let Err(e) = sectors::put(ctx.db, &sect).await {
             out.push_str(&format!("1 Sector save error: {e}\n"));
             continue;
+        }
+        // Several ships may share this harbor: the next one must see what
+        // this one took or left, not the amounts from before the command.
+        if let Some(h) = all_sectors.iter_mut().find(|s| s.x == sx && s.y == sy) {
+            *h = sect;
         }
 
         let xy = ctx.format_xy(sx, sy);
