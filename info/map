@@ -9,8 +9,19 @@ SYNTAX
 DESCRIPTION
   Draws a map of the given area.  Each cell shows the sector's
   designation character.  Sectors you own show their type letter
-  (c=capital, a=agri, g=gold, h=harbor, etc).  Unknown terrain
-  shows '?'.  Sea is '.', mountains are '^'.
+  (c=capital, a=agri, g=gold, h=harbor, etc).
+
+  What the other symbols mean:
+    -   wilderness      unowned ones are free to claim ('explore')
+    ~   plains          likewise
+    ^   mountain        can't be explored or assaulted
+    \   wasteland       useless: can't be claimed or attacked
+    .   sea
+    ?   land another country owns (you can't see its type)
+        (blank)  not seen yet
+
+  Your own wilderness shows '-' too: 'census' tells you what's yours.
+  Land out of sight shows what you saw last time.
 
   All three variants (map/bmap/smap) behave identically.
 
@@ -29,4 +40,4 @@ EXAMPLE
   map 0,0:5                 5 sectors out from capital
 
 SEE ALSO
-  census  sector-types  explore  btu
+  census  sector-types  explore  strategy  btu

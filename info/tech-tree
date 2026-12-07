@@ -30,6 +30,25 @@ HOW LEVELS WORK
   At default age_rate=96 and etu=96: about 1% of your level decays
   per update.  Keep producing to stay ahead of decay.
 
+INPUTS MUST BE IN THE SECTOR ITSELF
+  A library, tech center, research lab or park uses only what is in
+  its OWN stockpile when the update runs.  LCM, oil and dust sitting in
+  your capital do nothing for a tech center three sectors away: it
+  makes nothing ('prod' shows what it uses against the max it could
+  make if supplied).  Give each one
+  thresholds so distribution brings its inputs in, e.g.
+
+    threshold lcm *?des=t 300
+    threshold oil *?des=t 150
+    threshold dust *?des=t 30
+    threshold lcm *?des=l 100
+
+  and give your mines, oil fields and lcm plants thresholds so they
+  ship their output to the distribution center in the first place
+  (see 'info threshold').  Distribution runs AFTER production in the
+  update, so what arrives this update is used the next one: keep a
+  stock ahead rather than relying on just-in-time delivery.
+
 THE CHAIN: WHAT GOES WHERE
   Step 1 — BUILD LCM (light manufacturing 'j')
     Iron mines (m) -> LCM plants (j) -> light construction materials
@@ -47,13 +66,13 @@ THE CHAIN: WHAT GOES WHERE
 
   Step 3 — BUILD TECH CENTERS (t) once edu >= 5
     Sector:   technical center (t)
-    Consumes: 1 dust + 5 oil + 10 LCM per unit produced
+    Consumes: 1 dust + 5 oil + 10 LCM per unit produced, plus $300
     Requires: education >= 5 to produce anything
     Technology accumulates directly — no averaging.
 
   Step 3 — BUILD RESEARCH LABS (r) once edu >= 5
     Sector:   research lab (r)
-    Consumes: 1 dust + 5 oil + 10 LCM per unit produced (same as tech)
+    Consumes: 1 dust + 5 oil + 10 LCM per unit produced, plus $90
     Requires: education >= 5 to produce anything
     Research accumulates directly — no averaging.
 
@@ -154,3 +173,4 @@ WHAT TO BUILD FIRST
 
 SEE ALSO
   info happiness   info sector-types   info production   show product
+  info threshold   info strategy

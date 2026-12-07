@@ -43,8 +43,12 @@ GETTING STARTED
   2. resource *        find best sites for mines/farms
   3. des X,Y a         designate agribusiness for food
   4. threshold food * 30    ensure food in all sectors
-  5. explore           expand your territory
-  6. update            check when next update is
+  5. explore           expand your territory, starting now
+  6. threshold         give producers and consumers thresholds,
+                       or nothing moves (see info threshold)
+  7. update            check when next update is
+
+  'info strategy' explains what to do first, and why.
 
 SEE ALSO
-  basics  syntax  sector-types  quick-ref  census  nation
+  basics  strategy  syntax  sector-types  quick-ref  census  nation

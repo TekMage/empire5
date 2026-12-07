@@ -1,0 +1,91 @@
+STRATEGY — An Early-Game Playbook
+
+  The first few updates decide how fast your country grows.  This page
+  gives one order of play that works; 'info basics' has the commands.
+
+1. CLAIM LAND AT ONCE
+  Land you don't own produces nothing for you, and your neighbours
+  are claiming it too.  Before your first update:
+
+    map *                   look around (see 'info map' for symbols)
+    resource *              where the iron, gold, oil and good soil are
+    explore 0,0 jj civ 10   walk civilians out to claim land
+
+  On the map, '-' (wilderness) and '~' (plains) that nobody owns are
+  yours for the taking.  Every unowned sector an explore passes
+  through becomes yours; the civilians stay where the path ends.
+  Explore from sectors with mobility and civilians to spare, and
+  keep going every update until your island is full.
+
+2. FOOD, THEN THE RAW MATERIALS FOR TECHNOLOGY
+  Designate by what the ground holds ('resource *'):
+
+    a  agribusiness   high fert         food: comes first, always
+    m  iron mine      high min          iron, for lcm and hcm
+    j  lcm plant      anywhere          iron -> lcm, which nearly
+                                        everything needs
+    o  oil field      high ocontent     oil
+    g  gold mine      high gold         dust
+
+  Oil and dust feed tech centers and research labs (with lcm), so
+  start them early, before gold bars or military.  Then add a
+  library (l) for education, and once education reaches 5, a tech
+  center (t).  See 'info tech-tree'.
+
+3. MAKE THE GOODS MOVE
+  Nothing moves between your sectors unless you set thresholds.  A
+  sector with no threshold for an item keeps every unit of it: a mine
+  with no iron threshold just piles iron up while your lcm plant
+  starves.  So give every sector a threshold for what it makes and
+  for what it uses:
+
+    threshold iron *?des=m 1       mines ship out all but 1 iron
+    threshold oil *?des=o 1        oil fields ship out their oil
+    threshold dust *?des=g 1       gold mines ship out their dust
+    threshold iron *?des=j 200     lcm plants keep 200 iron
+    threshold lcm *?des=t 300      tech centers keep their inputs ...
+    threshold oil *?des=t 150
+    threshold dust *?des=t 30
+    threshold food * 30            everyone eats
+
+  Surplus goes to the sector's distribution center (the capital
+  unless you 'distribute' elsewhere), and sectors below a threshold
+  draw from it.  Distribution runs after production in the update, so
+  goods arriving this update are used the next one: keep a little
+  stock ahead.  See 'info threshold'.
+
+4. ONE ISLAND, THEN FERRY
+  Fill your home island first: exploring is cheap and distribution
+  ties it together.  Then go overseas:
+
+    a. Designate a coastal sector a harbor (h) and let it build up.
+    b. Build ships there ('info ship-types'): a landing ship or cargo
+       ship to carry military and civilians.
+    c. Load military ('load mil <ship> <n>'), sail next to an unowned
+       coastal sector on the next island, and 'assault' it.  Unowned
+       land has no defenders, so any troops take it.
+    d. Designate the new sector a harbor.  Once it has some
+       efficiency, ships can unload civilians and food there, and you
+       explore inland from it.
+    e. Distribution only runs over land you own, so it doesn't cross
+       the water.  Give each island its own center: make a warehouse
+       (w) or the harbor the center with 'distribute', and carry
+       goods between islands by ship.
+
+5. MILITARY WHEN YOU NEED IT
+  Soldiers produce nothing.  Raise them when a neighbour gets close,
+  or when you're ready to take land by force: an enlistment center
+  (e), then 'demobilize' and 'enlist' (see 'info basics').
+  Technology decides what you can build: guns, shells and petrol
+  need tech 20.
+
+COMMON EARLY MISTAKES
+  - No threshold on producers: goods never leave the mine.
+  - A tech center or library with no lcm/oil/dust in its own sector:
+    it produces nothing, even if the capital is full of them.
+  - Too little food: civilians starve and stop growing.
+  - Waiting to explore: the best land goes to whoever claims it first.
+
+SEE ALSO
+  basics  explore  threshold  distribute  tech-tree  map  assault
+  sector-types  ship-types

@@ -16,6 +16,27 @@ DESCRIPTION
   A sector will import from its distribution center if below
   threshold, and export the surplus above threshold to the center.
 
+NO THRESHOLD MEANS THE ITEM NEVER MOVES
+  Distribution only handles items a sector has a threshold for.  With
+  no threshold (or 0) the item is neither shipped out nor brought in,
+  silently.  This is the most common early trap: an iron mine with no
+  iron threshold keeps every ton it digs, and the lcm plant waiting
+  for it gets nothing.  So set thresholds on both ends:
+
+    producers   a small threshold, so they ship out the rest:
+                  threshold iron *?des=m 1
+    consumers   the stock they need to keep working:
+                  threshold iron *?des=j 200
+                  threshold lcm *?des=t 300
+
+  'deliver <item> <sects> <amount> $' sets this same threshold, so
+  either command works.
+
+  Moving goods costs the moving sector mobility, and only runs over
+  land you own, so each island needs its own distribution center
+  (see 'info distribute').  Distribution runs after production in
+  the update: goods brought in this update are used the next.
+
   <sects> accepts the full sector spec syntax including realm numbers
   (#N) and designation conditions (?des=X).  The ?des=X condition must
   be attached directly to the spec with no space.
@@ -33,6 +54,7 @@ EXAMPLE
   threshold iron #1?des=m 200    keep 200 iron in realm 1 iron mines
   threshold lcm *?des=k 500      keep 500 lcm in all lcm factories
   threshold food *?des=a 50      keep 50 food in all agribusiness
+  threshold oil *?des=o 1        oil fields ship out all but 1 oil
 
 SEE ALSO
-  distribute  deliver  realm  syntax  commodity  census
+  distribute  deliver  realm  syntax  commodity  census  strategy

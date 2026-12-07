@@ -24,9 +24,12 @@ BUILD YOUR ECONOMY
     - LCM + tech center (t) + research (r) → technology
     - Gold mine (g) → dust → treasury income
 
-GROW YOUR TERRITORY
+GROW YOUR TERRITORY — start right away
     explore 0,0 j civ 10    send civilians to claim new sectors
     explore 0,0 jj civ 5    two sectors east
+  Unowned '-' and '~' sectors on your map are free to claim.  Claim
+  your island before your neighbours do; then build a harbor and
+  ships and settle the next one ('info strategy').
 
 BUILD A MILITARY
     des 1,-3 e              designate an enlistment center
@@ -38,7 +41,12 @@ CONNECT SECTORS
     distribute * 0,0        all sectors distribute to capital
     threshold food * 30     each sector keeps 30 food minimum
     threshold food 0,0 2000 capital keeps 2000 food
+    threshold iron *?des=m 1    mines ship their iron out
+    threshold oil *?des=o 1     oil fields ship their oil out
+    threshold lcm *?des=t 300   tech centers keep lcm to work with
+  An item a sector has no threshold for never moves in or out of it,
+  so producers need a (small) threshold too.  See 'info threshold'.
 
 SEE ALSO
-  overview  syntax  sector-types  ship-types  plane-types  land-types
-  census  explore  threshold
+  strategy  overview  syntax  sector-types  ship-types  plane-types
+  land-types  census  explore  threshold  tech-tree

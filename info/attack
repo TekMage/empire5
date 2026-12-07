@@ -8,7 +8,9 @@ DESCRIPTION
   Attacks <SECT> with military from your sectors next to it and with
   land units standing next to it.  The target can be an enemy sector
   (you must be at war with its owner) or unowned land.  You can't
-  attack sea, sanctuaries or wasteland.
+  attack sea, sanctuaries or wasteland.  Unowned land has no
+  defenders, so one soldier takes it, though 'explore' claims it
+  without risking anyone.
 
   <MIL> is how many military join from your adjacent sectors: a
   number, taken from the sectors with the most to spare first, or *

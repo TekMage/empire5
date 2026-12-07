@@ -5,6 +5,7 @@ INTRO — Empire 5 Help Index
 GETTING STARTED
   overview        What is Empire and how to play
   basics          First steps: economy, exploration, military
+  strategy        Early-game playbook: what to do first and why
   quick-ref       One-page command cheat sheet
   syntax          Sector specs, conditionals, directions
 
@@ -74,4 +75,4 @@ UTILITIES
   info            This help system
 
 SEE ALSO
-  overview  basics  quick-ref  syntax
+  overview  basics  strategy  quick-ref  syntax
