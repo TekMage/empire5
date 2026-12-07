@@ -13,7 +13,8 @@ STRATEGY — An Early-Game Playbook
 
   On the map, '-' (wilderness) and '~' (plains) that nobody owns are
   yours for the taking.  Every unowned sector an explore passes
-  through becomes yours; the civilians stay where the path ends.
+  through becomes yours, and the civilians are shared out among them:
+  'explore 0,0 jjjj civ 40' settles four sectors with 10 each.
   Explore from sectors with mobility and civilians to spare, and
   keep going every update until your island is full.
 

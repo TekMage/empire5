@@ -17,15 +17,18 @@
 // The player specifies a starting sector they own, a direction path (u=UR,
 // j=R, n=DR, b=DL, g=L, y=UL, h=stop), a commodity type (civ, food, mil,
 // etc.) and an amount.  The commodity is moved step by step along the path.
-// Any unowned wilderness or plain sector touched becomes the player's.
-// Sea, mountain, and occupied enemy sectors cannot be entered.
+// Every unowned sector passed becomes the player's, and the explorers are
+// shared out evenly among them (rest in the last one) -- an extension of
+// 4.4.1, which claims only the end sector.  Never more sectors are claimed
+// than there are explorers.  Only civs and mil explore, as in 4.4.1.
+// Sea, wasteland, sanctuary and other countries' sectors cannot be
+// entered; mountains can, at their (high) mobility cost.
 //
 // Mobility cost: each step costs the destination sector's terrain movement
 // cost (Sector::mcost — scaled by its efficiency and discounted by any road
 // built there, so highways/bridges at high efficiency are cheap or free).  The walk
 // stops as soon as the source sector can't afford the next step, mirroring
 // 4.4.1's move_ground() — mobility never goes negative.
-// The moved commodity arrives in the final (destination) sector.
 
 use empire_db::sectors;
 use empire_types::commodity::Item;
@@ -71,25 +74,39 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         return format!("a You don't own {rel_x},{rel_y}\n");
     }
 
-    // Check source has enough of the commodity
-    let have = src.items.get(item);
-    if have < amount {
-        return format!(
-            "a {rel_x},{rel_y} has only {have} {}, need {amount}\n",
-            item.name()
-        );
+    // Only people explore.  ref: explo()
+    if item != Item::Civil && item != Item::Milit {
+        return "a You can only explore with civs and mil.\n".to_string();
     }
+    if item == Item::Civil && src.old_own != src.own {
+        return "a You can't explore with conquered populace!\n".to_string();
+    }
+    let have = src.items.get(item);
+    if have <= 0 {
+        return format!("a No {} in {rel_x},{rel_y}\n", item.name());
+    }
+    let mut out = String::new();
+    let amount = if amount > have {
+        out.push_str(&format!("1 Only exploring with {have}.\n"));
+        have
+    } else {
+        amount
+    };
 
     if src.mobil <= 0 {
         return format!("a No mobility in {rel_x},{rel_y}\n");
     }
 
-    // Parse path string and walk it
-    let mut out = String::new();
+    // Walk the path first, without changing anything: which sectors we
+    // pass, which we claim, and where we stop.  Every unowned sector on
+    // the way is claimed (this server's extension of 4.4.1, which claims
+    // only the end), but never more sectors than there are people to
+    // leave in them.
     let mut cur_x = abs_x;
     let mut cur_y = abs_y;
-    let mut steps = 0i8;
+    let mut steps = 0i32;
     let mut mobility_left = src.mobil as f64;
+    let mut claims: Vec<empire_types::sector::Sector> = Vec::new();
 
     for ch in path_str.chars() {
         if ch == 'h' { break; } // stop
@@ -109,22 +126,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             Ok(None)    => { out.push_str("1 Off the world\n"); break; }
             Err(e)      => { out.push_str(&format!("a DB error: {e}\n")); break; }
         };
-
         let dest_rel = ctx.format_xy(dest.x, dest.y);
 
-        match dest.sector_type {
-            SectorType::Sea => {
-                out.push_str(&format!("1 {dest_rel} is ocean — can't explore there\n"));
-                break;
-            }
-            SectorType::Mountain => {
-                out.push_str(&format!("1 {dest_rel} is a mountain — can't explore there\n"));
-                break;
-            }
-            _ => {}
+        if dest.sector_type == SectorType::Sea {
+            out.push_str(&format!("1 {dest_rel} is ocean — can't explore there\n"));
+            break;
         }
-
-        // Enemy territory?
         if dest.own != 0 && dest.own != ctx.cnum {
             out.push_str(&format!(
                 "1 {dest_rel} is owned by country {} — can't explore enemy territory\n",
@@ -133,9 +140,9 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             break;
         }
 
-        // Mobility check: the destination's terrain cost at its efficiency,
-        // discounted by any road there.  Stop before going negative, as
-        // 4.4.1's move_ground() does.
+        // Mobility: the destination's terrain cost at its efficiency,
+        // discounted by any road there; mountains are passable but dear.
+        // Stop before going negative, as 4.4.1's move_ground() does.
         let step_cost = dest.mcost(MobType::Move);
         if step_cost < 0.0 {
             out.push_str(&format!("1 {dest_rel} is impassable — can't explore there\n"));
@@ -149,22 +156,22 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             break;
         }
 
-        // Claim unowned sector
-        if dest.own == 0 {
-            let mut claimed = dest.clone();
-            claimed.own = ctx.cnum;
-            claimed.old_own = ctx.cnum;
-            if let Err(e) = sectors::put(ctx.db, &claimed).await {
-                out.push_str(&format!("1 DB error claiming {dest_rel}: {e}\n"));
-                break;
-            }
-            out.push_str(&format!("1 Sector {dest_rel} is now yours.\n"));
-        }
-
         mobility_left -= step_cost;
         cur_x = nx;
         cur_y = ny;
         steps += 1;
+        if dest.own == 0 && !claims.iter().any(|c| c.x == nx && c.y == ny) {
+            claims.push(dest);
+            if claims.len() as i32 >= amount as i32 {
+                if path_str.len() > steps as usize {
+                    out.push_str(&format!(
+                        "1 Out of {} to leave behind — stopped at {dest_rel}\n",
+                        item.name()
+                    ));
+                }
+                break;
+            }
+        }
     }
 
     if steps == 0 {
@@ -173,8 +180,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         return out;
     }
 
-    // Deduct commodity from source, deposit in destination
-    let final_rel = ctx.format_xy(cur_x, cur_y);
+    // Take the people out of the source and charge its mobility.
     src.items.add(item, -amount);
     src.mobil = mobility_left.round().clamp(0.0, 127.0) as i8;
     if let Err(e) = sectors::put(ctx.db, &src).await {
@@ -183,21 +189,46 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         return out;
     }
 
-    // Load the final destination (may have been just claimed) and add commodity
-    match sectors::get_at(ctx.db, cur_x, cur_y).await {
-        Ok(Some(mut dest)) => {
-            dest.items.add(item, amount);
-            if let Err(e) = sectors::put(ctx.db, &dest).await {
-                out.push_str(&format!("a DB error depositing at {final_rel}: {e}\n"));
-            } else {
-                out.push_str(&format!(
-                    "1 {} {} moved to {}\n",
-                    amount, item.name(), final_rel
-                ));
-            }
+    // Share them out: an even share in every sector claimed, the rest in
+    // the last one.  With nothing claimed they all go to the end sector.
+    let n = claims.len() as i16;
+    let share = if n > 0 { amount / n } else { 0 };
+    let last_drop = amount - share * (n - 1).max(0);
+    let nclaims = claims.len();
+    for (k, mut claimed) in claims.into_iter().enumerate() {
+        let drop = if k + 1 == nclaims { last_drop } else { share };
+        // ref: explo() — takeover, then the explorers' own country owns
+        // it outright; no mobility until the next update.
+        crate::subs::takeover::takeover_sector(&mut claimed, ctx.cnum, 1.0, 0);
+        claimed.old_own = ctx.cnum;
+        claimed.work = 100;
+        claimed.loyal = 0;
+        claimed.mobil = 0;
+        claimed.items.add(item, drop);
+        let rel = ctx.format_xy(claimed.x, claimed.y);
+        if let Err(e) = sectors::put(ctx.db, &claimed).await {
+            out.push_str(&format!("a DB error claiming {rel}: {e}\n"));
+            continue;
         }
-        Ok(None) => out.push_str(&format!("a Destination {final_rel} vanished\n")),
-        Err(e)   => out.push_str(&format!("a DB error at destination: {e}\n")),
+        out.push_str(&format!("1 Sector {rel} is now yours; {drop} {} left there.\n", item.name()));
+    }
+
+    if n == 0 {
+        let final_rel = ctx.format_xy(cur_x, cur_y);
+        match sectors::get_at(ctx.db, cur_x, cur_y).await {
+            Ok(Some(mut dest)) => {
+                let room = (9999 - dest.items.get(item)).max(0);
+                let put = amount.min(room);
+                dest.items.add(item, put);
+                if let Err(e) = sectors::put(ctx.db, &dest).await {
+                    out.push_str(&format!("a DB error depositing at {final_rel}: {e}\n"));
+                } else {
+                    out.push_str(&format!("1 {put} {} moved to {final_rel}\n", item.name()));
+                }
+            }
+            Ok(None) => out.push_str(&format!("a Destination {final_rel} vanished\n")),
+            Err(e)   => out.push_str(&format!("a DB error at destination: {e}\n")),
+        }
     }
 
     out.push_str("0 explore\n");

@@ -6,14 +6,26 @@ SYNTAX
   expl    <x,y> <path> <commodity> <amount>
 
 DESCRIPTION
-  Sends civilians (or other commodities) along a path to claim
-  adjacent unowned sectors.  Any unowned sector a civilian enters
-  becomes yours.  The civilian is left in the last sector reached.
+  Sends civilians or military along a path to claim unowned land.
+  Every unowned sector the path passes through becomes yours, and the
+  explorers are shared out among them: an even share in each, the
+  rest in the last one claimed.  So
+
+    explore 0,0 jjjj civ 40
+
+  through four unowned sectors leaves 10 civilians in each.  Sectors
+  you already own along the way get none.  You never claim more
+  sectors than you have explorers: with fewer people than unowned
+  sectors on the path, the walk stops at the last one you can fill.
+  If the path claims nothing, they all move to the end sector.
+
+  (In 4.4.1 only the sector you stop in is claimed; this server
+  claims the whole path to save time early in the game.)
 
   <x,y>       - starting sector (must be yours)
   <path>       - string of direction letters (e.g. "jjn")
-  <commodity>  - commodity to carry, usually 'c' for civilians
-  <amount>     - how many to move
+  <commodity>  - civ or mil; nothing else can explore
+  <amount>     - how many to send (at most what the sector has)
 
   Direction letters:
     u  upper-right      j  right
@@ -21,8 +33,14 @@ DESCRIPTION
     g  left             y  upper-left
     h  stop (halt)      v  view (look without moving)
 
-  Each step costs mobility (see info btu).  You cannot move through
-  sea, mountain, or enemy-owned sectors.
+  Each step costs the starting sector mobility (see info btu); the
+  walk stops before it runs out.  You cannot go through sea,
+  wasteland, sanctuaries or other countries' sectors.  Mountains are
+  passable but cost 2.4 mobility at 0% efficiency (0.4 for open
+  land), and you can claim them: a mountain is a strong hideout.
+
+  A new sector has no mobility until the next update.  Civilians in
+  a sector you conquered won't explore for you; military will.
 
   Exploring consumes food in the destination sector if the civilians
   stay there — make sure there's food or they will starve.
@@ -30,7 +48,8 @@ DESCRIPTION
 EXAMPLE
   explore 0,0 jj civ 10    move 10 civs right-right from capital
   explore 4,2 n civ 5      send 5 civs lower-right from 4,2
-  explore 2,-2 jjj civ 1   scout three sectors east
+  explore 2,-2 jjj civ 3   claim three sectors east, 1 civ each
+  explore 0,0 jjjj civ 40  claim four sectors, 10 civs each
 
 SEE ALSO
   move  census  map  btu  threshold

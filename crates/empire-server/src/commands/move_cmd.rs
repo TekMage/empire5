@@ -100,9 +100,13 @@ async fn run_classic(args: &str, ctx: &CmdCtx<'_>) -> String {
         ctx.world_x, ctx.world_y,
         |nx, ny| {
             sec_map.get(&(nx, ny)).map_or(false, |s| {
+                // Mountains cost dearly, so the route only ends in one
+                // (moving goods up into your own mountain, as in 4.4.1);
+                // it never cuts across one.
                 s.own == cnum
                     && s.sector_type != SectorType::Sea
-                    && s.sector_type != SectorType::Mountain
+                    && (s.sector_type != SectorType::Mountain
+                        || (nx, ny) == (to_ax, to_ay))
             })
         },
     );
@@ -205,10 +209,6 @@ async fn execute_move(
         match dest.sector_type {
             SectorType::Sea => {
                 out.push_str(&format!("1 {dest_rel} is ocean\n"));
-                break;
-            }
-            SectorType::Mountain => {
-                out.push_str(&format!("1 {dest_rel} is a mountain\n"));
                 break;
             }
             _ => {}

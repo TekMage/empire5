@@ -19,6 +19,12 @@ DESCRIPTION
   path uses mobility.  Moving through a highway (+) sector costs
   less mobility.
 
+  You can move goods into one of your own mountains, as a hideout for
+  food, bars or military: it costs a lot of mobility (2.4 per sector
+  at 0% efficiency, against 0.4 for open land), and it's a strong
+  place to defend.  The automatic path never crosses a mountain on
+  the way to somewhere else.
+
   Use the distribution system (info threshold / info distribute)
   for automatic commodity movement each update instead of manual
   moves.
