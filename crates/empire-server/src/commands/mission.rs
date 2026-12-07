@@ -84,7 +84,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             };
             for mut ship in all {
                 if ship.own != ctx.cnum && !ctx.is_deity { continue; }
-                if !uid_matches(unit_spec, ship.uid) { continue; }
+                if !crate::subs::shpsub::ship_spec_matches(unit_spec, &ship) { continue; }
                 ship.mission = mission_code;
                 ship.mission_radius = radius;
                 if let Err(e) = ships::put(ctx.db, &ship).await {
@@ -101,7 +101,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             };
             for mut plane in all {
                 if plane.own != ctx.cnum && !ctx.is_deity { continue; }
-                if !uid_matches(unit_spec, plane.uid) { continue; }
+                if !crate::subs::plnsub::plane_spec_matches(unit_spec, &plane) { continue; }
                 plane.mission = mission_code;
                 plane.mission_radius = radius;
                 if let Err(e) = planes::put(ctx.db, &plane).await {
@@ -118,7 +118,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             };
             for mut unit in all {
                 if unit.own != ctx.cnum && !ctx.is_deity { continue; }
-                if !uid_matches(unit_spec, unit.uid) { continue; }
+                if !crate::subs::lndsub::land_spec_matches(unit_spec, &unit) { continue; }
                 unit.mission = mission_code;
                 unit.mission_radius = radius;
                 if let Err(e) = land_units::put(ctx.db, &unit).await {
@@ -180,18 +180,3 @@ fn mission_name(code: i16) -> &'static str {
     }
 }
 
-/// Return true if `uid` matches the unit spec string.
-fn uid_matches(spec: &str, uid: i32) -> bool {
-    if spec == "*" {
-        return true;
-    }
-    for part in spec.split(',') {
-        let part = part.trim().trim_start_matches('#');
-        if let Ok(n) = part.parse::<i32>() {
-            if n == uid {
-                return true;
-            }
-        }
-    }
-    false
-}

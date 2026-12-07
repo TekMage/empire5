@@ -94,7 +94,7 @@ async fn run_inner(args: &str, ctx: &CmdCtx<'_>, unload: bool) -> String {
 
     let matching_ships: Vec<_> = all_ships.into_iter()
         .filter(|s| s.own == ctx.cnum || ctx.is_deity)
-        .filter(|s| matches_ship(s.uid, ship_spec))
+        .filter(|s| ship_spec_matches(ship_spec, s))
         .collect();
 
     if matching_ships.is_empty() {
@@ -516,17 +516,6 @@ async fn run_land_load(parts: &[&str], ctx: &CmdCtx<'_>, unload: bool) -> String
     }
     out.push_str(&format!("0 {cmd_name}\n"));
     out
-}
-
-fn matches_ship(uid: i32, spec: &str) -> bool {
-    if spec.is_empty() || spec == "*" { return true; }
-    if let Ok(n) = spec.parse::<i32>() { return uid == n; }
-    if let Some((lo, hi)) = spec.split_once('-') {
-        if let (Ok(lo), Ok(hi)) = (lo.trim().parse::<i32>(), hi.trim().parse::<i32>()) {
-            return uid >= lo && uid <= hi;
-        }
-    }
-    true
 }
 
 pub(crate) fn parse_item_name(s: &str) -> Option<Item> {
