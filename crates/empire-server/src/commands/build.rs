@@ -18,7 +18,7 @@
 
 // "build" command — build ships, planes, or land units from a sector.
 //
-// Usage: build s|l|p SECT-SPEC TYPE-NUMBER [COUNT]
+// Usage: build s|l|p SECT-SPEC TYPE [COUNT]
 //   s = ship, l = land unit, p = plane
 //
 // For ships the sector must be a Harbor (*) or Naval (n) base.
@@ -65,7 +65,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     }
 
     if parts.len() < 3 {
-        return "a Usage: build s|l|p SECT-SPEC TYPE-NUMBER [COUNT]\n".to_string();
+        return "a Usage: build s|l|p SECT-SPEC TYPE [COUNT]\n".to_string();
     }
     let sect_spec = parts[1];
     let type_str = parts[2];
@@ -83,9 +83,22 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         1
     };
 
+    // Type may be a number or a name, as in 4.4.1: the short name ("os"),
+    // or a one-word full name ("frigate").
     let type_idx: usize = match type_str.parse::<usize>() {
         Ok(n) => n,
-        Err(_) => return format!("a Invalid type number '{}'\n", type_str),
+        Err(_) => {
+            let names: Vec<(&str, &str)> = match what {
+                "s" | "ship" => ShipChr::all().iter().map(|c| (c.sname, c.name)).collect(),
+                "l" | "land" => LandChr::all().iter().map(|c| (c.sname, c.name)).collect(),
+                "p" | "plane" => PlaneChr::all().iter().map(|c| (c.sname, c.name)).collect(),
+                _ => Vec::new(),
+            };
+            match type_by_name(&names, type_str) {
+                Some(i) => i,
+                None => return format!("a No such type '{}'\n", type_str),
+            }
+        }
     };
 
     match what {
@@ -94,6 +107,14 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         "p" | "plane" => build_planes(ctx, sect_spec, type_idx, count).await,
         _ => "a Usage: build s|l|p|b|t SECT-SPEC ...\n".to_string(),
     }
+}
+
+/// Find a unit type by short name ("os"), then by full name ("ore ship"),
+/// case-insensitively.  Returns the type number.
+fn type_by_name(names: &[(&str, &str)], want: &str) -> Option<usize> {
+    let w = want.to_ascii_lowercase();
+    names.iter().position(|(s, _)| s.eq_ignore_ascii_case(&w))
+        .or_else(|| names.iter().position(|(_, n)| n.eq_ignore_ascii_case(&w)))
 }
 
 // ── Ship building ─────────────────────────────────────────────────────────────
@@ -861,3 +882,19 @@ async fn build_bridge_tower(ctx: &CmdCtx<'_>, sect_spec: &str, direction: &str) 
     out
 }
 
+
+#[cfg(test)]
+mod type_name_tests {
+    use super::*;
+
+    #[test]
+    fn build_type_by_short_name() {
+        let ships: Vec<(&str, &str)> = ShipChr::all().iter().map(|c| (c.sname, c.name)).collect();
+        assert_eq!(type_by_name(&ships, "os").map(|i| ShipChr::all()[i].sname), Some("os"));
+        assert_eq!(type_by_name(&ships, "CS").map(|i| ShipChr::all()[i].sname), Some("cs"));
+        assert_eq!(type_by_name(&ships, "frigate").map(|i| ShipChr::all()[i].sname), Some("frg"));
+        assert_eq!(type_by_name(&ships, "zzz"), None);
+        let lands: Vec<(&str, &str)> = LandChr::all().iter().map(|c| (c.sname, c.name)).collect();
+        assert_eq!(type_by_name(&lands, "inf").map(|i| LandChr::all()[i].sname), Some("inf"));
+    }
+}

@@ -2,14 +2,17 @@ BUILD
   Construct ships, land units, or planes in a sector.
 
 SYNTAX
-  build s <sects> <type#> [count]   ship
-  build l <sects> <type#> [count]   land unit
-  build p <sects> <type#> [count]   plane
-  buil  s|l|p <sects> <type#> [count]
+  build s <sects> <type> [count]   ship
+  build l <sects> <type> [count]   land unit
+  build p <sects> <type> [count]   plane
+  buil  s|l|p <sects> <type> [count]
 
 DESCRIPTION
   Builds a new unit in a suitable sector.  Only one at a time for
   players; deities can specify a count.
+
+  <type> is the type number or its short name, as 'show' lists them:
+  'build s 8,-4 os' and 'build s 8,-4 3' both build an ore ship.
 
   SHIPS — must be built in a harbor (type 'h') at >=60% efficiency.
     Building takes 20% of the type's lcm and hcm (and 20% of its
@@ -62,6 +65,7 @@ GROWING TO 100% (and repairing damage)
 EXAMPLE
   build s 6,0 0 1           build 1 fishing boat (type 0) at 6,0
   build s 6,0 6 1           build 1 frigate (type 6) at 6,0
+  build s 6,0 frg           the same, by short name
   build l 0,0 0 1           build 1 land unit (type 0) at capital
   show s b                  list all ship types and requirements
 
