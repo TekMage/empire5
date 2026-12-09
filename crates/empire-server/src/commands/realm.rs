@@ -33,18 +33,8 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         Err(e) => return format!("a DB error: {e}\n"),
     };
 
-    // Return existing realm or a default that displays as 0:0,0:0 (the capital).
-    // Using absolute (0,0) would wrap to a nonsense relative coord; use the
-    // player's origin so unset realms display sensibly.
-    let cap_x = ctx.x_abs(0);
-    let cap_y = ctx.y_abs(0);
     let find_realm = |n: u16| -> Realm {
-        realms.iter().find(|r| r.realm == n).cloned().unwrap_or(Realm {
-            uid: ctx.cnum as i32 * MAXNOR as i32 + n as i32,
-            cnum: ctx.cnum,
-            realm: n,
-            xl: cap_x, xh: cap_x, yl: cap_y, yh: cap_y,
-        })
+        realms.iter().find(|r| r.realm == n).cloned().unwrap_or_else(|| default_realm(ctx, n))
     };
 
     let mut out = String::new();
@@ -117,5 +107,17 @@ mod tests {
         assert_eq!(parse_span("-10:10"), Some((-10, 10)));
         assert_eq!(parse_span("3"), Some((3, 3)));
         assert_eq!(parse_span("x"), None);
+    }
+}
+
+/// A realm never set covers -8:10,-5:5 around the capital, as 4.4.1
+/// gives every new country.  ref: defrealm in new.c
+pub fn default_realm(ctx: &CmdCtx<'_>, n: u16) -> Realm {
+    Realm {
+        uid: ctx.cnum as i32 * MAXNOR as i32 + n as i32,
+        cnum: ctx.cnum,
+        realm: n,
+        xl: ctx.x_abs(-8), xh: ctx.x_abs(10),
+        yl: ctx.y_abs(-5), yh: ctx.y_abs(5),
     }
 }

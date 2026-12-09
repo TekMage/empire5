@@ -6,25 +6,44 @@ SECTOR SPECIFICATIONS
   *                     all sectors you own
   0,0                   single sector at relative (0,0)
   -3:3,-3:3             rectangle: x from -3 to 3, y from -3 to 3
-  0,0:5                 all sectors within 5 of (0,0)
-  #1                    realm 1 (defined with 'realm' command)
+  -3:3,2                one row: x from -3 to 3 at y 2
+  0,0:5  or  @0,0:5     all sectors within 5 of (0,0)
+  #1                    realm 1 (set with 'realm'; a realm you never
+                        set covers -8:10,-5:5 around your capital)
 
-SECTOR CONDITIONALS  (?des=X)
-  Append ?des=X directly to any spec (no space) to filter by
-  sector designation letter.  For commands like threshold, deliver,
-  and distribute, the condition must be part of the same argument:
+SECTOR CONDITIONS  (?)
+  Add ?<condition> to a spec to pick only the sectors that pass:
 
-    *?des=h               all your harbor sectors
-    #1?des=m              iron mines inside realm 1
-    0,0:5?des=a           agribusiness within 5 of capital
-    *?des=f               all food factories
+    *?civ<1000            fewer than 1000 civilians
+    *?des=m               iron mines
+    #1?des=a&eff<100      agribusinesses in realm 1 still building up
+    *?mil>civ             more military than civilians
+    *?des#h               everything except harbors
+
+  A condition is <field> <op> <value>.  The ops are < > = and #
+  (not equal); <=, >= and != also work.  Join several with &: all
+  must be true.  Spaces are dropped, so 'census * ?civ < 1000' works;
+  in commands that take more arguments after the sector (threshold,
+  deliver, distribute), keep it in one word: '*?des=h'.
+
+  Fields: any commodity (civil, milit, shell, gun, petrol, iron,
+  dust, bar, food, oil, lcm, hcm, uw, rad) or des, newdes, effic,
+  mobil, work, avail, loyal, owner, oldown, min, gold, fert, ocontent,
+  uran, che, mines, road, rail, dfense, elev, fallout, terr, coastal,
+  off.  Any unique start of a name works: civ, mil, eff, mob, fert.
+  The value is a number, another field (mil>civ), or for des and
+  newdes a designation letter.
 
   Designation letters:
-    c  capital      h  harbor       f  food factory    a  agribusiness
-    m  iron mine    e  tech school  l  library         r  research lab
-    +  oil well     !  oil refinery  i  shell industry  w  warehouse
-    u  uranium mine g  gold mine    d  dust factory     b  bank
-    s  shell dump   k  lcm factory  j  hcm factory      (see 'info sectors')
+    c  capital        a  agribusiness   m  iron mine     g  gold mine
+    o  oil field      u  uranium mine   j  lcm plant     k  hcm plant
+    i  shell industry d  defense plant  %  refinery      t  tech center
+    r  research lab   l  library        e  enlistment    n  nuclear plant
+    h  harbor         w  warehouse      *  airfield      f  fortress
+    +  highway        )  radar station  !  headquarters  p  park
+    b  bank           -  wilderness     ~  plains        ^  mountain
+    #  bridge head    =  bridge span    @  bridge tower  (see 'info
+                                                         sector-types')
 
 SHIP SPECIFICATIONS
   *                     all your ships
@@ -42,6 +61,7 @@ HEX DIRECTIONS
 
 EXAMPLES
   census *?des=a            census of all agribusiness sectors
+  census *?civ<1000         sectors with fewer than 1000 civilians
   threshold food *?des=a 30 set food threshold in all agri sectors
   threshold iron #1?des=m 100  keep 100 iron in realm 1 iron mines
   deliver f #2?des=a 200 $  all agri in realm 2 deliver food to dist

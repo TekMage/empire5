@@ -31,7 +31,12 @@ DESCRIPTION
 EXAMPLE
   census *                  all your sectors
   census 0,0                just the capital
-  census -5:5,-5:5          5-sector radius around capital
+  census -5:5,-5:5          the square from -5 to 5 around capital
+  census 0,0:5              everything within 5 of the capital
+  census *?civ<1000         sectors with fewer than 1000 civilians
+  census #0?des=a&eff<100   agribusinesses in realm 0 under 100%
+
+  See 'info syntax' for all sector specs and ?conditions.
 
 SEE ALSO
-  commodity  resource  map  threshold  deliver  distribute  dump  stop
+  syntax  realm  commodity  resource  map  threshold  deliver  distribute  dump  stop
