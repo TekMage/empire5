@@ -126,7 +126,7 @@ async fn purchase_lot(uid: i32, ctx: &CmdCtx<'_>) -> String {
     // Check sector capacity
     let current = del_sector.items.get(lot.item) as i32;
     let new_total = current + lot.amount;
-    if new_total > i16::MAX as i32 {
+    if new_total > empire_types::commodity::ITEM_MAX as i32 {
         return format!(
             "a Your sector at {del_x},{del_y} cannot hold {} more {}: currently holds {current}\n",
             lot.amount,

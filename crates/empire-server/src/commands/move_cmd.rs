@@ -33,6 +33,9 @@ use crate::subs::geo::{self, DIRCH};
 use crate::subs::pathfind;
 use super::ctx::CmdCtx;
 
+/// Most of one commodity a sector holds.  ref: ITEM_MAX
+const ITEM_MAX: i16 = 9999;
+
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Detect format by checking whether the first token contains a comma.
     // Classic format:  first token is a commodity name (no comma).
@@ -247,6 +250,38 @@ async fn execute_move(
     }
 
     let final_rel = ctx.format_xy(cur_x, cur_y);
+    let mut dest = match sectors::get_at(ctx.db, cur_x, cur_y).await {
+        Ok(Some(d)) => d,
+        Ok(None) => {
+            out.push_str(&format!("a Destination {final_rel} vanished\n"));
+            out.push_str("0 move\n");
+            return out;
+        }
+        Err(e) => {
+            out.push_str(&format!("a DB error: {e}\n"));
+            out.push_str("0 move\n");
+            return out;
+        }
+    };
+
+    // A sector holds at most 9999 of anything.  4.4.1 sends the whole
+    // load back when it doesn't fit (its FIXME: "Move what we can and
+    // return the rest"); we do what the FIXME asks.  ref: move.c
+    let room = (ITEM_MAX - dest.items.get(item)).max(0);
+    let amount = if amount > room {
+        out.push_str(&format!(
+            "1 Only enough room for {room} in {final_rel}.  The rest stays in {}.\n",
+            ctx.format_xy(src.x, src.y)
+        ));
+        room
+    } else {
+        amount
+    };
+    if amount == 0 {
+        out.push_str("0 move\n");
+        return out;
+    }
+
     src.items.add(item, -amount);
     src.mobil = mobility_left.round().clamp(0.0, 127.0) as i8;
     if let Err(e) = sectors::put(ctx.db, &src).await {
@@ -255,20 +290,14 @@ async fn execute_move(
         return out;
     }
 
-    match sectors::get_at(ctx.db, cur_x, cur_y).await {
-        Ok(Some(mut dest)) => {
-            dest.items.add(item, amount);
-            if let Err(e) = sectors::put(ctx.db, &dest).await {
-                out.push_str(&format!("a DB error at destination: {e}\n"));
-            } else {
-                out.push_str(&format!(
-                    "1 {} {} moved to {}\n",
-                    amount, item.name(), final_rel
-                ));
-            }
-        }
-        Ok(None) => out.push_str(&format!("a Destination {final_rel} vanished\n")),
-        Err(e)   => out.push_str(&format!("a DB error: {e}\n")),
+    dest.items.add(item, amount);
+    if let Err(e) = sectors::put(ctx.db, &dest).await {
+        out.push_str(&format!("a DB error at destination: {e}\n"));
+    } else {
+        out.push_str(&format!(
+            "1 {} {} moved to {}\n",
+            amount, item.name(), final_rel
+        ));
     }
 
     out.push_str("0 move\n");

@@ -66,7 +66,8 @@ fn drop_cargo(sect_items: &mut empire_types::commodity::Inventory, cargo: &empir
     ] {
         let amt = cargo.get(item);
         if amt > 0 {
-            sect_items.add(item, amt);
+            // Whatever won't fit in the sector is lost.  ref: scra.c
+            sect_items.add_capped(item, amt);
         }
     }
 }

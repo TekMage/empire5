@@ -128,6 +128,9 @@ pub enum Packaging {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Inventory(pub [i16; Item::COUNT]);
 
+/// Most of one commodity a sector holds.  ref: ITEM_MAX in item.h
+pub const ITEM_MAX: i16 = 9999;
+
 impl Inventory {
     pub fn zero() -> Self {
         Inventory([0; Item::COUNT])
@@ -143,6 +146,15 @@ impl Inventory {
 
     pub fn add(&mut self, item: Item, delta: i16) {
         self.0[item.index()] = self.0[item.index()].saturating_add(delta);
+    }
+
+    /// Add up to what a sector can hold (ITEM_MAX); returns how much
+    /// didn't fit.  ref: ITEM_MAX in item.h
+    pub fn add_capped(&mut self, item: Item, delta: i16) -> i16 {
+        let have = self.get(item);
+        let fit = delta.min((ITEM_MAX - have).max(0));
+        self.set(item, have + fit);
+        delta - fit
     }
 }
 
