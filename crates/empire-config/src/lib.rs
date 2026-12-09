@@ -109,6 +109,10 @@ pub struct GameConfig {
     pub newcap_start_civ: i16,
     /// Starting food placed in a new capital by newcap.
     pub newcap_start_food: i16,
+    /// Most of each commodity a warehouse holds.  4.4.1 caps every
+    /// sector at 9999 (set 9999 for 4.4.1 rules); our house rule lets
+    /// warehouses hold up to 32767.  Other sectors always hold 9999.
+    pub warehouse_item_max: i16,
 }
 
 /// Update schedule settings.
@@ -272,6 +276,7 @@ impl Default for GameConfig {
             opt_market: false,
             newcap_start_civ: 500,
             newcap_start_food: 5000,
+            warehouse_item_max: 32767,
         }
     }
 }

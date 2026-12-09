@@ -153,6 +153,7 @@ async fn main() -> anyhow::Result<()> {
     info!(addr, "Listening for player connections");
 
     // Accept loop — one task per connection
+    empire_types::sector::set_warehouse_item_max(config.game.warehouse_item_max);
     let config = Arc::new(config);
     let mut conn_id: u64 = 0;
     loop {

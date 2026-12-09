@@ -172,16 +172,31 @@ pub struct Sector {
     pub fallout: i32,
 }
 
-/// Most of one commodity a warehouse holds.  4.4.1 caps every sector
-/// at ITEM_MAX (9999); here a warehouse holds up to the largest stored
-/// amount, so it is worth guarding and worth taking.
-pub const WAREHOUSE_ITEM_MAX: i16 = i16::MAX;
+/// Most of one commodity a warehouse holds, set at startup from
+/// [game] warehouse_item_max.  4.4.1 caps every sector at ITEM_MAX
+/// (9999); by default a warehouse holds up to 32767, so it is worth
+/// guarding and worth taking.
+static WAREHOUSE_ITEM_MAX: std::sync::atomic::AtomicI16 =
+    std::sync::atomic::AtomicI16::new(i16::MAX);
+
+/// Set the warehouse capacity (clamped to at least ITEM_MAX).
+pub fn set_warehouse_item_max(max: i16) {
+    WAREHOUSE_ITEM_MAX.store(
+        max.max(crate::commodity::ITEM_MAX),
+        std::sync::atomic::Ordering::Relaxed,
+    );
+}
+
+/// Current warehouse capacity.
+pub fn warehouse_item_max() -> i16 {
+    WAREHOUSE_ITEM_MAX.load(std::sync::atomic::Ordering::Relaxed)
+}
 
 impl Sector {
     /// Most of any one commodity this sector can hold.
     pub fn item_max(&self) -> i16 {
         if self.sector_type == SectorType::Warehouse {
-            WAREHOUSE_ITEM_MAX
+            warehouse_item_max()
         } else {
             crate::commodity::ITEM_MAX
         }
@@ -415,7 +430,7 @@ mod item_max_tests {
             fallout: 0,
         };
         s.items.set(Item::Iron, 30000);
-        assert_eq!(s.item_room(Item::Iron), WAREHOUSE_ITEM_MAX - 30000);
+        assert_eq!(s.item_room(Item::Iron), warehouse_item_max() - 30000);
         s.sector_type = SectorType::Mine;
         assert_eq!(s.item_max(), ITEM_MAX);
         assert_eq!(s.item_room(Item::Iron), 0);
