@@ -23,10 +23,11 @@ DESCRIPTION
   <ship-uid>     - pin-point a specific ship sitting AT <target-x,y>
                    instead of damaging the sector
 
-  A stealthy flight may slip in unseen (see 'stealth' in 'info
-  plane-types').  Otherwise, over the target the flight first meets
-  flak, then any interceptors
-  based near the target (see 'info fly' for how air combat resolves).
+  The flight flies the shortest route from its first plane's base.
+  Over every sector on the way, the target included, it meets flak
+  and enemy fighters (see 'info intercept'), unless a stealthy flight
+  slips by unseen (see 'stealth' in 'info plane-types').  SAMs meet
+  it over the target.
   Planes shot down or turned back never reach the target and do no
   damage.
 
@@ -88,9 +89,6 @@ KNOWN GAPS (v1)
     effect yet -- sector bombing always targets efficiency, never a
     specific stockpiled commodity (4.4.1's 'c' bomb-what mode).
   - No land-unit bombing mode yet (4.4.1's 'l' bomb-what mode).
-  - Flak and interceptors only meet the flight over the target, not
-    over every sector on the way ('recon' and 'sweep' do get flak
-    along their route).
   - No strategic/nuclear bombing mode (4.4.1's 's' mission distinct
     from 'p' pinpoint) -- this command is 4.4.1's pinpoint bombing
     only.
@@ -105,5 +103,6 @@ EXAMPLE
   bomb c 16,18 ship 21       wing c bombs ship #21 (needs ASW if it's a sub)
 
 SEE ALSO
+  intercept
   fly  wingadd  launch  recon  satellite  mission  build  attack  fire
   torpedo

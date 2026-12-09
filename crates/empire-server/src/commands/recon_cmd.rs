@@ -62,7 +62,7 @@ use empire_types::ship_chr::ShipChr;
 use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
 use super::satellite_cmd::format_sect_row;
-use crate::subs::aircombat::{air_combat, find_interceptors, flak_over, flight_evades, sam_intercept};
+use crate::subs::aircombat::{flak_over, flight_evades, intercept_over, sam_intercept};
 use crate::subs::geo::{dir_from_char, x_norm, y_norm, DIROFF, DIR_FIRST, DIR_LAST};
 use crate::subs::pathfind::find_path;
 use crate::subs::plnsub::{pln_capable, pln_fly_cost, pln_fuel, pln_put_or_kill, pln_range, plane_spec_matches};
@@ -166,6 +166,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
     // unit on the way; planes shot down or turned back drop out into
     // `gone`.  ref: ac_encounter()
     let mut gone: Vec<Plane> = Vec::new();
+    let mut used = std::collections::HashSet::new();
     let mut cx = ap_x;
     let mut cy = ap_y;
     report_sector(ctx, cx, cy, &spy_planes, &escort_planes, chrs, sweep_mode, &mut rng, &mut out).await;
@@ -177,6 +178,13 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
         if !flight_evades(spy_planes.iter().chain(&escort_planes), &mut rng) {
             out.push_str(&flak_over(ctx.db, &mut spy_planes, &mut gone, cx, cy, ctx.cnum, &mut rng).await);
             out.push_str(&flak_over(ctx.db, &mut escort_planes, &mut gone, cx, cy, ctx.cnum, &mut rng).await);
+            // Fighters over every sector on the way.  ref: ac_encounter()
+            let mut both: Vec<Plane> = spy_planes.drain(..).chain(escort_planes.drain(..)).collect();
+            out.push_str(&intercept_over(ctx.db, &mut both, &mut gone, &mut used, cx, cy, ctx.cnum,
+                ctx.world_x, ctx.world_y, &mut rng).await);
+            for p in both {
+                if escort_uids.contains(&p.uid) { escort_planes.push(p) } else { spy_planes.push(p) }
+            }
         }
         if spy_planes.is_empty() && escort_planes.is_empty() {
             break;
@@ -184,34 +192,11 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
         report_sector(ctx, cx, cy, &spy_planes, &escort_planes, chrs, sweep_mode, &mut rng, &mut out).await;
     }
 
-    // Single combined interception check at the destination (matches
-    // bomb.rs's existing simplification level — see module doc gaps).
+    // SAMs at the destination.
     let mut all_mission: Vec<Plane> = spy_planes.drain(..).chain(escort_planes.drain(..)).collect();
-    let evaded = flight_evades(&all_mission, &mut rng);
-    if !evaded {
+    if !flight_evades(&all_mission, &mut rng) {
         out.push_str(&sam_intercept(ctx.db, &mut all_mission, &mut gone, cx, cy, ctx.cnum,
             ctx.world_x, ctx.world_y, &mut rng).await);
-    }
-    let found = if evaded { Ok(vec![]) } else {
-        find_interceptors(ctx.db, cx, cy, ctx.cnum, ctx.world_x, ctx.world_y).await
-    };
-    let mut interceptors = match found {
-        Ok(v) => v,
-        Err(e) => {
-            out.push_str(&format!("1 Warning: could not load interceptors: {e}\n"));
-            vec![]
-        }
-    };
-    if !interceptors.is_empty() {
-        out.push_str(&format!("1 Air combat: {} interceptor(s) scramble\n", interceptors.len()));
-        let int_chrs = PlaneChr::all();
-        let combat_log = air_combat(&mut all_mission, &mut interceptors, chrs, int_chrs, &mut rng);
-        for line in combat_log {
-            out.push_str(&format!("1 {line}\n"));
-        }
-        for plane in &interceptors {
-            pln_put_or_kill(ctx.db, plane).await;
-        }
     }
 
     // Shot down planes are removed; aborted ones are back at their base.

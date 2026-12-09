@@ -188,72 +188,168 @@ pub fn flight_evades<'a>(flight: impl IntoIterator<Item = &'a Plane>, rng: &mut 
     evade > 0 && rng.gen_range(0..100) < evade
 }
 
-/// Find interceptor planes near (`tx`, `ty`) that will scramble against `attacker_cnum`.
+/// Plane mission code for air defense.  ref: MI_AIR_DEFENSE in mission.h
+const MI_AIR_DEFENSE: i16 = 5;
+
+/// Fighters of every nation hostile to (or at war with) `owner` rise
+/// against the flight over (`x`, `y`).  ref: ac_encounter(), getilists(),
+/// ac_intercept()
 ///
-/// Interceptors must:
-///   - Be owned by a nation other than `attacker_cnum`
-///   - Have the FIGHTER flag set in their type characteristics
-///   - Have enough mobility to fly (effic >= PLANE_MIN_EFF, mobil > 0)
-///   - Be within their `range` sectors of the target
+/// A nation's fighters scramble if they have no mission or are on air
+/// defense, have mobility, are 40% efficient or more, and have the
+/// range for the trip there and back.  Over a sector the nation owns,
+/// or where it has ships or land units, any such fighter may come up;
+/// elsewhere only fighters on an air-defense mission whose area covers
+/// the sector.  A fighter rises once per flight (`used`), and no more
+/// rise than the flight has planes, plus one.
 ///
-/// Returns a `Vec<Plane>` of all interceptors found.  The caller resolves combat
-/// against them via `air_combat`.
-pub async fn find_interceptors(
+/// Planes shot down go to `gone`; the interceptors are saved.
+#[allow(clippy::too_many_arguments)]
+pub async fn intercept_over(
     db: &Db,
-    tx: Coord,
-    ty: Coord,
-    attacker_cnum: u8,
+    flight: &mut Vec<Plane>,
+    gone: &mut Vec<Plane>,
+    used: &mut std::collections::HashSet<i32>,
+    x: Coord,
+    y: Coord,
+    owner: u8,
     world_x: i32,
     world_y: i32,
-) -> Result<Vec<Plane>, empire_db::DbError> {
-    let all_planes = empire_db::planes::get_all(db).await?;
+    rng: &mut impl Rng,
+) -> String {
+    use empire_db::relations::{self, Relation};
+    use empire_types::ship_chr::{ShipChr, ShipChrFlags};
+
+    let mut out = String::new();
+    if flight.is_empty() {
+        return out;
+    }
     let chrs = PlaneChr::all();
+    let sect_own = empire_db::sectors::get_at(db, x, y).await.ok().flatten().map(|s| s.own).unwrap_or(0);
+    let ships_here = empire_db::ships::get_at_xy(db, x, y).await.unwrap_or_default();
+    let units_here = empire_db::land_units::get_at_xy(db, x, y).await.unwrap_or_default();
+    let Ok(all) = empire_db::planes::get_all(db).await else { return out };
 
-    let mut interceptors: Vec<Plane> = all_planes
-        .into_iter()
-        .filter(|p| can_intercept(p, chrs, tx, ty, attacker_cnum, world_x, world_y))
-        .map(|mut p| {
-            // Scrambling costs mobility at the escort/intercept rate for
-            // the trip there and back.  ref: ac_intercept()
+    let mut nations: Vec<u8> = all.iter().map(|p| p.own).collect();
+    nations.sort_unstable();
+    nations.dedup();
+
+    for cn in nations {
+        if flight.is_empty() {
+            break;
+        }
+        if cn == 0 || cn == owner {
+            continue;
+        }
+        if relations::get(db, cn, owner).await.unwrap_or(Relation::Neutral) > Relation::Hostile {
+            continue;
+        }
+        let present = cn == sect_own
+            || ships_here.iter().any(|s| {
+                s.own == cn
+                    && !ShipChr::for_type(s.ship_type as usize)
+                        .is_some_and(|c| c.flags.contains(ShipChrFlags::SUBMARINE))
+            })
+            || units_here.iter().any(|u| u.own == cn && u.ship < 0);
+        let room = flight.len() + 1;
+        let mut ints: Vec<Plane> = all
+            .iter()
+            .filter(|p| p.own == cn && !used.contains(&p.uid))
+            .filter(|p| p.effic >= 40 && p.mobil > 0 && !p.off)
+            .filter(|p| p.mission == 0 || p.mission == MI_AIR_DEFENSE)
+            .filter(|p| present || p.mission == MI_AIR_DEFENSE)
+            .filter(|p| {
+                p.mission == 0
+                    || map_dist(x, y, p.opx, p.opy, world_x, world_y) <= p.mission_radius as i32
+            })
+            .filter(|p| {
+                chrs.get(p.plane_type as usize).is_some_and(|c| {
+                    c.flags.contains(PlaneChrFlags::FIGHTER)
+                        && !c.flags.contains(PlaneChrFlags::MISSILE)
+                        && map_dist(x, y, p.x, p.y, world_x, world_y) * 2 <= plnsub::pln_range(p, c)
+                })
+            })
+            .take(room)
+            .cloned()
+            .collect();
+        // Interceptors need petrol at their base too.  ref: mission_pln_equip()
+        plnsub::pln_fuel(db, &mut ints, true).await;
+        if ints.is_empty() {
+            continue;
+        }
+        for p in ints.iter_mut() {
+            used.insert(p.uid);
             let chr = &chrs[p.plane_type as usize];
-            let dist = map_dist(p.x, p.y, tx, ty, world_x, world_y) * 2;
-            crate::subs::plnsub::pln_fly_cost(&mut p, chr, dist, true);
-            p
-        })
-        .collect();
-
-    // Interceptors need petrol at their base too; those without stay
-    // grounded.  ref: mission_pln_equip() in ac_intercept()
-    crate::subs::plnsub::pln_fuel(db, &mut interceptors, true).await;
-
-    Ok(interceptors)
+            let dist = map_dist(p.x, p.y, x, y, world_x, world_y) * 2;
+            plnsub::pln_fly_cost(p, chr, dist, true);
+        }
+        out.push_str(&format!(
+            "1 {} fighter(s) of country #{cn} rise to intercept!\n",
+            ints.len()
+        ));
+        let before: Vec<i32> = flight.iter().map(|p| p.uid).collect();
+        let snapshot: Vec<Plane> = flight.clone();
+        for line in air_combat(flight, &mut ints, chrs, chrs, rng) {
+            out.push_str(&format!("1 {line}\n"));
+        }
+        for p in &ints {
+            plnsub::pln_put_or_kill(db, p).await;
+        }
+        // Planes air_combat removed were destroyed; weak ones abort.
+        for uid in before {
+            if !flight.iter().any(|q| q.uid == uid) {
+                if let Some(p) = snapshot.iter().find(|q| q.uid == uid) {
+                    let mut dead = p.clone();
+                    dead.effic = 0;
+                    gone.push(dead);
+                }
+            }
+        }
+        let (keep, out_of_it): (Vec<Plane>, Vec<Plane>) =
+            flight.drain(..).partition(|p| p.effic >= PLANE_MIN_EFF);
+        *flight = keep;
+        gone.extend(out_of_it);
+    }
+    out
 }
 
-/// May `p` scramble against a raid at (`tx`, `ty`)?
-fn can_intercept(
-    p: &Plane,
-    chrs: &[PlaneChr],
+/// Fly `flight` from (`sx`, `sy`) to (`tx`, `ty`) by the shortest route:
+/// flak and fighters over every sector after the start, the target
+/// included.  Commands without a player-given route (bomb, fly) use
+/// this.  ref: ac_encounter()
+#[allow(clippy::too_many_arguments)]
+pub async fn fly_route(
+    db: &Db,
+    flight: &mut Vec<Plane>,
+    gone: &mut Vec<Plane>,
+    sx: Coord,
+    sy: Coord,
     tx: Coord,
     ty: Coord,
-    attacker_cnum: u8,
+    owner: u8,
     world_x: i32,
     world_y: i32,
-) -> bool {
-    if p.own == attacker_cnum || p.own == 0 {
-        return false;
+    rng: &mut impl Rng,
+) -> String {
+    use crate::subs::geo::{x_norm, y_norm, DIROFF};
+    let mut out = String::new();
+    let mut used = std::collections::HashSet::new();
+    let path = crate::subs::pathfind::find_path(sx, sy, tx, ty, world_x, world_y, |_, _| true);
+    let (mut cx, mut cy) = (sx, sy);
+    for d in path {
+        if flight.is_empty() {
+            break;
+        }
+        let (dx, dy) = DIROFF[d as usize];
+        cx = x_norm(cx + dx, world_x);
+        cy = y_norm(cy + dy, world_y);
+        if flight_evades(flight.iter(), rng) {
+            continue;
+        }
+        out.push_str(&flak_over(db, flight, gone, cx, cy, owner, rng).await);
+        out.push_str(&intercept_over(db, flight, gone, &mut used, cx, cy, owner, world_x, world_y, rng).await);
     }
-    if p.effic < PLANE_MIN_EFF || p.mobil <= 0 || p.off {
-        return false;
-    }
-    let Some(chr) = chrs.get(p.plane_type as usize) else {
-        return false;
-    };
-    if !chr.flags.contains(PlaneChrFlags::FIGHTER) {
-        return false;
-    }
-    // Needs range to get there and back.
-    let dist = map_dist(p.x, p.y, tx, ty, world_x, world_y) * 2;
-    dist <= crate::subs::plnsub::pln_range(p, chr)
+    out
 }
 
 // ── Flak ──────────────────────────────────────────────────────────────────────

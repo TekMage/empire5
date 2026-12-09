@@ -113,7 +113,8 @@ pub fn ship_can_carry(
     n <= ship_chr.nplanes as i32
 }
 
-/// Friendly CARRIER-flagged ships at (x, y), efficient enough for air
+/// Friendly ships at (x, y) that can take some kind of plane (carriers,
+/// chopper pads, xlight racks), efficient enough for air
 /// ops, sorted by uid. Used only by the flight-landing path -- `load`
 /// does its own broader filtering since it must also reach
 /// MISSILE-flagged ships (missile subs), which never qualify here.
@@ -131,9 +132,11 @@ pub fn eligible_carriers<'a>(
         .filter(|s| s.own == cnum || is_deity)
         .filter(|s| s.effic >= SHIP_AIROPS_EFF)
         .filter(|s| {
+            // Fixed-wing decks, chopper pads or xlight racks.
+            // ref: carrier_planes()
             ship_chrs
                 .get(s.ship_type as usize)
-                .map(|c| c.flags.contains(ShipChrFlags::CARRIER))
+                .map(|c| c.flags.contains(ShipChrFlags::CARRIER) || c.nchoppers > 0 || c.nxlight > 0)
                 .unwrap_or(false)
         })
         .collect();

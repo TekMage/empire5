@@ -1,0 +1,34 @@
+INTERCEPT -- How Fighters Defend
+
+  No command: your fighters defend on their own.
+
+  Whenever an enemy flight (bomb, para-drop, recon, sweep, fly) passes
+  over a sector, every nation Hostile or At War with the flier may
+  send fighters up against it.  Your fighters rise if:
+
+    - they are fighters (not missiles) at least 40% efficient, with
+      mobility and petrol at their base
+    - they have no mission, or the air defense mission (a fighter on
+      interdiction, support or any other mission stays down)
+    - they have the range to get there and back
+    - and either the sector is yours, or you have ships or land units
+      there; or they're on air defense and the sector is inside their
+      mission area
+
+  So fighters at an airfield, or aboard a carrier, guard your land and
+  your fleet without any orders.  Put them on air defense
+  ('mission p <planes> a <x,y> <radius>') to cover an area you
+  don't own: open sea, a neighbour's border, an ally's land.
+
+  Each fighter rises at most once per flight, and no more rise than
+  the flight has planes, plus one.  Rising costs mobility and petrol.
+
+  Flak from enemy sectors, ships and AA units fires over every sector
+  too, and SAMs (Sea Sparrow and the like) meet flights over their
+  target.  Missiles are a separate matter: anti-missile ships and ABMs
+  shoot them down without orders (see 'info launch').
+
+  Allies, friends and neutrals pass unmolested.
+
+SEE ALSO
+  mission  bomb  fly  recon  drop  relations  plane-types

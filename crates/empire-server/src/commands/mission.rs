@@ -18,7 +18,10 @@
 
 // "mission" / "miss" command — set standing orders for ships, planes, or land units.
 //
-// Usage: mission UNIT-TYPE UNIT-SPEC MISSION-TYPE [RADIUS]
+// Usage: mission UNIT-TYPE UNIT-SPEC MISSION-TYPE [OP-SECT] [RADIUS]
+//
+// OP-SECT: the centre of the mission area (4.4.1's op sector); each
+//   unit's own sector if left off.
 //
 // UNIT-TYPE: 's' = ship, 'p' = plane, 'l' = land unit
 // UNIT-SPEC: "*" for all owned, single uid, or comma-separated uids.
@@ -53,15 +56,32 @@ mod mission_code {
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let parts: Vec<&str> = args.split_whitespace().collect();
     if parts.len() < 3 {
-        return "a Usage: mission UNIT-TYPE UNIT-SPEC MISSION-TYPE [RADIUS]\n".to_string();
+        return "a Usage: mission UNIT-TYPE UNIT-SPEC MISSION-TYPE [OP-SECT] [RADIUS]\n".to_string();
     }
 
     let unit_type = parts[0].to_lowercase();
     let unit_spec = parts[1];
     let mission_char = parts[2].chars().next().unwrap_or('o');
-    let radius: i16 = parts.get(3)
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(i16::MAX);
+    // Optional op sector, then optional radius.  ref: mission.c
+    let mut rest = parts[3..].iter().copied();
+    let mut next = rest.next();
+    let op: Option<(i16, i16)> = match next {
+        Some(a) if a.contains(',') => {
+            let Some((rx, ry)) = super::sector_sel::parse_rel_xy(a) else {
+                return format!("a Bad op sector '{a}'\n");
+            };
+            next = rest.next();
+            Some((ctx.x_abs(rx), ctx.y_abs(ry)))
+        }
+        _ => None,
+    };
+    let radius: i16 = match next {
+        Some(r) => match r.parse() {
+            Ok(v) => v,
+            Err(_) => return format!("a Bad radius '{r}'\n"),
+        },
+        None => i16::MAX,
+    };
 
     let mission_code = match parse_mission(mission_char) {
         Some(m) => m,
@@ -87,6 +107,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 if !crate::subs::shpsub::ship_spec_matches(unit_spec, &ship) { continue; }
                 ship.mission = mission_code;
                 ship.mission_radius = radius;
+                (ship.opx, ship.opy) = op.unwrap_or((ship.x, ship.y));
                 if let Err(e) = ships::put(ctx.db, &ship).await {
                     out.push_str(&format!("1 Ship #{}: save error: {e}\n", ship.uid));
                 } else {
@@ -104,6 +125,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 if !crate::subs::plnsub::plane_spec_matches(unit_spec, &plane) { continue; }
                 plane.mission = mission_code;
                 plane.mission_radius = radius;
+                (plane.opx, plane.opy) = op.unwrap_or((plane.x, plane.y));
                 if let Err(e) = planes::put(ctx.db, &plane).await {
                     out.push_str(&format!("1 Plane #{}: save error: {e}\n", plane.uid));
                 } else {
@@ -121,6 +143,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 if !crate::subs::lndsub::land_spec_matches(unit_spec, &unit) { continue; }
                 unit.mission = mission_code;
                 unit.mission_radius = radius;
+                (unit.opx, unit.opy) = op.unwrap_or((unit.x, unit.y));
                 if let Err(e) = land_units::put(ctx.db, &unit).await {
                     out.push_str(&format!("1 Land unit #{}: save error: {e}\n", unit.uid));
                 } else {

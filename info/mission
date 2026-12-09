@@ -2,8 +2,8 @@ MISSION
   Assign a standing mission to ships, planes, or land units.
 
 SYNTAX
-  mission <unit-spec> <mission-type> [radius]
-  miss    <unit-spec> <mission-type> [radius]
+  mission ship|plane|land <unit-spec> <mission-type> [<op-sect>] [radius]
+  miss    s|p|l           <unit-spec> <mission-type> [<op-sect>] [radius]
 
 DESCRIPTION
   Sets a unit to automatically perform a mission each update or when
@@ -12,20 +12,29 @@ DESCRIPTION
   Mission types:
     i  interdiction   - attack enemy units passing through the area
     s  support        - provide fire support to allies attacking nearby
-    o  offense        - air support for ground attacks in radius
     e  escort         - escort friendly planes on missions
+    a  air defense    - fighters intercept enemy planes anywhere in
+                        the radius (see 'info intercept')
     r  reserve        - ground reserve (reinforce attacks)
-    0  clear          - remove assigned mission
+    p  pindown        - suppress enemy planes
+    b  besiege        - siege a sector
+    o  off            - remove assigned mission
 
-  [radius]  - how far from the unit's location the mission applies
+  [op-sect] - the centre of the mission area; each unit's own
+              sector if left off
+  [radius]  - how far from that centre the mission applies
 
   Units on mission still require fuel/ammunition.  Check with
   'show' to see mission capabilities per unit type.
 
+  A plane on any mission but air defense won't intercept.  Fighters
+  with no mission defend on their own; see 'info intercept'.
+
 EXAMPLE
-  mission 0 i 3             ship 0 interdict enemies within 3 sectors
-  mission * s 5             all planes on support mission, radius 5
-  mission 0 0               clear mission from unit 0
+  mission s 0 i 3              ship 0 interdicts within 3 of itself
+  mission p * s 5              all planes on support, radius 5
+  mission s 0 o                clear ship 0's mission
+  mission p 36-39 a 8,-4 6     F-35s 36-39 defend within 6 of 8,-4
 
 SEE ALSO
-  bomb  fly  attack  build  show
+  intercept  bomb  fly  attack  build  show

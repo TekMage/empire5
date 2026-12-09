@@ -46,7 +46,7 @@ use empire_types::sector::SectorType;
 use super::ctx::CmdCtx;
 use super::load_cmd::parse_item_name;
 use super::sector_sel::parse_rel_xy;
-use crate::subs::aircombat::{air_combat, find_interceptors, flak_over, flight_evades, sam_intercept};
+use crate::subs::aircombat::{flak_over, flight_evades, intercept_over, sam_intercept};
 use crate::subs::attsub::at_war;
 use crate::subs::supply::supplied_defenders;
 use crate::subs::combat::{
@@ -62,7 +62,6 @@ use crate::subs::revolt::hap_fact;
 use crate::subs::shpsub::MINES_MAX;
 use crate::subs::takeover::takeover_sector;
 
-const ITEM_MAX: i32 = 9999;
 
 /// Pounds per unit of each item.  ref: i_lbs in item.config
 fn item_lbs(i: Item) -> i32 {
@@ -256,9 +255,11 @@ async fn run(args: &str, ctx: &CmdCtx<'_>, para: bool) -> String {
         return out;
     }
 
-    // ── The flight: flak along the way, fighters at the target ──
+    // ── The flight: flak and fighters over every sector on the way,
+    // SAMs at the target.  ref: ac_encounter()
     let mut rng = StdRng::from_entropy();
     let mut gone: Vec<Plane> = Vec::new();
+    let mut used = std::collections::HashSet::new();
     let (mut cx, mut cy) = (ax, ay);
     for &d in &path {
         let (dx, dy) = DIROFF[d as usize];
@@ -267,6 +268,12 @@ async fn run(args: &str, ctx: &CmdCtx<'_>, para: bool) -> String {
         if !flight_evades(flight.iter().chain(&escorts), &mut rng) {
             out.push_str(&flak_over(ctx.db, &mut flight, &mut gone, cx, cy, ctx.cnum, &mut rng).await);
             out.push_str(&flak_over(ctx.db, &mut escorts, &mut gone, cx, cy, ctx.cnum, &mut rng).await);
+            let mut both: Vec<Plane> = flight.drain(..).chain(escorts.drain(..)).collect();
+            out.push_str(&intercept_over(ctx.db, &mut both, &mut gone, &mut used, cx, cy, ctx.cnum,
+                ctx.world_x, ctx.world_y, &mut rng).await);
+            for p in both {
+                if loads.contains_key(&p.uid) { flight.push(p) } else { escorts.push(p) }
+            }
         }
         if flight.is_empty() {
             break;
@@ -277,37 +284,6 @@ async fn run(args: &str, ctx: &CmdCtx<'_>, para: bool) -> String {
             ctx.world_x, ctx.world_y, &mut rng).await);
         out.push_str(&sam_intercept(ctx.db, &mut escorts, &mut gone, tx, ty, ctx.cnum,
             ctx.world_x, ctx.world_y, &mut rng).await);
-        let mut interceptors = find_interceptors(ctx.db, tx, ty, ctx.cnum, ctx.world_x, ctx.world_y)
-            .await
-            .unwrap_or_default();
-        if !interceptors.is_empty() {
-            out.push_str(&format!("1 Air combat: {} interceptor(s) scramble\n", interceptors.len()));
-            let before: Vec<Plane> = flight.iter().chain(&escorts).cloned().collect();
-            let mut both: Vec<Plane> = flight.drain(..).chain(escorts.drain(..)).collect();
-            for line in air_combat(&mut both, &mut interceptors, chrs, chrs, &mut rng) {
-                out.push_str(&format!("1 {line}\n"));
-            }
-            for p in &interceptors {
-                pln_put_or_kill(ctx.db, p).await;
-            }
-            // Planes air_combat removed were destroyed.
-            for p in before {
-                if !both.iter().any(|q| q.uid == p.uid) {
-                    let mut dead = p;
-                    dead.effic = 0;
-                    gone.push(dead);
-                }
-            }
-            for p in both {
-                if p.effic < PLANE_MIN_EFF {
-                    gone.push(p);
-                } else if loads.contains_key(&p.uid) {
-                    flight.push(p);
-                } else {
-                    escorts.push(p);
-                }
-            }
-        }
     }
 
     // ── Over the target ──

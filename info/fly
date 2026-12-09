@@ -2,7 +2,7 @@ FLY
   Fly planes to a new airfield or on a transport mission.
 
 SYNTAX
-  fly <plane-spec> <target-x,y>
+  fly <plane-spec> <target-x,y> [<ship-spec>]
 
 DESCRIPTION
   Moves planes from their current airfield to another location.
@@ -25,27 +25,39 @@ DESCRIPTION
   petrol, taken from where the plane is based: the sector, the
   carrier, or the land unit carrying it.  No petrol, no flight.
 
-  Planes must land at a friendly airfield (type '*') at >=40% eff,
-  unless they are dropped as paratroopers — OR aboard a friendly
-  carrier ship sitting at the destination.  Carriers are tried first:
-  if one is there, has room, and is >=50% efficient, the plane lands
-  aboard it instead of the sector (works even over open sea, as long
-  as a carrier is present).  A plane that fits no carrier falls back
-  to the sector rule above; one that fits neither has nowhere to land
-  and crashes.  See 'info load' for how planes get *onto* a carrier or
-  missile sub in the first place, and which plane types qualify.
+WHERE PLANES LAND
+  Each plane tries, in order:
+
+  1. Your ships at the destination.  Name them with <ship-spec>: a
+     ship number, a list ("12,14"), a range, or a fleet letter.
+     Leave it off to try every ship of yours there.  Ships are tried
+     in number order; a plane takes the first with room for its kind:
+     fixed-wing light planes need a carrier deck, helicopters a
+     chopper pad, extra-light planes a rack (see 'info ship-types'
+     and 'show ship cap').  Ships must be 50% efficient.
+  2. The sector, if it's yours: any plane may land at an airfield of
+     60% or more; anywhere else only VTOL planes can land, and only
+     helicopters in mountains.
+  3. Home: a plane with no place to land turns back to its base, if
+     it has the range for the round trip (it pays mobility both
+     ways).
+  4. Otherwise it crashes.  Don't send more than will fit.
+
+  4.4.1 asks "Carrier #?" during the flight.  This server can't ask
+  mid-command, so name the ships up front instead.
+
+  On the way, flights meet flak and enemy fighters over every sector
+  they cross (see 'info intercept').
 
   Planes require at least 40% efficiency to fly.
-
-  v1 gap: no interactive "which carrier?" choice if several are
-  present at the destination — eligible carriers are filled in uid
-  order.
 
 EXAMPLE
   fly * 4,2                 rebase all planes to airfield at 4,2
   fly 0 -6,0                move plane 0 to the western airfield
-  fly 5 -2,-6               fly plane 5 to wherever your carrier is —
+  fly 5 -2,-6               fly plane 5 to wherever your carrier is;
                             it lands aboard if there's room
+  fly a 8,-4 N              wing a lands on the ships of fleet N
+  fly a 8,-4 52,43          try carrier 52, then ship 43
 
 SEE ALSO
-  bomb  wingadd  launch  recon  load  mission  build  navigate
+  intercept  bomb  wingadd  launch  recon  load  mission  build  navigate

@@ -44,7 +44,7 @@ use rand::rngs::StdRng;
 
 use super::ctx::CmdCtx;
 use super::sector_sel::parse_rel_xy;
-use crate::subs::aircombat::{air_combat, find_interceptors, flak_over, flight_evades, sam_intercept};
+use crate::subs::aircombat::{flight_evades, fly_route, sam_intercept};
 use crate::subs::plnsub::{is_bomber, pln_capable, pln_bomb_eff, pln_fly_cost, pln_fuel, pln_put_or_kill, pln_range, plane_spec_matches};
 use crate::subs::geo::map_dist;
 use crate::subs::damage::damage;
@@ -195,53 +195,17 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     ));
     out.push_str(&format!("1 {} plane(s) airborne\n", att_planes.len()));
 
-    // Flak over the target, before the fighters get there.  Planes shot
-    // down or turned back go to `gone`.  ref: ac_encounter()
-    // A stealthy flight may slip in unseen: no flak, no interceptors.
+    // Flak and fighters over every sector on the way, the target
+    // included; SAMs at the target.  The flight forms up over its first
+    // plane's base.  ref: ac_encounter()
     let mut gone: Vec<Plane> = Vec::new();
-    let evaded = flight_evades(&att_planes, &mut StdRng::from_entropy());
-    if evaded {
-        out.push_str("1 The flight slips in unseen.\n");
-    } else {
-        let mut rng = StdRng::from_entropy();
-        out.push_str(&flak_over(ctx.db, &mut att_planes, &mut gone, tx, ty, ctx.cnum, &mut rng).await);
+    let mut rng = StdRng::from_entropy();
+    let (sx, sy) = (att_planes[0].x, att_planes[0].y);
+    out.push_str(&fly_route(ctx.db, &mut att_planes, &mut gone, sx, sy, tx, ty, ctx.cnum,
+        ctx.world_x, ctx.world_y, &mut rng).await);
+    if !att_planes.is_empty() && !flight_evades(&att_planes, &mut rng) {
         out.push_str(&sam_intercept(ctx.db, &mut att_planes, &mut gone, tx, ty, ctx.cnum,
             ctx.world_x, ctx.world_y, &mut rng).await);
-    }
-
-    // Find interceptors at target
-    let found = if evaded { Ok(vec![]) } else {
-        find_interceptors(ctx.db, tx, ty, ctx.cnum, ctx.world_x, ctx.world_y).await
-    };
-    let mut interceptors = match found {
-        Ok(v) => v,
-        Err(e) => {
-            out.push_str(&format!("1 Warning: could not load interceptors: {e}\n"));
-            vec![]
-        }
-    };
-
-    // Air combat if interceptors present
-    if !interceptors.is_empty() {
-        out.push_str(&format!("1 Air combat: {} interceptor(s) scramble\n", interceptors.len()));
-        let mut rng = StdRng::from_entropy();
-        let int_chrs = PlaneChr::all();
-        let combat_log = air_combat(&mut att_planes, &mut interceptors, chrs, int_chrs, &mut rng);
-        for line in combat_log {
-            out.push_str(&format!("1 {line}\n"));
-        }
-
-        let lost_att = att_planes.iter().filter(|p| p.effic <= 0).count();
-        let lost_def = interceptors.iter().filter(|p| p.effic <= 0).count();
-        out.push_str(&format!(
-            "1 Air combat result: {} attacker(s) lost, {} interceptor(s) lost\n",
-            lost_att, lost_def,
-        ));
-
-        // Save interceptors; destroyed ones are removed.
-        for plane in &interceptors {
-            pln_put_or_kill(ctx.db, plane).await;
-        }
     }
 
     // Keep only surviving attackers
