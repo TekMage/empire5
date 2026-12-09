@@ -1262,7 +1262,7 @@ fn prod_output(
     if let Some(item) = prd.item {
         output = output.floor();
         let current = s.items.get(item) as f64;
-        let item_max = 9999.0;
+        let item_max = s.item_max() as f64;
         if current + output > item_max {
             output = (item_max - current).max(0.0);
         }
@@ -1450,7 +1450,7 @@ fn do_deliver(
             let Some(&j) = coord_map.get(&(nx, ny)) else { continue };
             if sectors[j].own != own { continue; }
 
-            let room = ITEM_MAX - sectors[j].items.get(item);
+            let room = sectors[j].item_room(item);
             let actual = amount.min(room.max(0));
             if actual <= 0 { continue; }
 
@@ -1587,7 +1587,7 @@ fn do_distribute(
                 let amount = amount as i16;
                 if amount <= 0 { continue; }
 
-                let center_room = ITEM_MAX - sectors[center_idx].items.get(item);
+                let center_room = sectors[center_idx].item_room(item);
                 let actual = amount.min(center_room.max(0));
                 if actual <= 0 { continue; }
 
@@ -1642,7 +1642,7 @@ fn do_distribute(
                 let amount = amount as i16;
                 if amount <= 0 { continue; }
 
-                let dest_room = ITEM_MAX - sectors[si].items.get(item);
+                let dest_room = sectors[si].item_room(item);
                 let actual = amount.min(dest_room.max(0));
                 if actual <= 0 { continue; }
 

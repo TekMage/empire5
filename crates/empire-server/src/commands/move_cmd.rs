@@ -33,9 +33,6 @@ use crate::subs::geo::{self, DIRCH};
 use crate::subs::pathfind;
 use super::ctx::CmdCtx;
 
-/// Most of one commodity a sector holds.  ref: ITEM_MAX
-const ITEM_MAX: i16 = 9999;
-
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Detect format by checking whether the first token contains a comma.
     // Classic format:  first token is a commodity name (no comma).
@@ -264,10 +261,10 @@ async fn execute_move(
         }
     };
 
-    // A sector holds at most 9999 of anything.  4.4.1 sends the whole
+    // A sector holds at most 9999 of anything (a warehouse 32767).  4.4.1 sends the whole
     // load back when it doesn't fit (its FIXME: "Move what we can and
     // return the rest"); we do what the FIXME asks.  ref: move.c
-    let room = (ITEM_MAX - dest.items.get(item)).max(0);
+    let room = dest.item_room(item);
     let amount = if amount > room {
         out.push_str(&format!(
             "1 Only enough room for {room} in {final_rel}.  The rest stays in {}.\n",

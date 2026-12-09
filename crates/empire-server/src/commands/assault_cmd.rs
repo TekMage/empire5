@@ -514,7 +514,7 @@ async fn move_ashore(
         ship.items.add(Item::Milit, -(troops as i16));
         ship.items.add(Item::Food, -(lunch as i16));
         target.items.add(Item::Milit, troops as i16);
-        let room = 9999 - target.items.get(Item::Food) as i32;
+        let room = target.item_room(Item::Food) as i32;
         target.items.add(Item::Food, lunch.min(room) as i16);
     }
     let _ = ships::put(ctx.db, ship).await;

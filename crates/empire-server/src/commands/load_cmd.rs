@@ -154,7 +154,7 @@ async fn run_inner(args: &str, ctx: &CmdCtx<'_>, unload: bool) -> String {
                 continue;
             }
             // A sector holds at most 9999 of anything.  ref: move_amount()
-            let can_move = ship_have.min(amount).min(9999 - sect_have);
+            let can_move = ship_have.min(amount).min((sect.item_max() - sect_have).max(0));
             if can_move <= 0 {
                 let xy = ctx.format_xy(sx, sy);
                 out.push_str(&format!("1 {xy} can't hold any more {}\n", item.name()));

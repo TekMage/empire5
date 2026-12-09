@@ -55,7 +55,10 @@ INFRASTRUCTURE:
   h   harbor            (ships built/docked here; 10x cargo
                          packing bonus)
   *   airfield          (planes built/based here)
-  w   warehouse         (10x cargo packing bonus; storage hub)
+  w   warehouse         (10x cargo packing bonus; holds up to
+                         32767 of each commodity, where every
+                         other sector holds 9999: the place to
+                         stockpile, and a prize worth guarding)
   +   highway           (movement cost drops toward zero as
                          efficiency approaches 100%)
   #   bridge head       (land end of a bridge, on the shore)

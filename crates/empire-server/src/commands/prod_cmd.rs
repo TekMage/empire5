@@ -204,7 +204,7 @@ fn prod_output_sim(
 
     let output = if let Some(item) = prd.item {
         let out_floor = output.floor();
-        let room = (9999.0 - s.items.get(item) as f64).max(0.0);
+        let room = s.item_room(item) as f64;
         out_floor.min(room)
     } else {
         output

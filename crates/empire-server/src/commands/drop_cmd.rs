@@ -395,11 +395,12 @@ async fn dropoff(ctx: &CmdCtx<'_>, item: Item, amt: i32, tx: Coord, ty: Coord, o
         return;
     }
     let mut amt = amt;
+    let max = sect.item_max() as i32;
     let mut there = sect.items.get(item) as i32 + amt;
-    if there > ITEM_MAX {
-        out.push_str(&format!("1 {} excess {} discarded\n", there - ITEM_MAX, item.name()));
-        amt -= there - ITEM_MAX;
-        there = ITEM_MAX;
+    if there > max {
+        out.push_str(&format!("1 {} excess {} discarded\n", there - max, item.name()));
+        amt -= there - max;
+        there = max;
     }
     sect.items.set(item, there as i16);
     out.push_str(&format!("1 {amt} {} landed safely at {}\n", item.name(), ctx.format_xy(tx, ty)));

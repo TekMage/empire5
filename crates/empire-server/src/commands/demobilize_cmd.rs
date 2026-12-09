@@ -98,9 +98,9 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         };
         if delta <= 0 { continue; }
 
-        // Demobilized mil always become civilians — cap by ITEM_MAX (9999).
-        const ITEM_MAX: i16 = 9999;
-        let delta = delta.min(ITEM_MAX - civ);
+        // Demobilized mil always become civilians — capped by what the
+        // sector holds (9999, a warehouse 32767).
+        let delta = delta.min(s.item_max() - civ);
         if delta <= 0 { continue; }
 
         // Cost check: $5 per demobilized mil

@@ -58,7 +58,9 @@ fn recovered(build_cost: i32, effic: i8) -> i16 {
     ((build_cost as f64) * (2.0 / 3.0) * (effic as f64 / 100.0)) as i16
 }
 
-fn drop_cargo(sect_items: &mut empire_types::commodity::Inventory, cargo: &empire_types::commodity::Inventory) {
+fn drop_cargo(sect: &mut empire_types::sector::Sector, cargo: &empire_types::commodity::Inventory) {
+    let sect_max = sect.item_max();
+    let sect_items = &mut sect.items;
     for item in [
         Item::Civil, Item::Milit, Item::Shell, Item::Gun, Item::Petrol,
         Item::Iron, Item::Dust, Item::Bar, Item::Food, Item::Oil,
@@ -67,7 +69,7 @@ fn drop_cargo(sect_items: &mut empire_types::commodity::Inventory, cargo: &empir
         let amt = cargo.get(item);
         if amt > 0 {
             // Whatever won't fit in the sector is lost.  ref: scra.c
-            sect_items.add_capped(item, amt);
+            sect_items.add_capped(item, amt, sect_max);
         }
     }
 }
@@ -119,7 +121,7 @@ async fn scrap_ships(spec: &str, ctx: &CmdCtx<'_>) -> String {
         let Some(chr) = chrs.get(ship.ship_type as usize) else { continue };
 
         let mut sect = sect;
-        drop_cargo(&mut sect.items, &ship.items);
+        drop_cargo(&mut sect, &ship.items);
         sect.items.add(Item::Lcm, recovered(chr.lcm, ship.effic));
         sect.items.add(Item::Hcm, recovered(chr.hcm, ship.effic));
         ship.effic = 0;
@@ -220,7 +222,7 @@ async fn scrap_land(spec: &str, ctx: &CmdCtx<'_>) -> String {
         let Some(chr) = chrs.get(unit.land_type as usize) else { continue };
 
         let mut sect = sect;
-        drop_cargo(&mut sect.items, &unit.items);
+        drop_cargo(&mut sect, &unit.items);
         sect.items.add(Item::Lcm, recovered(chr.lcm, unit.effic));
         sect.items.add(Item::Hcm, recovered(chr.hcm, unit.effic));
         unit.effic = 0;

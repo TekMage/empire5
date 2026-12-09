@@ -19,6 +19,10 @@ DESCRIPTION
   path uses mobility.  Moving through a highway (+) sector costs
   less mobility.
 
+  A sector holds at most 9999 of each commodity; a warehouse holds
+  32767.  If the destination hasn't room for it all, only what fits
+  is moved and the rest stays in the source.
+
   You can move goods into one of your own mountains, as a hideout for
   food, bars or military: it costs a lot of mobility (2.4 per sector
   at 0% efficiency, against 0.4 for open land), and it's a strong

@@ -113,10 +113,10 @@ async fn run_inner(args: &str, ctx: &CmdCtx<'_>, unload: bool) -> String {
 }
 
 /// ref: move_amount() in load.c
-fn move_amount(sect_amt: i32, unit_amt: i32, unit_max: i32, loading: bool, amount: i32) -> i32 {
+fn move_amount(sect_amt: i32, sect_max: i32, unit_amt: i32, unit_max: i32, loading: bool, amount: i32) -> i32 {
     let mut m = if amount < 0 { -amount - unit_amt } else if loading { amount } else { -amount };
     m = m.clamp(-unit_amt, unit_max - unit_amt);
-    m.clamp(sect_amt - ITEM_MAX, sect_amt)
+    m.clamp(sect_amt - sect_max, sect_amt)
 }
 
 /// ref: load_comm_land()
@@ -137,7 +137,7 @@ async fn lload_comm(
     let xy = ctx.format_xy(u.x, u.y);
     let unit_amt = u.items.get(item) as i32;
     let sect_amt = sect.items.get(item) as i32;
-    let m = move_amount(sect_amt, unit_amt, lchr.cargo_cap(item) as i32, !unload, amount);
+    let m = move_amount(sect_amt, sect.item_max() as i32, unit_amt, lchr.cargo_cap(item) as i32, !unload, amount);
     // ref: load_comm_ok()
     if m == 0 {
         if lchr.cargo_cap(item) == 0 {

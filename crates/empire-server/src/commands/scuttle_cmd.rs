@@ -78,7 +78,7 @@ async fn scuttle_ships(spec: &str, ctx: &CmdCtx<'_>) -> String {
                 let cargo = ship.items.clone();
                 for item in ALL_ITEMS {
                     let amt = cargo.get(item);
-                    if amt > 0 { sect.items.add_capped(item, amt); }
+                    if amt > 0 { let max = sect.item_max(); sect.items.add_capped(item, amt, max); }
                 }
                 let _ = sectors::put(ctx.db, &sect).await;
             }
@@ -148,7 +148,7 @@ async fn scuttle_land(spec: &str, ctx: &CmdCtx<'_>) -> String {
                 let cargo = unit.items.clone();
                 for item in ALL_ITEMS {
                     let amt = cargo.get(item);
-                    if amt > 0 { sect.items.add_capped(item, amt); }
+                    if amt > 0 { let max = sect.item_max(); sect.items.add_capped(item, amt, max); }
                 }
                 let _ = sectors::put(ctx.db, &sect).await;
             }

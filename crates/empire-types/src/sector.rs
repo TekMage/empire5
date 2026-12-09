@@ -172,6 +172,27 @@ pub struct Sector {
     pub fallout: i32,
 }
 
+/// Most of one commodity a warehouse holds.  4.4.1 caps every sector
+/// at ITEM_MAX (9999); here a warehouse holds up to the largest stored
+/// amount, so it is worth guarding and worth taking.
+pub const WAREHOUSE_ITEM_MAX: i16 = i16::MAX;
+
+impl Sector {
+    /// Most of any one commodity this sector can hold.
+    pub fn item_max(&self) -> i16 {
+        if self.sector_type == SectorType::Warehouse {
+            WAREHOUSE_ITEM_MAX
+        } else {
+            crate::commodity::ITEM_MAX
+        }
+    }
+
+    /// Room left for `item`.
+    pub fn item_room(&self, item: crate::commodity::Item) -> i16 {
+        (self.item_max() - self.items.get(item)).max(0)
+    }
+}
+
 pub const CHE_MAX: u8 = 255;
 
 /// How a mover is traversing land, which decides how terrain, roads and rails
@@ -375,3 +396,28 @@ mod tests {
     }
 }
 
+
+#[cfg(test)]
+mod item_max_tests {
+    use super::*;
+    use crate::commodity::{Inventory, Item, ITEM_MAX};
+
+    #[test]
+    fn warehouse_holds_more() {
+        let mut s = Sector {
+            uid: 0, own: 1, x: 0, y: 0, sector_type: SectorType::Warehouse,
+            effic: 100, mobil: 0, off: false, loyal: 0, terr: [0; 4], dterr: 0,
+            dist_x: 0, dist_y: 0, avail: 0, flags: 0, elev: 0, work: 100,
+            coastal: false, new_type: SectorType::Warehouse, min: 0, gmin: 0,
+            fertil: 0, oil: 0, uran: 0, old_own: 1, che: 0, che_target: 0,
+            road: 0, rail: 0, defense: 0, items: Inventory::zero(),
+            del: [DistEntry::default(); 26], mines: 0, pstage: 0, ptime: 0,
+            fallout: 0,
+        };
+        s.items.set(Item::Iron, 30000);
+        assert_eq!(s.item_room(Item::Iron), WAREHOUSE_ITEM_MAX - 30000);
+        s.sector_type = SectorType::Mine;
+        assert_eq!(s.item_max(), ITEM_MAX);
+        assert_eq!(s.item_room(Item::Iron), 0);
+    }
+}

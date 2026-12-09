@@ -217,7 +217,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         let final_rel = ctx.format_xy(cur_x, cur_y);
         match sectors::get_at(ctx.db, cur_x, cur_y).await {
             Ok(Some(mut dest)) => {
-                let room = (9999 - dest.items.get(item)).max(0);
+                let room = dest.item_room(item);
                 let put = amount.min(room);
                 dest.items.add(item, put);
                 if let Err(e) = sectors::put(ctx.db, &dest).await {
