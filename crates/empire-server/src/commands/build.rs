@@ -101,6 +101,24 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         }
     };
 
+    // Your tech must reach the type's.  A deity builds anything, at the
+    // type's tech if its own is lower.  ref: build() in buil.c
+    let (rqtech, show_what) = match what {
+        "s" | "ship" => (ShipChr::for_type(type_idx).map(|c| c.tech), "ship"),
+        "l" | "land" => (LandChr::for_type(type_idx).map(|c| c.tech), "land"),
+        "p" | "plane" => (PlaneChr::for_type(type_idx).map(|c| c.tech), "plane"),
+        _ => (None, ""),
+    };
+    let tlev = ctx.nat.tech as i32;
+    if let Some(rq) = rqtech {
+        if tlev < rq && !ctx.is_deity {
+            return format!(
+                "1 You can't build that!  It needs tech {rq}; yours is {tlev}.\n\
+                 a Use `show {show_what} build {tlev}' to show types you can build.\n"
+            );
+        }
+    }
+
     match what {
         "s" | "ship"  => build_ships(ctx, sect_spec, type_idx, count).await,
         "l" | "land"  => build_land(ctx, sect_spec, type_idx, count).await,
@@ -212,7 +230,7 @@ async fn build_ships(ctx: &CmdCtx<'_>, sect_spec: &str, type_idx: usize, count: 
                 effic: 20, // SHIP_MINEFF
                 mobil: 0,
                 off: false,
-                tech: ctx.nat.tech as i16,
+                tech: (ctx.nat.tech as i16).max(mchr.tech as i16),
                 fleet: ' ',
                 opx: sect.x,
                 opy: sect.y,
@@ -350,7 +368,7 @@ async fn build_land(ctx: &CmdCtx<'_>, sect_spec: &str, type_idx: usize, count: u
                 effic: 10, // LAND_MINEFF
                 mobil: 0,
                 off: false,
-                tech: ctx.nat.tech as i16,
+                tech: (ctx.nat.tech as i16).max(lchr.tech as i16),
                 army: ' ',
                 opx: sect.x,
                 opy: sect.y,
@@ -490,7 +508,7 @@ async fn build_planes(ctx: &CmdCtx<'_>, sect_spec: &str, type_idx: usize, count:
                 effic: 10, // PLANE_MINEFF
                 mobil: 0,
                 off: false,
-                tech: ctx.nat.tech as i16,
+                tech: (ctx.nat.tech as i16).max(pchr.tech as i16),
                 wing: ' ',
                 opx: sect.x,
                 opy: sect.y,

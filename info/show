@@ -2,7 +2,7 @@ SHOW
   Display statistics and build requirements for unit types.
 
 SYNTAX
-  show <type> [build|capability|stats]
+  show <type> [build|capability|stats] [<tech>]
 
 DESCRIPTION
   Shows detailed information about ship, plane, land unit, or
@@ -17,10 +17,14 @@ DESCRIPTION
     capability  - what the unit can do (flags like FISH, TORP, etc.)
     stats       - combat and movement statistics
 
+  Ships, planes and land units are listed up to 1.25 times your tech
+  level, so you can see what's coming.  Give <tech> to list only the
+  types up to that level ('show s b 193' lists what tech 193 builds).
+
   Use this before building to check requirements.
 
 EXAMPLE
-  show s b                  ship build requirements (all types)
+  show s b                  ship build requirements
   show s c                  ship cargo capacity, plane/unit slots, flags
   show l b                  land unit build requirements
   show p b                  plane build requirements

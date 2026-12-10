@@ -93,11 +93,17 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         _ => topic.as_str(),
     };
 
+    // Types up to 1.25 x your tech, or the tech level asked for if
+    // lower; a deity sees everything.  ref: show.c
+    let max_tlev = if ctx.is_deity { 1000 } else { (1.25 * ctx.nat.tech) as i32 };
+    let tlev = parts.get(2).and_then(|t| t.parse::<i32>().ok())
+        .map_or(max_tlev, |t| if ctx.is_deity { t } else { t.min(max_tlev) });
+
     match topic {
         "sect" => show_sect(sub),
-        "ship" => show_ship(sub),
-        "land" => show_land(sub),
-        "plane" => show_plane(sub),
+        "ship" => show_ship(sub, tlev),
+        "land" => show_land(sub, tlev),
+        "plane" => show_plane(sub, tlev),
         "item" => show_item(),
         "product" => show_product(),
         "updates" | "update" => {
@@ -269,19 +275,19 @@ fn show_product() -> String {
 
 // ── show ship ─────────────────────────────────────────────────────────────────
 
-fn show_ship(sub: &str) -> String {
+fn show_ship(sub: &str, tlev: i32) -> String {
     match sub {
-        "b" => show_ship_build(),
-        "s" => show_ship_stats(),
-        "c" => show_ship_caps(),
+        "b" => show_ship_build(tlev),
+        "s" => show_ship_stats(tlev),
+        "c" => show_ship_caps(tlev),
         _ => format!("a Unknown ship sub-command '{}'. Try b, s, or c\n", sub),
     }
 }
 
-fn show_ship_build() -> String {
+fn show_ship_build(tlev: i32) -> String {
     let mut out = String::new();
     out.push_str("1  # type     name                      lcm  hcm bwork tech   cost\n");
-    for (idx, c) in ShipChr::all().iter().enumerate() {
+    for (idx, c) in ShipChr::all().iter().enumerate().filter(|(_, c)| c.tech <= tlev) {
         out.push_str(&format!(
             "1 {:2} {:8} {:26} {:4} {:4} {:5} {:4} {:6}\n",
             idx, c.sname, c.name, c.lcm, c.hcm, c.bwork, c.tech, c.cost,
@@ -291,10 +297,10 @@ fn show_ship_build() -> String {
     out
 }
 
-fn show_ship_stats() -> String {
+fn show_ship_stats(tlev: i32) -> String {
     let mut out = String::new();
     out.push_str("1  # type     name                      arm spd vis vrn frn gli\n");
-    for (idx, c) in ShipChr::all().iter().enumerate() {
+    for (idx, c) in ShipChr::all().iter().enumerate().filter(|(_, c)| c.tech <= tlev) {
         out.push_str(&format!(
             "1 {:2} {:8} {:26} {:3} {:3} {:3} {:3} {:3} {:3}\n",
             idx, c.sname, c.name,
@@ -305,7 +311,7 @@ fn show_ship_stats() -> String {
     out
 }
 
-fn show_ship_caps() -> String {
+fn show_ship_caps(tlev: i32) -> String {
     let mut out = String::new();
     use empire_types::commodity::Item;
     const ITEMS: [Item; Item::COUNT] = [
@@ -314,7 +320,7 @@ fn show_ship_caps() -> String {
         Item::Lcm, Item::Hcm, Item::Uw, Item::Rad,
     ];
     out.push_str("1  # type     name                      nxl nch npl nla cargoes & flags\n");
-    for (idx, c) in ShipChr::all().iter().enumerate() {
+    for (idx, c) in ShipChr::all().iter().enumerate().filter(|(_, c)| c.tech <= tlev) {
         // Cargo capacity as in 4.4.1 show_load(): " 600c 50m 900f"
         let cargo: String = ITEMS.iter()
             .filter_map(|&it| match c.cargo_cap(it) {
@@ -335,19 +341,19 @@ fn show_ship_caps() -> String {
 
 // ── show land ─────────────────────────────────────────────────────────────────
 
-fn show_land(sub: &str) -> String {
+fn show_land(sub: &str, tlev: i32) -> String {
     match sub {
-        "b" => show_land_build(),
-        "s" => show_land_stats(),
-        "c" => show_land_caps(),
+        "b" => show_land_build(tlev),
+        "s" => show_land_stats(tlev),
+        "c" => show_land_caps(tlev),
         _ => format!("a Unknown land sub-command '{}'. Try b, s, or c\n", sub),
     }
 }
 
-fn show_land_build() -> String {
+fn show_land_build(tlev: i32) -> String {
     let mut out = String::new();
     out.push_str("1  # type     name                lcm  hcm bwork tech   cost\n");
-    for (idx, c) in LandChr::all().iter().enumerate() {
+    for (idx, c) in LandChr::all().iter().enumerate().filter(|(_, c)| c.tech <= tlev) {
         out.push_str(&format!(
             "1 {:2} {:8} {:20} {:4} {:4} {:5} {:4} {:6}\n",
             idx, c.sname, c.name, c.lcm, c.hcm, c.bwork, c.tech, c.cost,
@@ -357,10 +363,10 @@ fn show_land_build() -> String {
     out
 }
 
-fn show_land_stats() -> String {
+fn show_land_stats(tlev: i32) -> String {
     let mut out = String::new();
     out.push_str("1  # type     name                att  def vul spd vis spy rad frg acc dam amm aaf\n");
-    for (idx, c) in LandChr::all().iter().enumerate() {
+    for (idx, c) in LandChr::all().iter().enumerate().filter(|(_, c)| c.tech <= tlev) {
         out.push_str(&format!(
             "1 {:2} {:8} {:20} {:4.1} {:4.1} {:3} {:3} {:3} {:3} {:3} {:3} {:3} {:3} {:3} {:3}\n",
             idx, c.sname, c.name,
@@ -372,10 +378,10 @@ fn show_land_stats() -> String {
     out
 }
 
-fn show_land_caps() -> String {
+fn show_land_caps(tlev: i32) -> String {
     let mut out = String::new();
     out.push_str("1  # type     name                nxl nla flags\n");
-    for (idx, c) in LandChr::all().iter().enumerate() {
+    for (idx, c) in LandChr::all().iter().enumerate().filter(|(_, c)| c.tech <= tlev) {
         out.push_str(&format!(
             "1 {:2} {:8} {:20} {:3} {:3} {:?}\n",
             idx, c.sname, c.name,
@@ -388,19 +394,19 @@ fn show_land_caps() -> String {
 
 // ── show plane ────────────────────────────────────────────────────────────────
 
-fn show_plane(sub: &str) -> String {
+fn show_plane(sub: &str, tlev: i32) -> String {
     match sub {
-        "b" => show_plane_build(),
-        "s" => show_plane_stats(),
-        "c" => show_plane_caps(),
+        "b" => show_plane_build(tlev),
+        "s" => show_plane_stats(tlev),
+        "c" => show_plane_caps(tlev),
         _ => format!("a Unknown plane sub-command '{}'. Try b, s, or c\n", sub),
     }
 }
 
-fn show_plane_build() -> String {
+fn show_plane_build(tlev: i32) -> String {
     let mut out = String::new();
     out.push_str("1  # type  name                          lcm  hcm mil bwork tech   cost\n");
-    for (idx, c) in PlaneChr::all().iter().enumerate() {
+    for (idx, c) in PlaneChr::all().iter().enumerate().filter(|(_, c)| c.tech <= tlev) {
         out.push_str(&format!(
             "1 {:2} {:6} {:30} {:4} {:4} {:3} {:5} {:4} {:6}\n",
             idx, c.sname, c.name, c.lcm, c.hcm, c.mil, c.bwork, c.tech, c.cost,
@@ -410,10 +416,10 @@ fn show_plane_build() -> String {
     out
 }
 
-fn show_plane_stats() -> String {
+fn show_plane_stats(tlev: i32) -> String {
     let mut out = String::new();
     out.push_str("1  # type  name                          acc loa att def ran fue ste\n");
-    for (idx, c) in PlaneChr::all().iter().enumerate() {
+    for (idx, c) in PlaneChr::all().iter().enumerate().filter(|(_, c)| c.tech <= tlev) {
         out.push_str(&format!(
             "1 {:2} {:6} {:30} {:3} {:3} {:3} {:3} {:3} {:3} {:3}\n",
             idx, c.sname, c.name,
@@ -424,10 +430,10 @@ fn show_plane_stats() -> String {
     out
 }
 
-fn show_plane_caps() -> String {
+fn show_plane_caps(tlev: i32) -> String {
     let mut out = String::new();
     out.push_str("1  # type  name                          flags\n");
-    for (idx, c) in PlaneChr::all().iter().enumerate() {
+    for (idx, c) in PlaneChr::all().iter().enumerate().filter(|(_, c)| c.tech <= tlev) {
         out.push_str(&format!(
             "1 {:2} {:6} {:30} {:?}\n",
             idx, c.sname, c.name, c.flags,

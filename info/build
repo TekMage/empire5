@@ -11,6 +11,9 @@ DESCRIPTION
   Builds a new unit in a suitable sector.  Only one at a time for
   players; deities can specify a count.
 
+  Your tech level must be at least the type's tech ('show s b <your
+  tech>' lists what you can build).  The new unit gets your tech.
+
   <type> is the type number or its short name, as 'show' lists them:
   'build s 8,-4 os' and 'build s 8,-4 3' both build an ore ship.
 
