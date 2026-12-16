@@ -14,8 +14,8 @@ tel_dir       = "/srv/empire/data/tele"
 
 [game]
 etu_per_update    = 60        # ETU per tick (60 = standard; lower = faster testing)
-world_x           = 96
-world_y           = 64
+world_x           = 128
+world_y           = 96
 start_cash        = 20000
 startmob          = 127
 opt_market        = false

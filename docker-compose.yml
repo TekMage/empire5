@@ -17,11 +17,13 @@ services:
       # World generation parameters (used only on first start when empire.db
       # does not yet exist).  Change before the very first `docker compose up`.
       NC: "6"    # number of continents = number of player slots
-      SC: "40"   # continent size in sectors (6×40=240 land sectors, ~16% of 96×64 world)
-      NI: "12"   # exploration islands (double NC for interesting mid-game)
-      IS: "20"   # island size — large enough to settle and refuel
+      SC: "60"   # continent size in sectors (6×60=360 home sectors on a 128×96 world)
+      NI: "24"   # exploration islands (four per player)
+      IS: "30"   # island size — big enough for 3+ iron and oil (reset 2026-12-16)
       SP: "10"   # spike % — round continents (must be set before PM in positional list)
       PM: "5"    # 5% mountains per landmass for gold/resource variety
+      DI: "3"    # min distance between continents
+      ID: "1"    # min distance from islands to continents
     restart: unless-stopped
     healthcheck:
       # The runtime image is debian:trixie-slim, which has no `nc`; a check
