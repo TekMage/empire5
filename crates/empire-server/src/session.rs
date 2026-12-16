@@ -473,11 +473,16 @@ where
         }
     }
 
-    // Initial prompt — format is "<minutes> <btus>" to satisfy the C client's
-    // sscanf("%d %d") in servcmd.c.  We don't track BTUs yet so send 0 0.
-    writer.write_all(
-        protocol::response(code::PROMPT, "0 0").as_bytes()
-    ).await?;
+    // BTUs earned while away.  ref: grant_btus() in init_nats()
+    {
+        let gs = state.read().await;
+        if let Err(e) = crate::subs::btu::grant_btus(&gs.db, config, cnum).await {
+            warn!(cnum, error = %e, "BTU grant at login failed");
+        }
+    }
+
+    // Initial prompt
+    writer.write_all(prompt(state, cnum).await.as_bytes()).await?;
 
     // True between an `execute` and the client's "ctld" that ends its file.
     let mut executing = false;
@@ -521,7 +526,7 @@ where
                 if executing {
                     executing = false;
                     writer.write_all(protocol::data_line("Execute : terminated").as_bytes()).await?;
-                    writer.write_all(protocol::response(code::PROMPT, "0 0").as_bytes()).await?;
+                    writer.write_all(prompt(state, cnum).await.as_bytes()).await?;
                 } else {
                     writer.write_all(protocol::data_line("Bye-bye").as_bytes()).await?;
                     break;
@@ -535,7 +540,7 @@ where
                     executing = false;
                     writer.write_all(protocol::data_line("Execute : aborted").as_bytes()).await?;
                 }
-                writer.write_all(protocol::response(code::PROMPT, "0 0").as_bytes()).await?;
+                writer.write_all(prompt(state, cnum).await.as_bytes()).await?;
             }
 
             _ => {
@@ -546,12 +551,10 @@ where
                 }
                 journal.command(thread_name, cmd_name);
                 let gs = state.read().await;
-                let output = dispatch(&line, cnum, &gs, config).await;
+                let output = run_command(&line, cmd_name, cnum, &gs, config).await;
                 drop(gs);
                 writer.write_all(output.as_bytes()).await?;
-                writer.write_all(
-                    protocol::response(code::PROMPT, "0 0").as_bytes()
-                ).await?;
+                writer.write_all(prompt(state, cnum).await.as_bytes()).await?;
             }
         }
     }
@@ -575,4 +578,41 @@ fn unix_now() -> i64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0)
+}
+
+/// The C_PROMPT line: "<minutes> <btus>", read by the C client's
+/// sscanf("%d %d") in servcmd.c.  ref: prprompt()
+/// Minutes played today aren't tracked here, so that half stays 0.
+async fn prompt(state: &Arc<RwLock<GameState>>, cnum: u8) -> String {
+    let gs = state.read().await;
+    let btu = match nations::get_by_cnum(&gs.db, cnum).await {
+        Ok(Some(n)) => n.btu,
+        _ => 0,
+    };
+    protocol::response(code::PROMPT, &format!("0 {btu}"))
+}
+
+/// Run one command, paying for it in BTUs.  ref: dispatch() in dispatch.c
+///
+/// BTUs earned since the last command are granted first.  A command that
+/// costs more than the nation has is refused; deities never run short.
+/// The cost is charged when the command ran, whether it succeeded or
+/// failed, but not when it only printed its usage (RET_SYN in 4.4.1).
+async fn run_command(line: &str, cmd_name: &str, cnum: u8, gs: &GameState, config: &Config) -> String {
+    use crate::subs::btu;
+    let cost = btu::btu_cost(&cmd_name.to_lowercase());
+    match btu::grant_btus(&gs.db, config, cnum).await {
+        Ok(Some(nat)) if cost > 0 && nat.btu < cost && !nat.is_deity() => {
+            return protocol::data_line("You don't have the BTUs, bozo");
+        }
+        Ok(_) => {}
+        Err(e) => warn!(cnum, error = %e, "BTU grant failed"),
+    }
+    let output = dispatch(line, cnum, gs, config).await;
+    if cost > 0 && !btu::is_usage(&output) {
+        if let Err(e) = nations::charge_btu(&gs.db, cnum, cost).await {
+            warn!(cnum, error = %e, "BTU charge failed");
+        }
+    }
+    output
 }

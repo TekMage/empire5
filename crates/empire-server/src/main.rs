@@ -209,6 +209,7 @@ async fn ensure_deity(db: &Db) -> anyhow::Result<()> {
         login_count: 0, tele_cnt: 0, ann_cnt: 0, last_ann_read: 0,
         passwd_hash: String::new(),
         last_login: 0, last_logout: 0, news_time: 0,
+        btu: 640, btu_tick: 0,
     };
     nations::put(db, &deity).await?;
     info!("Bootstrapped deity nation POGO (country 0, no password required)");

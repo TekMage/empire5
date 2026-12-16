@@ -1,34 +1,86 @@
-BTU  (Mobility Units)
-  How movement costs are calculated.
+BTU  (Bureaucratic Time Units)
+  How fast your government can act.
 
 DESCRIPTION
-  Every sector, ship, and land unit has a mobility value.  Movement
-  consumes mobility.  Mobility regenerates each update.
+  Orders take time to decide and time to reach the people who carry
+  them out.  Your government's capacity to do that is measured in
+  Bureaucratic Time Units (BTUs).  Most commands that act on the
+  world spend BTUs; commands that only look at things are free.
 
-  SECTORS
-  Sector mobility is used when civilians or goods pass through.
-  Moving through a highway (+) sector costs roughly half as much.
-  Sectors start each update with a fresh mobility budget.
+  Your balance is the second number in your prompt:
 
-  SHIPS
-  Ships gain mobility each update based on their speed rating.
-  Moving one sector costs approximately 5/speed mobility points.
-  A ship with 0 mobility cannot navigate.
+    [0:612] Command :
+       |  |
+       |  +-- BTUs on hand
+       +----- minutes played today (not tracked here; always 0)
 
-  LAND UNITS
-  Land units gain mobility each update.
-  Moving one sector costs 1 mobility point for infantry.
-  Faster units cost less per sector.
+  The 'nation' command also shows it.
 
-  CIVILIANS AND EXPLORE
-  Civilians use sector mobility when exploring or moving.
-  Each step along a path costs roughly 1 mobility per civ moved
-  (less through highways).
+  If a command costs more BTUs than you have, it is refused with
+  "You don't have the BTUs, bozo" and nothing happens.  Wait for
+  your capital to make more.
 
-  REGENERATION
-  Mobility regenerates to the cap during each update.
-  The cap is determined by the unit type and tech level.
-  Sectors regenerate to 127 each update (standard config).
+WHERE BTUS COME FROM
+  Your capital makes them, in real time, whether or not you are
+  logged in.  They are added before every command you type, when
+  you log in, and at every update.
+
+  BTUs made per ETU = civs x efficiency x rate
+
+    civs        civilians in your capital, counting at most 1000
+    efficiency  capital efficiency x work percentage (each 0-100%),
+                at least 0.5%.  A mountain capital always works at
+                0.5%.
+    rate        set by the deity; 'version' shows it as how many
+                civilians it takes to make one BTU per ETU
+
+  'version' also shows how long one ETU lasts (an hour-long update
+  of 60 ETUs makes each ETU one minute).
+
+  You can hold at most 640 BTUs (or what 'version' says); anything
+  made beyond that is lost.
+
+  You get no BTUs without a capital: if it is captured, or no
+  longer a capital, mountain or sanctuary sector, none come in until
+  you have one again (see 'capital').  Nations still in sanctuary
+  don't make any either, but start with a full 640.  Deities never
+  run out.
+
+  EXAMPLE: a 100% efficient capital, 100% at work, with 1000
+  civilians, at the standard rate of 8.33 civilians per BTU:
+  1000 x 100% / 8.33 = 120 BTUs every ETU.  It refills from empty in
+  about 6 ETUs.  The same capital at 40% efficiency with 200
+  civilians makes about 10 per ETU, and needs over an hour.
+
+WHEN YOU PAY
+  You pay a command's cost when it runs, even if it then fails (no
+  such ship, out of range, not at war, ...).  A command that only
+  prints its "Usage:" line because you typed it wrong costs nothing.
+  Each command in an 'execute' file pays for itself.
+
+COSTS
+  Free:    everything not listed below, such as census, map, ship,
+           plane, land, nation, report, news, read, telegram, info,
+           version, realm, capital, toggle, execute, power and
+           production
+
+  1 BTU:   budget  build  buy  deliver  demobilize  designate
+           distribute  drop  explore  fire  improve  lload  llookout
+           load  lookout  lradar  lunload  march  move  navigate
+           radar  sradar  satellite  sell  sonar  start  stop  supply
+           tend  threshold  trade  loan  unload  work
+
+  2 BTUs:  bomb  declare  enlist  fly  lmine  mine  mission  scrap
+
+  3 BTUs:  assault  attack  board  launch  paradrop  recon  sweep
+           torpedo
+
+  5 BTUs:  scuttle
+
+NOTES
+  These are the Empire 4.4.1 rules and costs.  4.4.1 also charges
+  extra for some commands (for example a share of the casualties
+  after a big battle); this server charges only the fixed cost.
 
 SEE ALSO
-  move  explore  navigate  march  census
+  capital  nation  version  execute  mobility  update

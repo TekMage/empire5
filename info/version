@@ -13,6 +13,8 @@ DESCRIPTION
     - Update interval (real-world seconds between updates)
     - Tech and research multipliers
     - Which optional game features are enabled
+    - How long one ETU lasts, how many civilians make a BTU per ETU,
+      and the most BTUs a nation can hold (see info btu)
 
   Use this to understand the rules and scale of the current game.
 
@@ -20,4 +22,4 @@ EXAMPLE
   version                   see server version and config
 
 SEE ALSO
-  update  show  info
+  update  show  info  btu

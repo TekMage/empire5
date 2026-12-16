@@ -33,4 +33,4 @@ EXAMPLE
   deliver i *?des=m 100 $       all iron mines deliver to dist center
 
 SEE ALSO
-  threshold  distribute  realm  syntax  commodity  census  btu
+  threshold  distribute  realm  syntax  commodity  census  mobility

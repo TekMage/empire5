@@ -306,6 +306,10 @@ async fn update_main(
     let world_y = config.game.world_y;
     let verbose = config.update.verbose_update;
 
+    // 0. BTUs earned since each nation's last grant, from its capital as
+    // it stood over that time.  ref: grant_btus() in prod_nat()
+    crate::subs::btu::grant_all(&gs.db, config).await?;
+
     // 1. Load all active nations into local budget array
     let nations = empire_db::nations::get_all(&gs.db).await?;
     let mut budgets: Vec<Budget> = vec![Budget::default(); MAX_NATIONS + 1];

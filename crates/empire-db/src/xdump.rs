@@ -49,7 +49,7 @@ pub fn dump_nations(nations: &[Nation], ts: i64) -> String {
         "xcap", "ycap", "xorg", "yorg",
         "money", "reserve", "tech", "research", "education", "happiness",
         "login_count", "passwd_hash", "last_login", "last_logout",
-        "tele_cnt", "ann_cnt", "last_ann_read", "news_time",
+        "tele_cnt", "ann_cnt", "last_ann_read", "news_time", "btu",
     ];
     let mut out = header("nation", ts);
     out.push_str(&fields.join(" "));
@@ -69,6 +69,7 @@ pub fn dump_nations(nations: &[Nation], ts: i64) -> String {
             n.last_login.to_string(), n.last_logout.to_string(),
             n.tele_cnt.to_string(), n.ann_cnt.to_string(),
             n.last_ann_read.to_string(), n.news_time.to_string(),
+            n.btu.to_string(),
         ];
         out.push_str(&row.join(" "));
         out.push('\n');
@@ -256,7 +257,7 @@ mod tests {
             tech: 10.5, research: 0.0, education: 0.0, happiness: 50.0,
             login_count: 3, tele_cnt: 0, ann_cnt: 0, last_ann_read: 0,
             passwd_hash: "".into(), last_login: 0, last_logout: 0,
-            news_time: 0,
+            news_time: 0, btu: 640, btu_tick: 0,
         }
     }
 

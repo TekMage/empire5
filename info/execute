@@ -42,7 +42,8 @@ BATCH MODE (NO INTERACTIVE SESSION)
   No sleeps or waiting for prompts are needed, and the banner and
   "Last connection from" lines before the first prompt are harmless.
   This is the recommended way for bots and cron jobs to play.  Every
-  command's output appears after a "[min:btu] Command :" prompt.
+  command's output appears after a "[min:btu] Command :" prompt
+  (see info btu).
 
 NOTES
   The filename must be accessible on the CLIENT machine, not the server.

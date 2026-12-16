@@ -40,7 +40,8 @@ MILITARY
   fly             Rebase planes
   launch          Fire missiles
   mission         Set standing unit missions
-  btu             Mobility unit explanation
+  mobility        How movement costs mobility
+  btu             Bureaucratic Time Units: what commands cost
 
 NATION AND DIPLOMACY
   nation          View country stats

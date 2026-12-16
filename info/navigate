@@ -123,5 +123,5 @@ EXAMPLE
   navigate A 30,6           sail every ship in fleet A to 30,6
 
 SEE ALSO
-  ship  load  unload  tend  fleetadd  build  btu  map  radar  sradar
+  ship  load  unload  tend  fleetadd  build  mobility  map  radar  sradar
   lradar  look  llook  sonar  explore  assault

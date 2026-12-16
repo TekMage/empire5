@@ -205,6 +205,9 @@ fn row_to_nation(row: &HashMap<String, String>) -> UndumpResult<Nation> {
         last_login: get_i64(row, "last_login").unwrap_or(0),
         last_logout: get_i64(row, "last_logout").unwrap_or(0),
         news_time: get_i64(row, "news_time").unwrap_or(0),
+        // Absent from dumps written before BTUs were tracked: start full.
+        btu: get_i32(row, "btu").unwrap_or(640),
+        btu_tick: 0,
     })
 }
 
@@ -305,6 +308,8 @@ pub async fn load(db: &Db, input: &str) -> Result<usize, Box<dyn std::error::Err
             for row in &rows {
                 let n = row_to_nation(row)?;
                 crate::nations::put(db, &n).await?;
+                // put() leaves BTUs alone on an existing row.
+                crate::nations::set_btu(db, n.cnum, n.btu, n.btu_tick).await?;
             }
         }
         "sector" => {
@@ -361,7 +366,7 @@ mod tests {
             tech: 10.5, research: 0.0, education: 0.0, happiness: 50.0,
             login_count: 3, tele_cnt: 7, ann_cnt: 2, last_ann_read: 1_700_000_000,
             passwd_hash: "".into(), last_login: 0, last_logout: 0,
-            news_time: 1_700_000_123,
+            news_time: 1_700_000_123, btu: 321, btu_tick: 0,
         }
     }
 
@@ -389,6 +394,7 @@ mod tests {
         assert_eq!(restored.ann_cnt, 2);
         assert_eq!(restored.last_ann_read, 1_700_000_000);
         assert_eq!(restored.news_time, 1_700_000_123);
+        assert_eq!(restored.btu, 321);
     }
 
     #[tokio::test]

@@ -25,6 +25,9 @@ pub async fn run(_args: &str, ctx: &CmdCtx<'_>) -> String {
          2 Protocol: original Empire text protocol\n\
          2 Build: {profile}\n\
          2 World: {wx} x {wy}  ETU: {etu}\n\
+         1 An update consists of {etu} empire time units of {etu_secs} seconds each.\n\
+         1 It takes {btu_civs:.2} civilians to produce a BTU in one time unit.\n\
+         1 A nation can hold at most {max_btus} BTUs.\n\
          1 1000 civilians will give birth to {birth:.2} babies per etu.\n\
          1 1000 uncompensated workers will give birth to {ubirth:.2} babies.\n\
          1 In one time unit, 1000 people eat {eat:.2} units of food.\n\
@@ -42,5 +45,8 @@ pub async fn run(_args: &str, ctx: &CmdCtx<'_>) -> String {
         baby    = r.babyeat * 1000.0,
         decline = r.level_age_rate as i32,
         wmax    = empire_types::sector::warehouse_item_max(),
+        etu_secs = crate::subs::btu::etu_secs(ctx.config),
+        btu_civs = 1.0 / (ctx.config.game.btu_build_rate * 100.0),
+        max_btus = ctx.config.game.max_btus,
     )
 }

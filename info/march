@@ -37,4 +37,4 @@ EXAMPLE
   march 0-3 g               move units 0 through 3 left one step
 
 SEE ALSO
-  attack  btu  census  land  army  build  lmine  lload
+  attack  mobility  census  land  army  build  lmine  lload

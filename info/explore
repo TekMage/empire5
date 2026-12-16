@@ -33,7 +33,7 @@ DESCRIPTION
     g  left             y  upper-left
     h  stop (halt)      v  view (look without moving)
 
-  Each step costs the starting sector mobility (see info btu); the
+  Each step costs the starting sector mobility (see info mobility); the
   walk stops before it runs out.  You cannot go through sea,
   wasteland, sanctuaries or other countries' sectors.  Mountains are
   passable but cost 2.4 mobility at 0% efficiency (0.4 for open
@@ -52,4 +52,4 @@ EXAMPLE
   explore 0,0 jjjj civ 40  claim four sectors, 10 civs each
 
 SEE ALSO
-  move  census  map  btu  threshold
+  move  census  map  mobility  threshold

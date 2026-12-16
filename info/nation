@@ -13,6 +13,8 @@ DESCRIPTION
     research  - research level
     education - education level.  Required for tech/research centers
     happiness - happiness.  Keeps sectors loyal; helps fight guerrillas
+    BTUs      - Bureaucratic Time Units on hand, shown on the status
+                line (see info btu)
 
   The report ends with "Max population": the most civilians (or
   uncompensated workers) an ordinary sector holds, 1000.  Population

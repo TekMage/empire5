@@ -63,7 +63,7 @@ async fn format_nation_report(nat: &Nation, ctx: &CmdCtx<'_>) -> String {
 
     out.push_str(&format!("1\n"));
     out.push_str(&format!("1 (#{}) {} Nation Report\n", nat.cnum, nat.name));
-    out.push_str(&format!("1 Nation status: {:?}\n", nat.status));
+    out.push_str(&format!("1 Nation status: {:?}     Bureaucratic Time Units: {}\n", nat.status, nat.btu));
 
     // Capital sector info
     let cap_info = match sectors::get_at(ctx.db, nat.xcap, nat.ycap).await {

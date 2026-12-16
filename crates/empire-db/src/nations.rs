@@ -46,6 +46,7 @@ struct NationRow {
     login_count: i64, tele_cnt: i64, ann_cnt: i64, last_ann_read: i64,
     passwd_hash: String, last_login: i64, last_logout: i64,
     news_time: i64,
+    btu: i64, btu_tick: i64,
 }
 
 #[derive(FromRow)]
@@ -80,6 +81,8 @@ impl From<NationRow> for Nation {
             last_login: r.last_login,
             last_logout: r.last_logout,
             news_time: r.news_time,
+            btu: r.btu as i32,
+            btu_tick: r.btu_tick,
         }
     }
 }
@@ -161,13 +164,28 @@ pub async fn count_active(db: &Db) -> DbResult<i64> {
 // ── Writes ────────────────────────────────────────────────────────────────────
 
 pub async fn put(db: &Db, n: &Nation) -> DbResult<()> {
+    // An upsert, not INSERT OR REPLACE: `btu` and `btu_tick` are written
+    // when the row is created but never overwritten here, so a command
+    // saving a nation it loaded before a BTU charge can't undo the charge.
+    // Change them with set_btu().
     sqlx::query(
-        "INSERT OR REPLACE INTO nations \
+        "INSERT INTO nations \
          (uid,cnum,status,flags,name,representative,host_addr,user_id,\
           xcap,ycap,xorg,yorg,money,reserve,tech,research,education,\
           happiness,login_count,tele_cnt,ann_cnt,last_ann_read,passwd_hash,last_login,last_logout,\
-          news_time,updated_at) \
-         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,strftime('%s','now'))",
+          news_time,btu,btu_tick,updated_at) \
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,strftime('%s','now')) \
+         ON CONFLICT(uid) DO UPDATE SET \
+          cnum=excluded.cnum,status=excluded.status,flags=excluded.flags,name=excluded.name,\
+          representative=excluded.representative,host_addr=excluded.host_addr,\
+          user_id=excluded.user_id,xcap=excluded.xcap,ycap=excluded.ycap,\
+          xorg=excluded.xorg,yorg=excluded.yorg,money=excluded.money,reserve=excluded.reserve,\
+          tech=excluded.tech,research=excluded.research,education=excluded.education,\
+          happiness=excluded.happiness,login_count=excluded.login_count,\
+          tele_cnt=excluded.tele_cnt,ann_cnt=excluded.ann_cnt,\
+          last_ann_read=excluded.last_ann_read,passwd_hash=excluded.passwd_hash,\
+          last_login=excluded.last_login,last_logout=excluded.last_logout,\
+          news_time=excluded.news_time,updated_at=excluded.updated_at",
     )
     .bind(n.uid).bind(n.cnum as i64).bind(n.status as i64)
     .bind(n.flags.bits() as i64)
@@ -180,7 +198,24 @@ pub async fn put(db: &Db, n: &Nation) -> DbResult<()> {
     .bind(n.ann_cnt as i64).bind(n.last_ann_read)
     .bind(&n.passwd_hash).bind(n.last_login).bind(n.last_logout)
     .bind(n.news_time)
+    .bind(n.btu as i64).bind(n.btu_tick)
     .execute(db.pool()).await?;
+    Ok(())
+}
+
+/// Set a nation's BTUs and the time they were granted up to.
+pub async fn set_btu(db: &Db, cnum: u8, btu: i32, btu_tick: i64) -> DbResult<()> {
+    sqlx::query("UPDATE nations SET btu = ?, btu_tick = ? WHERE cnum = ?")
+        .bind(btu as i64).bind(btu_tick).bind(cnum as i64)
+        .execute(db.pool()).await?;
+    Ok(())
+}
+
+/// Take `cost` BTUs from a nation (the balance may go negative).
+pub async fn charge_btu(db: &Db, cnum: u8, cost: i32) -> DbResult<()> {
+    sqlx::query("UPDATE nations SET btu = btu - ? WHERE cnum = ?")
+        .bind(cost as i64).bind(cnum as i64)
+        .execute(db.pool()).await?;
     Ok(())
 }
 
@@ -274,6 +309,7 @@ mod tests {
             tech: 0.0, research: 0.0, education: 0.0, happiness: 0.0,
             login_count: 0, tele_cnt: 0, ann_cnt: 0, last_ann_read: 0,
             passwd_hash: "".into(), last_login: 0, last_logout: 0, news_time: 0,
+            btu: 640, btu_tick: 0,
         }
     }
 
@@ -290,6 +326,7 @@ mod tests {
             tech: 10.5, research: 3.2, education: 1.0, happiness: 50.0,
             login_count: 1, tele_cnt: 0, ann_cnt: 0, last_ann_read: 0,
             passwd_hash: "".into(), last_login: 0, last_logout: 0, news_time: 0,
+            btu: 640, btu_tick: 0,
         };
         put(&db, &n).await.unwrap();
         let got = get(&db, 1).await.unwrap().unwrap();

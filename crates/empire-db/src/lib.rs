@@ -233,6 +233,24 @@ impl Db {
                 .execute(pool).await?;
         }
 
+        let version: i64 =
+            sqlx::query_scalar("SELECT COALESCE(MAX(version), 1) FROM schema_version")
+                .fetch_one(pool).await?;
+
+        if version < 11 {
+            // Bureaucratic Time Units (nat_btu) and the time they were last
+            // granted.  Existing nations start full, as 4.4.1's new.c does.
+            for stmt in &[
+                "ALTER TABLE nations ADD COLUMN btu      INTEGER NOT NULL DEFAULT 640",
+                "ALTER TABLE nations ADD COLUMN btu_tick INTEGER NOT NULL DEFAULT 0",
+            ] {
+                // Ignore "duplicate column" errors from idempotent re-runs.
+                let _ = sqlx::raw_sql(stmt).execute(pool).await;
+            }
+            sqlx::query("INSERT OR IGNORE INTO schema_version(version) VALUES (11)")
+                .execute(pool).await?;
+        }
+
         Ok(())
     }
 

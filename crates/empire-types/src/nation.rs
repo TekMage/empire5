@@ -134,6 +134,14 @@ pub struct Nation {
     pub last_logout: i64,
     /// Unix timestamp of when player last read news (0 = never; nat_newstim in 4.4.1)
     pub news_time: i64,
+
+    /// Bureaucratic Time Units on hand (nat_btu in 4.4.1).  May dip below
+    /// zero: a command is allowed when the balance covers its cost, and
+    /// extra charges come after.
+    pub btu: i32,
+    /// Unix timestamp up to which BTUs have been granted (0 = never).
+    /// Plays the role of 4.4.1's nat_access game tick.
+    pub btu_tick: i64,
 }
 
 impl Nation {

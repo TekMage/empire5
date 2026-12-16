@@ -272,6 +272,7 @@ async fn ensure_deity(db: &Db) -> Result<()> {
         login_count: 0, tele_cnt: 0, ann_cnt: 0, last_ann_read: 0,
         passwd_hash: String::new(),
         last_login: 0, last_logout: 0, news_time: 0,
+        btu: 640, btu_tick: 0,
     };
     nations::put(db, &deity).await.context("creating deity nation")?;
     println!("All praise to POGO!");
@@ -298,6 +299,7 @@ async fn ensure_visitor(db: &Db, nc: usize) -> Result<()> {
         login_count: 0, tele_cnt: 0, ann_cnt: 0, last_ann_read: 0,
         passwd_hash: String::new(),
         last_login: 0, last_logout: 0, news_time: 0,
+        btu: 640, btu_tick: 0,
     };
     nations::put(db, &visitor).await.context("creating visitor nation")?;
     Ok(())
