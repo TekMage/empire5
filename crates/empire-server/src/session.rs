@@ -63,6 +63,7 @@ use crate::state::{GameState, SessionInfo, SessionRegistry};
 use crate::error::ServerResult;
 use crate::commands::dispatch;
 use crate::protocol::{self, code, CLIENT_PROTO, MAX_LINE};
+use crate::subs::timeused;
 
 /// Per-session mutable state accumulated during the pre-login phase.
 struct LoginCtx {
@@ -307,8 +308,31 @@ pub async fn handle(
                             protocol::response(code::INIT, &CLIENT_PROTO.to_string()).as_bytes()
                         ).await?;
 
-                        // Persist login metadata
+                        // Minutes played today: zero again after midnight,
+                        // and no login past the daily limit.
+                        // ref: update_timeused_login(), may_play_now()
                         let now = unix_now();
+                        let mut lasttime = now;
+                        {
+                            let gs = state.read().await;
+                            match timeused::login(&gs.db, cnum, now, &mut lasttime).await {
+                                Ok(Some(nat)) if !timeused::within_limit(&nat, &config) => {
+                                    drop(gs);
+                                    let _ = writer.write_all(
+                                        protocol::data_line(timeused::LIMIT_MSG).as_bytes()
+                                    ).await;
+                                    sessions.leave(cnum);
+                                    let _ = writer.write_all(
+                                        protocol::response(code::EXIT, "Goodbye").as_bytes()
+                                    ).await;
+                                    return Ok(());
+                                }
+                                Ok(_) => {}
+                                Err(e) => warn!(cnum, error = %e, "timeused at login failed"),
+                            }
+                        }
+
+                        // Persist login metadata
                         {
                             let gs = state.read().await;
                             let _ = nations::record_login(
@@ -326,6 +350,7 @@ pub async fn handle(
                             peer, cnum, &ctx.user_id, &host_addr,
                             &thread_name,
                             &state, &sessions, &journal, &config,
+                            &mut lasttime,
                         ).await;
 
                         // Cleanup after session ends
@@ -333,6 +358,9 @@ pub async fn handle(
                         {
                             let gs = state.read().await;
                             let _ = nations::record_logout(&gs.db, cnum, now).await;
+                            if let Err(e) = timeused::logout(&gs.db, cnum, now, lasttime).await {
+                                warn!(cnum, error = %e, "timeused at logout failed");
+                            }
                         }
                         journal.logout(&thread_name, cnum);
                         info!(%peer, cnum, "Logged out");
@@ -432,6 +460,7 @@ async fn playing_loop<R>(
     sessions: &Arc<SessionRegistry>,
     journal: &Arc<Journal>,
     config: &Arc<Config>,
+    lasttime: &mut i64,
 ) -> ServerResult<()>
 where
     R: tokio::io::AsyncRead + Unpin,
@@ -505,6 +534,12 @@ where
         debug!(%peer, cnum, cmd = %line, "command");
         journal.input(thread_name, &line);
 
+        // ref: update_timeused() and may_play_now() in command()
+        if !keep_playing(state, config, cnum, lasttime).await {
+            writer.write_all(protocol::data_line(timeused::LIMIT_MSG).as_bytes()).await?;
+            break;
+        }
+
         let cmd_name = line.split_whitespace().next().unwrap_or("");
 
         // Verify the session hasn't been killed via the registry
@@ -554,6 +589,11 @@ where
                 let output = run_command(&line, cmd_name, cnum, &gs, config).await;
                 drop(gs);
                 writer.write_all(output.as_bytes()).await?;
+                // ref: update_timeused() and may_play_now() in status()
+                if !keep_playing(state, config, cnum, lasttime).await {
+                    writer.write_all(protocol::data_line(timeused::LIMIT_MSG).as_bytes()).await?;
+                    break;
+                }
                 writer.write_all(prompt(state, cnum).await.as_bytes()).await?;
             }
         }
@@ -582,14 +622,28 @@ fn unix_now() -> i64 {
 
 /// The C_PROMPT line: "<minutes> <btus>", read by the C client's
 /// sscanf("%d %d") in servcmd.c.  ref: prprompt()
-/// Minutes played today aren't tracked here, so that half stays 0.
+/// The minutes are those played today (nat_timeused / 60).
 async fn prompt(state: &Arc<RwLock<GameState>>, cnum: u8) -> String {
     let gs = state.read().await;
-    let btu = match nations::get_by_cnum(&gs.db, cnum).await {
-        Ok(Some(n)) => n.btu,
-        _ => 0,
+    let (minutes, btu) = match nations::get_by_cnum(&gs.db, cnum).await {
+        Ok(Some(n)) => (n.timeused / 60, n.btu),
+        _ => (0, 0),
     };
-    protocol::response(code::PROMPT, &format!("0 {btu}"))
+    protocol::response(code::PROMPT, &format!("{minutes} {btu}"))
+}
+
+/// Count the time since the last check as played today, and say whether
+/// the daily limit lets the session go on.  A database error doesn't end
+/// the session.
+async fn keep_playing(state: &Arc<RwLock<GameState>>, config: &Config, cnum: u8, lasttime: &mut i64) -> bool {
+    let gs = state.read().await;
+    match timeused::tick(&gs.db, config, cnum, unix_now(), lasttime).await {
+        Ok(ok) => ok,
+        Err(e) => {
+            warn!(cnum, error = %e, "timeused update failed");
+            true
+        }
+    }
 }
 
 /// Run one command, paying for it in BTUs.  ref: dispatch() in dispatch.c

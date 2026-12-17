@@ -1,0 +1,38 @@
+TIME  (minutes played today)
+  The first number in your prompt.
+
+DESCRIPTION
+  The prompt shows two counters:
+
+    [37:612] Command :
+       |  |
+       |  +-- BTUs on hand (see info btu)
+       +----- minutes you have been logged in today
+
+  The minutes count the time you spend connected, measured from one
+  command to the next.  The count starts again from 0 at midnight,
+  server time.  A connection shorter than 15 seconds still counts as
+  15 seconds.
+
+  This is not the game clock.  Game time is measured in ETUs and
+  updates (see info version and info update).
+
+DAILY LIMIT
+  The game can limit how long each country may be logged in per
+  day.  The 'version' command shows the limit:
+
+    Each country is allowed to be logged in 1440 minutes a day.
+
+  1440 minutes is a whole day, so the default means no limit.  When a
+  country goes over the limit, the server prints
+
+    Max minutes per day limit exceeded.
+
+  and logs it off.  It can log in again after midnight.  The deity
+  and visitor countries have no limit.
+
+  The deity sets the limit with m_m_p_d in the [game] section of the
+  server configuration file.
+
+SEE ALSO
+  btu  version  update

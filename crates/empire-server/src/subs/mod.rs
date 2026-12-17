@@ -37,3 +37,4 @@ pub mod shipcarry;
 pub mod interdict;
 pub mod lookout;
 pub mod btu;
+pub mod timeused;

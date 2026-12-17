@@ -172,7 +172,7 @@ mod tests {
             tech: 0.0, research: 0.0, education: 0.0, happiness: 0.0,
             login_count: 0, tele_cnt: 0, ann_cnt: 0, last_ann_read: 0,
             passwd_hash: String::new(), last_login: 0, last_logout: 0,
-            news_time: 0, btu, btu_tick: tick,
+            news_time: 0, btu, btu_tick: tick, timeused: 0,
         }
     }
 

@@ -119,6 +119,10 @@ pub struct GameConfig {
     pub btu_build_rate: f64,
     /// Most BTUs a nation can hold.  4.4.1 default 640.
     pub max_btus: i32,
+    /// Most minutes a country may be logged in each day, counted from
+    /// local midnight (m_m_p_d in 4.4.1).  Deities and visitors are exempt.
+    /// 4.4.1 default 1440, i.e. no limit.
+    pub m_m_p_d: i32,
 }
 
 /// Update schedule settings.
@@ -285,6 +289,7 @@ impl Default for GameConfig {
             warehouse_item_max: 32767,
             btu_build_rate: 0.0012,
             max_btus: 640,
+            m_m_p_d: 1440,
         }
     }
 }

@@ -42,6 +42,7 @@ MILITARY
   mission         Set standing unit missions
   mobility        How movement costs mobility
   btu             Bureaucratic Time Units: what commands cost
+  time            Minutes played today, and the daily limit
 
 NATION AND DIPLOMACY
   nation          View country stats

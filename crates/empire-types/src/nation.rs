@@ -142,6 +142,9 @@ pub struct Nation {
     /// Unix timestamp up to which BTUs have been granted (0 = never).
     /// Plays the role of 4.4.1's nat_access game tick.
     pub btu_tick: i64,
+    /// Seconds logged in today (nat_timeused in 4.4.1): the first number
+    /// of the prompt, in minutes.  Back to 0 after local midnight.
+    pub timeused: i32,
 }
 
 impl Nation {

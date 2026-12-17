@@ -251,6 +251,20 @@ impl Db {
                 .execute(pool).await?;
         }
 
+        let version: i64 =
+            sqlx::query_scalar("SELECT COALESCE(MAX(version), 1) FROM schema_version")
+                .fetch_one(pool).await?;
+
+        if version < 12 {
+            // Seconds played today (nat_timeused), shown in the prompt and
+            // limited by m_m_p_d.
+            let _ = sqlx::raw_sql(
+                "ALTER TABLE nations ADD COLUMN timeused INTEGER NOT NULL DEFAULT 0"
+            ).execute(pool).await;
+            sqlx::query("INSERT OR IGNORE INTO schema_version(version) VALUES (12)")
+                .execute(pool).await?;
+        }
+
         Ok(())
     }
 

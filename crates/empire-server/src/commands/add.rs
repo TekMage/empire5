@@ -104,7 +104,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         login_count: 0, tele_cnt: 0, ann_cnt: 0, last_ann_read: 0,
         passwd_hash: String::new(),
         last_login: 0, last_logout: 0, news_time: 0,
-        btu: ctx.config.game.max_btus, btu_tick: 0,
+        btu: ctx.config.game.max_btus, btu_tick: 0, timeused: 0,
     });
 
     // Reset the nation fields

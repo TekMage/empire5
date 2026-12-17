@@ -28,6 +28,7 @@ pub async fn run(_args: &str, ctx: &CmdCtx<'_>) -> String {
          1 An update consists of {etu} empire time units of {etu_secs} seconds each.\n\
          1 It takes {btu_civs:.2} civilians to produce a BTU in one time unit.\n\
          1 A nation can hold at most {max_btus} BTUs.\n\
+         1 Each country is allowed to be logged in {mmpd} minutes a day.\n\
          1 1000 civilians will give birth to {birth:.2} babies per etu.\n\
          1 1000 uncompensated workers will give birth to {ubirth:.2} babies.\n\
          1 In one time unit, 1000 people eat {eat:.2} units of food.\n\
@@ -48,5 +49,6 @@ pub async fn run(_args: &str, ctx: &CmdCtx<'_>) -> String {
         etu_secs = crate::subs::btu::etu_secs(ctx.config),
         btu_civs = 1.0 / (ctx.config.game.btu_build_rate * 100.0),
         max_btus = ctx.config.game.max_btus,
+        mmpd = ctx.config.game.m_m_p_d,
     )
 }

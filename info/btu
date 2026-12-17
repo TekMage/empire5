@@ -12,7 +12,7 @@ DESCRIPTION
     [0:612] Command :
        |  |
        |  +-- BTUs on hand
-       +----- minutes played today (not tracked here; always 0)
+       +----- minutes played today (see info time)
 
   The 'nation' command also shows it.
 
@@ -83,4 +83,4 @@ NOTES
   after a big battle); this server charges only the fixed cost.
 
 SEE ALSO
-  capital  nation  version  execute  mobility  update
+  capital  nation  version  execute  mobility  update  time
