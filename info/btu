@@ -23,34 +23,56 @@ DESCRIPTION
 WHERE BTUS COME FROM
   Your capital makes them, in real time, whether or not you are
   logged in.  They are added before every command you type, when
-  you log in, and at every update.
+  you log in, and at every update.  The civilians in your capital
+  do the work: no civilians there, no BTUs.
 
-  BTUs made per ETU = civs x efficiency x rate
+  THE FORMULA
 
-    civs        civilians in your capital, counting at most 1000
-    efficiency  capital efficiency x work percentage (each 0-100%),
-                at least 0.5%.  A mountain capital always works at
-                0.5%.
-    rate        set by the deity; 'version' shows it as how many
-                civilians it takes to make one BTU per ETU
+    BTUs per ETU = civs x eff x 0.0012
 
-  'version' also shows how long one ETU lasts (an hour-long update
-  of 60 ETUs makes each ETU one minute).
+    civs   civilians in your capital sector, counting at most 1000.
+           Civilians anywhere else don't count.
+    eff    capital efficiency (0-100) x work percentage / 100,
+           at least 0.5.  A mountain capital always counts 0.5.
+    0.0012 the BTU rate (btu_build_rate).  'version' shows it as
+           "It takes 8.33 civilians to produce a BTU in one time
+           unit", i.e. 1 / (0.0012 x 100).
+
+  Fractions are rounded up or down at random in proportion, so 1.2
+  BTUs per ETU averages out to 1.2.  'version' shows how long one
+  ETU lasts; with 60 ETUs to an hourly update, an ETU is one minute.
+
+  WHAT THAT GIVES, at 100% efficiency, 100% work, 60 ETUs an hour:
+
+    civs in capital   BTUs per ETU   BTUs per hour   empty to 640
+         1000             120            7200         about 5 min
+          500              60            3600         about 11 min
+          250              30            1800         about 22 min
+          100              12             720         about 54 min
+           50               6             360         about 2 hours
+           10             1.2              72         about 9 hours
+            0               0               0         never
+
+  A 50% efficient capital, or one at 50% work, makes half as much.
 
   You can hold at most 640 BTUs (or what 'version' says); anything
   made beyond that is lost.
 
-  You get no BTUs without a capital: if it is captured, or no
-  longer a capital, mountain or sanctuary sector, none come in until
-  you have one again (see 'capital').  Nations still in sanctuary
-  don't make any either, but start with a full 640.  Deities never
-  run out.
+KEEP CIVILIANS IN YOUR CAPITAL
+  Moving civilians out of the capital to settle new land slows your
+  BTUs in proportion.  Keep a few hundred there.
 
-  EXAMPLE: a 100% efficient capital, 100% at work, with 1000
-  civilians, at the standard rate of 8.33 civilians per BTU:
-  1000 x 100% / 8.33 = 120 BTUs every ETU.  It refills from empty in
-  about 6 ETUs.  The same capital at 40% efficiency with 200
-  civilians makes about 10 per ETU, and needs over an hour.
+  A sector with no civilians and no military is abandoned at the
+  next update: it becomes unowned, like wilderness.  That includes
+  your capital.  With the capital gone you make no BTUs at all, and
+  once they run out you can't even explore your way back into it.
+  Your only way out is the deity.
+
+  You also get no BTUs if the capital is captured, or redesignated
+  to anything but a capital, mountain or sanctuary sector, until you
+  have one again (see 'capital').  Nations still in sanctuary don't
+  make any either, but start with a full 640.  Deities never run
+  out.
 
 WHEN YOU PAY
   You pay a command's cost when it runs, even if it then fails (no
