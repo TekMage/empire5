@@ -1,0 +1,25 @@
+GIVE  (deity only)
+  Give commodities to sectors, or take them away.
+
+SYNTAX
+  give <commodity> <sectors> <amount>
+
+DESCRIPTION
+  Adds the amount of the commodity to every sector selected.  A
+  negative amount takes it away instead.  A sector never goes below
+  0 or above what it can hold; when that limits the change, 'give'
+  says how much was actually given or taken.
+
+  The owner of each sector changed gets a bulletin saying what was
+  given or taken, and where.
+
+  Commodities are named as in 'move': civ, mil, food, shell, gun,
+  pet, iron, dust, bar, oil, lcm, hcm, uw, rad.  Sectors are
+  selected as in 'census'.
+
+EXAMPLE
+  give civ 78,52 400        put 400 civilians in 78,52
+  give food #1 -100         take 100 food from every sector in realm 1
+
+SEE ALSO
+  newcap  census  move

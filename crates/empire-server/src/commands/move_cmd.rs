@@ -181,6 +181,18 @@ async fn execute_move(
     }
 
     let mut out = String::new();
+
+    // Moving the last people out abandons the sector at the update.
+    // ref: abandon_askyn() call in move.c
+    if !ctx.abandon_askyn(&mut out, &src, item, amount as i32).await {
+        return "1 Move cancelled.\n".to_string();
+    }
+    // The answer may have taken a while: start from the sector as it is now.
+    src = match sectors::get_at(ctx.db, src_ax, src_ay).await {
+        Ok(Some(s)) if s.own == ctx.cnum && s.items.get(item) >= amount && s.mobil > 0 => s,
+        Ok(_) => return format!("a {rel_src} has changed; move cancelled.\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
+    };
     let mut cur_x = src_ax;
     let mut cur_y = src_ay;
     let mut steps = 0i8;
@@ -306,7 +318,7 @@ fn parse_xy(s: &str) -> Option<(i16, i16)> {
     Some((xs.trim().parse().ok()?, ys.trim().parse().ok()?))
 }
 
-fn item_from_str(s: &str) -> Option<Item> {
+pub(crate) fn item_from_str(s: &str) -> Option<Item> {
     match s {
         "civ" | "civil" | "civilians" => Some(Item::Civil),
         "mil" | "milit" | "military"  => Some(Item::Milit),

@@ -1,26 +1,22 @@
-NEWCAP
-  Move your capital to a new sector.
+NEWCAP  (deity only)
+  Give a country a new capital.
 
 SYNTAX
-  newcap <x,y>
+  newcap <country> <x,y>
 
 DESCRIPTION
-  Relocates your capital to the specified sector.  All relative
-  coordinates for your country shift so that the new capital becomes
-  (0,0).
+  Gives the sector at x,y to the country and makes it that
+  country's capital.  The country's coordinates are measured from
+  it afterwards.
 
-  The new capital sector must be:
-    - Owned by you
-    - Designated as capital type ('c')
-
-  After moving, all sector coordinates shown in census, map, and
-  other commands are relative to the new capital.
-
-  WARNING: Moving the capital changes all your sector coordinates.
-  Update your thresholds and delivery settings if needed.
+  If the sector is unowned wilderness, it becomes a 100% capital
+  with the starting civilians, food and mobility.  Any other sector
+  keeps its designation and what is in it: use 'give' to put
+  civilians back into an empty one.
 
 EXAMPLE
-  newcap 2,0                move capital to the sector at current 2,0
+  newcap 3 78,52            give country 3 the sector at 78,52
+  give civ 78,52 400        and 400 civilians to make BTUs with
 
 SEE ALSO
-  capital  designate  census  map
+  capital  give  add  btu

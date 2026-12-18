@@ -79,6 +79,11 @@ use crate::subs::revolt;
 use rand::SeedableRng;
 use crate::state::GameState;
 
+/// True while the update waits for running commands to finish.  A command
+/// waiting for a player's answer takes it as "no" and finishes.
+pub static UPDATE_PENDING: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 // ── Item iteration helper ─────────────────────────────────────────────────────
 
 const ALL_ITEMS: [Item; Item::COUNT] = [
@@ -234,7 +239,11 @@ pub async fn run_update_loop(
         }
 
         // ── Run the update under the exclusive write lock ────────────────────
+        // Commands waiting on a player's answer give up, so they don't
+        // hold the update off.
+        UPDATE_PENDING.store(true, Ordering::SeqCst);
         let mut gs = state.write().await;
+        UPDATE_PENDING.store(false, Ordering::SeqCst);
         gs.update_number += 1;
         let tick = gs.update_number;
         let etu = config.game.etu_per_update;

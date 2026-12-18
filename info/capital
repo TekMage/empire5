@@ -1,22 +1,26 @@
 CAPITAL
-  Show or set your capital sector.
+  Move your capital.
 
 SYNTAX
-  capital
-  capi
+  capital <x,y>
 
 DESCRIPTION
-  Displays the location of your current capital sector.  Your
-  capital is the reference point for all relative coordinates.
-  The capital always has relative coordinates (0,0).
+  Makes the sector at x,y your capital.  It must be yours and
+  designated as a capital ('c') or a mountain ('^').
 
-  To move your capital to a new sector, use 'newcap'.
+  If your coordinates are measured from your old capital (the usual
+  case), they shift so the new capital is 0,0.  Update your
+  thresholds and delivery settings if needed.
 
-  The capital sector type should remain 'c' (capital designation).
-  Your capital provides a slight efficiency and economic bonus.
+  Your capital makes your BTUs, and only from the civilians in it:
+  keep it populated (see info btu).  A capital left with no
+  civilians and no military is lost at the next update.
+
+  A deity can move another country's capital with
+  capital <country> <x,y>.
 
 EXAMPLE
-  capital                   show current capital location
+  capital 2,0               make the sector at 2,0 your capital
 
 SEE ALSO
-  newcap  census  map
+  btu  newcap  census  map

@@ -99,6 +99,7 @@ mod sonar_cmd;
 mod name_cmd;
 mod scrap_cmd;
 mod scuttle_cmd;
+mod give_cmd;
 
 use crate::state::GameState;
 use crate::protocol::{code, response};
@@ -106,7 +107,10 @@ use empire_config::Config;
 
 /// Dispatch a command line to the appropriate handler.
 /// Loads the issuing nation from DB and builds a `CmdCtx` once per command.
-pub async fn dispatch(line: &str, cnum: u8, state: &GameState, cfg: &Config) -> String {
+pub async fn dispatch(
+    line: &str, cnum: u8, state: &GameState, cfg: &Config,
+    asker: Option<&dyn ctx::Asker>,
+) -> String {
     let parts: Vec<&str> = line.splitn(2, ' ').collect();
     let cmd  = parts[0].to_lowercase();
     let args = parts.get(1).copied().unwrap_or("");
@@ -130,6 +134,7 @@ pub async fn dispatch(line: &str, cnum: u8, state: &GameState, cfg: &Config) -> 
         world_x: cfg.game.world_x,
         world_y: cfg.game.world_y,
         etu: cfg.game.etu_per_update,
+        asker,
     };
 
     match cmd.as_str() {
@@ -158,6 +163,7 @@ pub async fn dispatch(line: &str, cnum: u8, state: &GameState, cfg: &Config) -> 
         "capital"   | "capi"        => capital::run(args, &ctx).await,
         "toggle"    | "togg"        => toggle_cmd::run(args, &ctx).await,
         "newcap"                    => capital::run_newcap(args, &ctx).await,
+        "give"                      => give_cmd::run(args, &ctx).await,
         "enable"    | "enab"        => enable::run_enable(&ctx).await,
         "disable"   | "disa"        => enable::run_disable(&ctx).await,
         "shutdown"  | "shut"        => shutdown_cmd::run(args, &ctx).await,

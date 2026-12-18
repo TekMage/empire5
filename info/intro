@@ -67,6 +67,8 @@ ADMIN (deity only)
   disable         Pause update cycle
   shutdown        Stop the server
   force           Trigger immediate update
+  newcap          Give a country a new capital
+  give            Give or take commodities in sectors
 
 UTILITIES
   version         Server version and config

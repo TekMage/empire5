@@ -22,6 +22,19 @@ use empire_config::Config;
 use crate::subs::geo;
 use crate::state::GameState;
 
+use std::future::Future;
+use std::pin::Pin;
+
+/// Asks the player a question in the middle of a command and reads the
+/// answer.  ref: prmptrd() in src/lib/subs/pr.c
+pub trait Asker: Send + Sync {
+    /// Send `pre` (protocol lines the command has printed so far, may be
+    /// empty), then `prompt` as a C_FLUSH line, and return the player's
+    /// answer.  None when the player aborted or the connection is gone.
+    fn ask<'b>(&'b self, pre: &'b str, prompt: &'b str)
+        -> Pin<Box<dyn Future<Output = Option<String>> + Send + 'b>>;
+}
+
 /// Context threaded through every command handler.
 pub struct CmdCtx<'a> {
     /// Country number of the issuing player.
@@ -42,9 +55,49 @@ pub struct CmdCtx<'a> {
     pub world_y: i32,
     /// ETU per update cycle (from config).
     pub etu: i32,
+    /// The player's connection, for commands that ask a question.  None
+    /// when nobody can answer; questions then get "no".
+    pub asker: Option<&'a dyn Asker>,
 }
 
 impl<'a> CmdCtx<'a> {
+    /// Ask a yes/no question.  `pre` is output to send first; it is
+    /// cleared.  ref: askyn() in src/lib/subs/askyn.c
+    pub async fn askyn(&self, pre: &mut String, prompt: &str) -> bool {
+        let Some(asker) = self.asker else { return false };
+        let mut before = std::mem::take(pre);
+        loop {
+            let Some(answer) = asker.ask(&before, prompt).await else {
+                return false; // assume no if aborted
+            };
+            match answer.trim_start().chars().next() {
+                Some('y') | Some('Y') => return true,
+                Some('n') | Some('N') => return false,
+                _ => before = "1 You must answer either yes or no!\n".to_string(),
+            }
+        }
+    }
+
+    /// Would taking `amount` of `item` out of `sect` abandon it, and if so,
+    /// does the player really want that?  ref: abandon_askyn() in
+    /// src/lib/subs/control.c
+    pub async fn abandon_askyn(
+        &self,
+        pre: &mut String,
+        sect: &empire_types::sector::Sector,
+        item: empire_types::commodity::Item,
+        amount: i32,
+    ) -> bool {
+        let units = empire_db::land_units::get_at_xy(self.db, sect.x, sect.y)
+            .await.unwrap_or_default();
+        if !crate::subs::control::would_abandon(sect, Some(item), amount, &units, &[]) {
+            return true;
+        }
+        let prompt = format!("Do you really want to abandon {} [yn]? ",
+                             self.format_xy(sect.x, sect.y));
+        self.askyn(pre, &prompt).await
+    }
+
     /// Format absolute coordinates as "x,y" relative to the player's origin.
     pub fn format_xy(&self, x: Coord, y: Coord) -> String {
         geo::format_xy(&self.nat, x, y, self.world_x, self.world_y)

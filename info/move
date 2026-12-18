@@ -38,5 +38,15 @@ EXAMPLE
   move iron 0,0 200 5,-1    send iron to LCM factory
   move lcm 5,-1 50 6,0      move LCM to harbor for ship building
 
+ABANDONING A SECTOR
+  Moving the last civilians or military out of a sector (with no
+  land units of yours left there) asks first:
+
+    Do you really want to abandon 0,0 [yn]?
+
+  Answer y to go ahead.  The empty sector becomes unowned at the
+  next update.  Never empty your capital: it makes your BTUs
+  (see info btu).
+
 SEE ALSO
   explore  deliver  threshold  distribute  mobility  census

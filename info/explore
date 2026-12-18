@@ -51,5 +51,10 @@ EXAMPLE
   explore 2,-2 jjj civ 3   claim three sectors east, 1 civ each
   explore 0,0 jjjj civ 40  claim four sectors, 10 civs each
 
+  Exploring with the last civilians or military in a sector asks
+  "Do you really want to abandon x,y [yn]?" first, as 'move' does.
+  An empty sector becomes unowned at the next update, so never
+  explore your capital empty (see info btu).
+
 SEE ALSO
   move  census  map  mobility  threshold

@@ -448,9 +448,9 @@ pub async fn handle(
 
 // ── Playing state command loop ────────────────────────────────────────────────
 
-async fn playing_loop<R>(
+async fn playing_loop<R, W>(
     lines: &mut tokio::io::Lines<tokio::io::BufReader<R>>,
-    writer: &mut (impl AsyncWriteExt + Unpin),
+    writer: &mut W,
     peer: SocketAddr,
     cnum: u8,
     _user_id: &str,
@@ -463,7 +463,8 @@ async fn playing_loop<R>(
     lasttime: &mut i64,
 ) -> ServerResult<()>
 where
-    R: tokio::io::AsyncRead + Unpin,
+    R: tokio::io::AsyncRead + Unpin + Send,
+    W: AsyncWriteExt + Unpin + Send,
 {
     // Show a brief MOTD / last-login notice as C_DATA lines
     // (Phase 5 will load the real MOTD file; this is a placeholder)
@@ -586,7 +587,13 @@ where
                 }
                 journal.command(thread_name, cmd_name);
                 let gs = state.read().await;
-                let output = run_command(&line, cmd_name, cnum, &gs, config).await;
+                let asker = SessionAsker {
+                    io: tokio::sync::Mutex::new((&mut *lines, &mut *writer)),
+                    journal, thread_name,
+                    timeout_secs: config.limits.max_idle.max(1) as u64 * 60,
+                };
+                let output = run_command(&line, cmd_name, cnum, &gs, config, Some(&asker)).await;
+                drop(asker);
                 drop(gs);
                 writer.write_all(output.as_bytes()).await?;
                 // ref: update_timeused() and may_play_now() in status()
@@ -600,6 +607,63 @@ where
     }
 
     Ok(())
+}
+
+// ── Questions in the middle of a command ─────────────────────────────────────
+
+/// Lets a running command ask the player something: the question goes
+/// out as a C_FLUSH line and the next line in is the answer, as in
+/// prmptrd() (src/lib/subs/pr.c).  The answer is None when the player
+/// aborts, disconnects, stays silent past max_idle, or an update is
+/// waiting to start.
+struct SessionAsker<'x, R, W> {
+    io: tokio::sync::Mutex<(&'x mut tokio::io::Lines<BufReader<R>>, &'x mut W)>,
+    journal: &'x Journal,
+    thread_name: &'x str,
+    timeout_secs: u64,
+}
+
+impl<'x, R, W> crate::commands::ctx::Asker for SessionAsker<'x, R, W>
+where
+    R: tokio::io::AsyncRead + Unpin + Send,
+    W: AsyncWriteExt + Unpin + Send,
+{
+    fn ask<'b>(&'b self, pre: &'b str, prompt: &'b str)
+        -> std::pin::Pin<Box<dyn std::future::Future<Output = Option<String>> + Send + 'b>>
+    {
+        Box::pin(async move {
+            use std::sync::atomic::Ordering;
+            let mut io = self.io.lock().await;
+            let (lines, writer) = &mut *io;
+            let msg = format!("{pre}{}", protocol::response(code::FLUSH, prompt));
+            writer.write_all(msg.as_bytes()).await.ok()?;
+            let deadline = tokio::time::Instant::now()
+                + std::time::Duration::from_secs(self.timeout_secs);
+            loop {
+                if crate::update::UPDATE_PENDING.load(Ordering::SeqCst) {
+                    return None;
+                }
+                tokio::select! {
+                    // next_line() is cancel-safe: nothing is lost when the
+                    // timer wins.
+                    line = lines.next_line() => {
+                        let line = line.ok()??;
+                        self.journal.input(self.thread_name, &line);
+                        let t = line.trim();
+                        if t == "aborted" || t == "ctld" {
+                            return None;
+                        }
+                        return Some(line);
+                    }
+                    _ = tokio::time::sleep(std::time::Duration::from_millis(250)) => {
+                        if tokio::time::Instant::now() >= deadline {
+                            return None;
+                        }
+                    }
+                }
+            }
+        })
+    }
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -652,7 +716,10 @@ async fn keep_playing(state: &Arc<RwLock<GameState>>, config: &Config, cnum: u8,
 /// costs more than the nation has is refused; deities never run short.
 /// The cost is charged when the command ran, whether it succeeded or
 /// failed, but not when it only printed its usage (RET_SYN in 4.4.1).
-async fn run_command(line: &str, cmd_name: &str, cnum: u8, gs: &GameState, config: &Config) -> String {
+async fn run_command(
+    line: &str, cmd_name: &str, cnum: u8, gs: &GameState, config: &Config,
+    asker: Option<&dyn crate::commands::ctx::Asker>,
+) -> String {
     use crate::subs::btu;
     let cost = btu::btu_cost(&cmd_name.to_lowercase());
     match btu::grant_btus(&gs.db, config, cnum).await {
@@ -662,7 +729,7 @@ async fn run_command(line: &str, cmd_name: &str, cnum: u8, gs: &GameState, confi
         Ok(_) => {}
         Err(e) => warn!(cnum, error = %e, "BTU grant failed"),
     }
-    let output = dispatch(line, cnum, gs, config).await;
+    let output = dispatch(line, cnum, gs, config, asker).await;
     if cost > 0 && !btu::is_usage(&output) {
         if let Err(e) = nations::charge_btu(&gs.db, cnum, cost).await {
             warn!(cnum, error = %e, "BTU charge failed");

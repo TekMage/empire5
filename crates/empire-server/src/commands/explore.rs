@@ -97,6 +97,19 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         return format!("a No mobility in {rel_x},{rel_y}\n");
     }
 
+    // Exploring with the last people abandons the sector at the update.
+    // ref: abandon_askyn() call in explore()
+    if !ctx.abandon_askyn(&mut out, &src, item, amount as i32).await {
+        out.push_str("1 Explore cancelled.\n");
+        return out;
+    }
+    // The answer may have taken a while: start from the sector as it is now.
+    src = match sectors::get_at(ctx.db, abs_x, abs_y).await {
+        Ok(Some(s)) if s.own == ctx.cnum && s.items.get(item) >= amount && s.mobil > 0 => s,
+        Ok(_) => return format!("{out}a {rel_x},{rel_y} has changed; explore cancelled.\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
+    };
+
     // Walk the path first, without changing anything: which sectors we
     // pass, which we claim, and where we stop.  Every unowned sector on
     // the way is claimed (this server's extension of 4.4.1, which claims
