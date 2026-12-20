@@ -29,20 +29,21 @@ UTILITY — cheap, unarmed, keep them out of the line of fire:
    0 fb   fishing boat      (0)   catches fish (food) at sea each update;
                                   slow (10), holds 900 food
    1 ft   fishing trawler   (35)  same, at speed 25
-   7 oe   oil explor. boat  (40)  drills oil at sea, but holds only 1:
-                                  a scout for finding oil, not a producer
+   7 op   oil platform      (200) drills every sector within 3 of it,
+                                  land included, holding 3000 oil;
+                                  barely moves (5).  'info oil-platform'
    8 od   oil derrick       (50)  parks on an offshore oil field and
                                   drills, holding 990 oil; slow (15)
    2 cs   cargo ship        (20)  the workhorse hauler: 1400 lcm, 900 hcm,
-                                  600 civ, 300 shells; carries 2 land units;
+                                  600 civ, 600 uw, 300 shells; 2 land units;
                                   supplies shells in harbor ('info supply')
    3 os   ore ship          (20)  990 iron, dust and rad: bulk raw ore
-   4 ss   slave ship        (0)   1200 uw; slow (10)
   16 ms   minesweeper       (40)  sweeps sea mines as it sails, and
                                   lays them ('info mine')
   15 tk   tanker            (35)  990 petrol and 990 oil; well armored (75)
                                   for a cargo hull; supplies in harbor
-   5 ts   trade ship        (30)  disabled on this server
+   4      (retired)               not built; the number is kept free
+   5 ts   trade ship        (30)  retired: can't be built on this server
 
 AMPHIBIOUS — getting troops ashore (see 'info assault'):
   23 ls   landing ship      (145) the beach-stormer: 400 mil, 6 land units,

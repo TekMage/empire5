@@ -41,7 +41,7 @@ pub async fn run(topic: &str, ctx: &CmdCtx<'_>) -> String {
                 }
 
                 let mut out = String::from(
-                    "2 Available info topics — review these to learn the game.\n\
+                    "2 Available info topics - review these to learn the game.\n\
                      2 New pages appear as commands are added; check back periodically\n\
                      2 (e.g. once a day) for topics you haven't read yet.\n\
                      2 Use 'info <topic>' to read one, e.g. 'info census'.\n\

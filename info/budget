@@ -31,8 +31,9 @@ OUTPUT — COST/INCOME ROLLUP
     building/maintenance  by category (a ship under construction costs
                           differently than one just sitting there).
   Military payroll        Mil pay plus reserve pay.
+  Utility worker wages    What your hired workers cost ('info labor').
   Total expenses          Sum of everything above.
-  Income from taxes       Civilian + uncompensated-worker tax income.
+  Income from taxes       Civilian tax income.
   Income from bars        Bank interest income from bars on hand.
   Total income            Sum of both income lines.
   Balance forward          Your current treasury (right now).
@@ -49,8 +50,10 @@ OUTPUT — CAPACITY SHORTFALLS
   For each of your sectors that's eligible to produce (>=60% eff,
   has a production commodity) but isn't actually producing at
   capacity right now, this section tallies why, grouped by cause:
-    missing <commodity>            — out of an input material (lcm,
-                                      hcm, oil, etc.) — the same
+    missing <commodity>            — out of an input material, named
+                                      in full (e.g. "missing light
+                                      construction materials",
+                                      "missing oil") — the same
                                       thing 'production's use1-3 vs
                                       max1-3 columns show per-sector,
                                       just rolled up nation-wide.

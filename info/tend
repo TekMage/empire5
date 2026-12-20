@@ -25,9 +25,8 @@ DESCRIPTION
   The target must be yours too, or owned by a nation you're on
   Friendly terms with or better (see 'info relations').
 
-  Cargo capacity is enforced per ship type — e.g. an oil exploration
-  boat can only ever hold 1 oil (it's a scout, not a hauler), while
-  an oil derrick holds 990 and a tanker holds 990.  Transfers are
+  Cargo capacity is enforced per ship type — e.g. an oil derrick
+  holds 990 oil, a tanker 990, and an oil platform 3000.  Transfers are
   silently capped at whatever the receiving ship has room for.
 
 EXAMPLE
@@ -36,8 +35,8 @@ EXAMPLE
   tend food 0 999 1-4       spread ship 0's food across ships 1 through 4
 
 WORKFLOW: KEEPING AN OIL RIG PARKED ON A RICH SPOT
-  1. Sail an oil exploration boat around checking 'v' during navigate
-     to find a sea sector with high oil content (see 'info navigate').
+  1. Sail a derrick around checking 'v' during navigate to find a
+     sea sector with high oil content (see 'info navigate').
   2. Send an oil derrick there and leave it — it drills passively
      every update as long as it stays put and isn't 'off'.
   3. Periodically sail a tanker out to the same sector and run
@@ -46,5 +45,9 @@ WORKFLOW: KEEPING AN OIL RIG PARKED ON A RICH SPOT
   The derrick never has to leave the good spot, so it never wastes
   an update's production sailing back and forth.
 
+  At tech 200 an oil platform drills a whole field, and tankers on
+  the oil ferry mission do steps 3 and 4 every update by themselves
+  ('info oil-platform', 'info mission').
+
 SEE ALSO
-  load  unload  navigate  ship  fleetadd  info navigate  info relations
+  oil-platform  mission  load  unload  navigate  ship  fleetadd  info navigate  info relations

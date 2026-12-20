@@ -87,7 +87,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // ship, which is exactly where ships actually sit.
     if target_sector.sector_type == SectorType::Sea && ship_target.is_none() {
         return format!(
-            "a {} is a sea sector — nothing to bomb.\n",
+            "a {} is a sea sector - nothing to bomb.\n",
             ctx.format_xy(tx, ty)
         );
     }
@@ -182,7 +182,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 .unwrap_or(false)
         }) {
             return format!(
-                "a Ship #{} is a submarine — none of these planes are ASW-capable\n",
+                "a Ship #{} is a submarine - none of these planes are ASW-capable\n",
                 ship.uid
             );
         }

@@ -67,7 +67,7 @@ const ICHR: &[ItemChr] = &[
     // 11: Hcm (h)
     ItemChr { name: "heavy construction materials", mnemonic: 'h', weight: 2,  packing: [1,  1, 10,  1,  1], power: 1.0  },
     // 12: Uw (u)
-    ItemChr { name: "undesirables",                 mnemonic: 'u', weight: 2,  packing: [1,  1,  2,  1,  1], power: 1.0  },
+    ItemChr { name: "utility workers",              mnemonic: 'u', weight: 2,  packing: [1,  1,  2,  1,  1], power: 1.0  },
     // 13: Rad (r)
     ItemChr { name: "radioactive materials",        mnemonic: 'r', weight: 8,  packing: [1,  1, 10,  1,  1], power: 4.0  },
 ];

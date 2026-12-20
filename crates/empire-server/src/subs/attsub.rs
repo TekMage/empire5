@@ -79,7 +79,7 @@ pub fn att_resolve_board(
     let mut log = Vec::new();
 
     if def_mil <= 0 {
-        log.push("Victim ship is undefended — boarded without a fight.".to_string());
+        log.push("Victim ship is undefended - boarded without a fight.".to_string());
         return BoardResult {
             attacker_wins: true,
             att_casualties: 0,

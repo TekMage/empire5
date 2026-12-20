@@ -134,7 +134,7 @@ async fn run_inner(args: &str, ctx: &CmdCtx<'_>, unload: bool) -> String {
         }
         if harbor.effic < 2 {
             let xy = ctx.format_xy(sx, sy);
-            out.push_str(&format!("1 {xy} harbor efficiency too low (need ≥2%)\n"));
+            out.push_str(&format!("1 {xy} harbor efficiency too low (need >=2%)\n"));
             continue;
         }
 
@@ -541,7 +541,7 @@ pub(crate) fn parse_item_name(s: &str) -> Option<Item> {
         "bar" | "bars" | "gold bars" => return Some(Item::Bar),
         "lcm" | "light" => return Some(Item::Lcm),
         "hcm" | "heavy" => return Some(Item::Hcm),
-        "uw" | "undesirable" | "undesirables" => return Some(Item::Uw),
+        "uw" | "undesirable" | "undesirables" | "utility" | "worker" | "workers" => return Some(Item::Uw),
         _ => {}
     }
     for &item in &all_items {

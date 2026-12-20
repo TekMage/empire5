@@ -48,9 +48,11 @@ PARAMETERS THAT MUST SCALE WITH etu_per_update
     Note: the compiled-in default (0.005) matches 4.4.1 etu=8 behaviour.
           The presets use the scaled value for more gradual population curves.
 
-  uwbrate (uncompensated worker birth rate per ETU)
-    Same relationship as obrate, at half the rate.
-    Rule: uwbrate = 0.02 / etu_per_update
+  money_uw (utility worker wage per ETU, negative = cost)
+    Already per ETU, so a worker's wage per update scales with
+    etu_per_update by itself.  Default -0.1666666: twice military pay,
+    $10 a worker per 60-ETU update.  Utility workers have no birth rate
+    ('info labor').
 
 PARAMETERS THAT ARE ALREADY IN ABSOLUTE ETU TERMS (no scaling needed)
   These use ETU as units directly — they express "N ETUs of game time" —
@@ -68,12 +70,12 @@ PARAMETERS THAT ARE ALREADY IN ABSOLUTE ETU TERMS (no scaling needed)
     adjustment.  Raise fcrate/fgrate slightly for resource-poor maps.
 
 SCALING TABLE — quick reference
-  etu_per_update | interval   | edu_avg | hap_avg | obrate   | uwbrate
-  ───────────────────────────────────────────────────────────────────────
-       20        |  10 min    |   160   |    40   | 0.002    | 0.001
-       40        |  30 min    |   320   |    80   | 0.001    | 0.0005
-       60        |   1 hour   |   480   |   120   | 0.000667 | 0.000333
-       96        |  24 hours  |   768   |   192   | 0.000417 | 0.000208
+  etu_per_update | interval   | edu_avg | hap_avg | obrate
+  ────────────────────────────────────────────────────────────
+       20        |  10 min    |   160   |    40   | 0.002
+       40        |  30 min    |   320   |    80   | 0.001
+       60        |   1 hour   |   480   |   120   | 0.000667
+       96        |  24 hours  |   768   |   192   | 0.000417
 
 WORLD GENERATION PARAMETERS (fairland)
   Resource richness affects how fast nations can advance, regardless of
@@ -103,7 +105,6 @@ EXAMPLE: running TekBot as a standard game
     edu_avg  = 480.0
     hap_avg  = 120.0
     obrate   = 0.000667
-    uwbrate  = 0.000333
 
 SEE ALSO
   info production   info tech-tree   info happiness   info nation

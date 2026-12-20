@@ -108,7 +108,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             continue;
         }
 
-        out.push_str(&format!("1 {xy}: enlisted {new_mil} military ({civs}→{} civs)\n",
+        out.push_str(&format!("1 {xy}: enlisted {new_mil} military ({civs}->{} civs)\n",
             civs - new_mil));
     }
 

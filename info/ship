@@ -35,7 +35,7 @@ DESCRIPTION
     eff       - efficiency 0-100%.  Ships sink if efficiency drops to 0
     civ       - civilians on board
     mil       - military on board
-    uw        - uncompensated workers on board
+    uw        - utility workers on board
     fd        - food on board
     pn        - planes on board
     he        - helicopters on board

@@ -28,8 +28,23 @@ DESCRIPTION
   sneaking in close gets a notably better shot than a surface ship
   at the same range, independent of what it's shooting at.
 
-  Counter-fire: if the target survives and is itself torpedo-capable,
-  it fires back once, immediately, in the same command.
+  The defense answers: every ship the target's owner has within
+  range of your ship fights back, one after another, until your ship
+  sinks or they have all had their turn.
+    - A ship that can torpedo you does (only ships with sub-torpedo
+      capability can torpedo a submarine).
+    - Otherwise, within its gun range, it drops depth charges on a
+      submarine, or shells a surface torpedo boat.  A submarine's deck
+      gun can't shoot back.
+  A surface ship meets this on its attack run, before it fires, and
+  may sink before it gets a shot off.  A submarine is only found
+  after it fires.  When more than two ships attack together, each
+  answer's damage is spread over them.  The defenders spend their
+  own shells (and torpedoes, mobility) doing it, and their owner
+  gets a telegram.  Ref: anti_torp() in 4.4.1's torp.c.
+
+  So a valuable ship with destroyers or asw ships close by is a hard
+  target for a lone submarine.
 
 KNOWN GAPS (v1)
   - No line-of-sight check: 4.4.1 blocks torpedoes that would have

@@ -48,13 +48,13 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Parse amount
     let amount: i32 = match parts[1].parse() {
         Ok(n) if n > 0 => n,
-        _ => return format!("a Invalid amount '{}' — must be a positive integer\n", parts[1]),
+        _ => return format!("a Invalid amount '{}' - must be a positive integer\n", parts[1]),
     };
 
     // Parse price
     let price: f64 = match parts[2].parse() {
         Ok(p) if p > 0.0 => p,
-        _ => return format!("a Invalid price '{}' — must be a positive number\n", parts[2]),
+        _ => return format!("a Invalid price '{}' - must be a positive number\n", parts[2]),
     };
     // Cap price to prevent overflow (mirrors C: price > 1000.0 → price = 1000.0)
     let price = price.min(1000.0);
@@ -62,7 +62,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     // Parse sector coordinates "x,y"
     let (sx, sy) = match parse_xy(parts[3]) {
         Some(pair) => pair,
-        None => return format!("a Bad sector '{}' — expected x,y\n", parts[3]),
+        None => return format!("a Bad sector '{}' - expected x,y\n", parts[3]),
     };
 
     // Convert relative coords to absolute

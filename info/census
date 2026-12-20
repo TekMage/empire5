@@ -19,7 +19,7 @@ DESCRIPTION
     old     - previous owner (if recently conquered)
     civ     - civilians
     mil     - military
-    uw      - uncompensated workers
+    uw      - utility workers (hired labor, 'info labor')
     food    - food stockpile
     work    - % of civilians working (drops in disloyal sectors and
               where guerrillas are active)

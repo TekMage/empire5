@@ -1,0 +1,52 @@
+LABOR
+  Hire and release utility workers.
+
+SYNTAX
+  labor                                  your workers and their wages
+  labor hire <number>                    hire workers at your capital
+  labor release <sects> <number>         let workers go from sectors
+  labor release ship <ships> <number>    let workers go from ships
+
+DESCRIPTION
+  Utility workers (uw) are hired labor: an extra workforce you pay for
+  and put exactly where you need it.  Use them to push a key factory,
+  or to rush the repair of a fleet or air wing back from battle, then
+  let them go when the job is done.
+
+  Hiring: workers are hired only at your capital, up to what the
+  capital can hold (its max population; 'info nation').  From there
+  it's up to you to get them where they are needed: 'move' them, or
+  'load' them onto a cargo ship (600) or an oil platform (1000).
+  You can't hire more than you can pay for one update.
+
+  Wages: every worker costs a wage each update, wherever it is: in a
+  sector, aboard a ship or with a land unit.  The default is $10 a
+  worker an update, twice a soldier's pay; 'version' shows this
+  server's rate, and 'budget' shows your wage bill.
+
+  At work: a worker adds a full worker's labor to its sector every
+  update, whatever the sector's work level (civilians slow down when
+  hungry or unhappy; workers don't).  They eat food like everyone
+  else.  They pay no tax, have no children, and never join guerrillas.
+  They count toward a sector's population limit, so you can't stack
+  them without end in one place.
+
+  Releasing: 'labor release' lets workers go.  They leave the game;
+  they don't become civilians.  <number> is how many to release in
+  each sector or ship; a negative number keeps that many and releases
+  the rest, like 'demobilize'.
+
+  Workers leave by themselves when:
+    - you end an update broke: unpaid, every one of them quits
+    - an enemy takes their sector: they never worked for the new owner
+    - a sector has only workers left: they don't hold it for you
+
+EXAMPLE
+  labor hire 500                  hire 500 at the capital
+  move uw 0,0 500 6,-2            send them to the harbor at 6,-2
+  labor release 6,-2 -100         keep 100 there, let the rest go
+  labor release ship 31 1000      let ship 31's workers go
+  labor                           where they are, what they cost
+
+SEE ALSO
+  budget  move  load  demobilize  oil-platform  census

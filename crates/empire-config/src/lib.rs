@@ -165,7 +165,9 @@ pub struct UpdateRates {
     // ── Money ─────────────────────────────────────────────────────────────────
     /// Tax per civilian per ETU.
     pub money_civ: f64,
-    /// Tax per uncompensated worker per ETU.
+    /// Wage (negative) per utility worker per ETU, wherever the worker is:
+    /// sector, ship or land unit.  Empire 5: utility workers are hired
+    /// labor (see the 'labor' command), not 4.4.1's taxed uw.
     pub money_uw: f64,
     /// Tax (negative) per active soldier per ETU.
     pub money_mil: f64,
@@ -183,8 +185,6 @@ pub struct UpdateRates {
     // ── Populace ──────────────────────────────────────────────────────────────
     /// Civilian birth rate.
     pub obrate: f64,
-    /// Uncompensated worker birth rate.
-    pub uwbrate: f64,
     /// Food eating rate per person per ETU.
     pub eatrate: f64,
     /// Food required to mature one baby.
@@ -319,7 +319,7 @@ impl Default for UpdateRates {
             plane_mob_max: 127,
             // Money
             money_civ:   0.0083333,
-            money_uw:    0.0017777,
+            money_uw:   -0.1666666,  // 2 x military pay
             money_mil:  -0.0833333,
             money_res:  -0.0083333,
             money_plane:-0.001,
@@ -328,7 +328,6 @@ impl Default for UpdateRates {
             bankint:     0.25,
             // Populace
             obrate:   0.005,
-            uwbrate:  0.0025,
             eatrate:  0.0005,
             babyeat:  0.0060,
             fcrate:   0.0013,

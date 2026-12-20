@@ -28,6 +28,11 @@ update_interval_secs = 3600   # fallback when no schedule file; use 'force' for 
 allow_force          = true   # allow deity to trigger update with 'force' command
 verbose_update       = false  # set true to emit per-sector debug logs during updates
 
+[rates]
+# Wage per hired utility worker per ETU (negative = cost).  Military pay
+# is -0.0833333; this is twice that, $10 a worker per 60-ETU update.
+money_uw = -0.1666666
+
 [limits]
 max_nations     = 99
 max_connections = 128

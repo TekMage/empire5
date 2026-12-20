@@ -96,7 +96,9 @@ pub async fn handle(
     conn_id: u64,
 ) -> ServerResult<()> {
     socket.set_nodelay(true)?;
-    let (reader, mut writer) = socket.into_split();
+    let (reader, writer) = socket.into_split();
+    // The client protocol is ASCII; see ascii_out for why this matters.
+    let mut writer = crate::ascii_out::AsciiWriter::new(writer);
     let mut lines = BufReader::new(reader).lines();
 
     let host_addr = peer.ip().to_string();

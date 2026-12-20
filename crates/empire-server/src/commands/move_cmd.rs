@@ -240,7 +240,7 @@ async fn execute_move(
         }
         if step_cost > mobility_left {
             out.push_str(&format!(
-                "1 Not enough mobility to reach {dest_rel} — stopped at {}\n",
+                "1 Not enough mobility to reach {dest_rel} - stopped at {}\n",
                 ctx.format_xy(cur_x, cur_y)
             ));
             break;
@@ -332,7 +332,7 @@ pub(crate) fn item_from_str(s: &str) -> Option<Item> {
         "oil"                         => Some(Item::Oil),
         "lcm"                         => Some(Item::Lcm),
         "hcm"                         => Some(Item::Hcm),
-        "uw"                          => Some(Item::Uw),
+        "uw" | "utility" | "workers"                          => Some(Item::Uw),
         "rad"                         => Some(Item::Rad),
         s if s.len() == 1 => Item::from_mnemonic(s.chars().next().unwrap()),
         _ => None,

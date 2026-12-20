@@ -27,7 +27,7 @@ LOYALTY, UNREST AND REVOLT
   civilians:
     - works less (the 'work' column in census drops)
     - sometimes sends "Civil unrest in <sector>!"
-    - may revolt (up to ~7% an update): civilians and uw turn into
+    - may revolt (up to ~7% an update): civilians turn into
       guerrillas.  See 'info guerrilla'.
   Keeping 1 mil for every 20 civs in a sector prevents all of this.
 

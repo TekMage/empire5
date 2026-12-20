@@ -192,7 +192,9 @@ pub fn populace(s: &mut Sector, etu: i32, ctx: &mut RevoltCtx, rng: &mut impl Rn
 
 // ── revolt.c ──────────────────────────────────────────────────────────────────
 
-/// Civilians and uw take up arms against the owner (4.4.1 revolt()).
+/// Civilians take up arms against the owner (4.4.1 revolt()).  Empire 5:
+/// hired utility workers are contractors, not the populace, and never
+/// join the che, so 4.4.1's "che due to uw unrest" is gone.
 pub fn revolt(s: &mut Sector, rng: &mut impl Rng) {
     let che_max = CHE_MAX as i32;
     let mut che = s.che as i32;
@@ -200,8 +202,7 @@ pub fn revolt(s: &mut Sector, rng: &mut impl Rng) {
         return;
     }
     let civ = s.items.get(Item::Civil) as i32;
-    let uw = s.items.get(Item::Uw) as i32;
-    if che > (civ + uw) * 3 {
+    if che > civ * 3 {
         return;
     }
 
@@ -216,19 +217,10 @@ pub fn revolt(s: &mut Sector, rng: &mut impl Rng) {
     che_civ = che_civ.min(che_max - che);
     che += che_civ;
 
-    // che due to uw unrest
-    let mut che_uw = 0;
-    if che < che_max {
-        let n = 9 + roll(rng, 30);
-        che_uw = (5 + uw * n / 500).min(uw).min(che_max - che);
-        che += che_uw;
-    }
-
-    if che_civ + che_uw > 0 {
+    if che_civ > 0 {
         s.che_target = s.own;
         s.che = che as u8;
         s.items.set(Item::Civil, (civ - che_civ) as i16);
-        s.items.set(Item::Uw, (uw - che_uw) as i16);
     }
 }
 
@@ -332,7 +324,6 @@ pub fn guerrilla(
     let actor = sectors[idx].old_own;
     let mut che = sectors[idx].che as i32;
     let mut civ = sectors[idx].items.get(Item::Civil) as i32;
-    let mut uw = sectors[idx].items.get(Item::Uw) as i32;
     let mut mil = sectors[idx].items.get(Item::Milit) as i32;
     let (mut mc, mut cc) = (0, 0);
     let (mut recruit, mut convert, mut mv) = (false, false, false);
@@ -416,7 +407,6 @@ pub fn guerrilla(
                                    effadv(n)));
             sect_damage(s, n / 10);
             civ = s.items.get(Item::Civil) as i32;
-            uw = s.items.get(Item::Uw) as i32;
             mil = s.items.get(Item::Milit) as i32;
             recruit = true;
         } else {
@@ -462,16 +452,11 @@ pub fn guerrilla(
             let rn = rng.gen_range(0..100);
             takeover_sector(s, newown, hf_take, rn);
             s.mobil = oldmob;
-            civ = s.items.get(Item::Civil) as i32 + s.items.get(Item::Uw) as i32;
-            uw = 0;
+            // takeover_sector sent the utility workers away.
+            civ = s.items.get(Item::Civil) as i32;
             let n = civ / 20;
             civ -= n;
-            if civ > i16::MAX as i32 {
-                uw = civ - i16::MAX as i32;
-                civ = i16::MAX as i32;
-            }
             s.items.set(Item::Civil, civ as i16);
-            s.items.set(Item::Uw, uw as i16);
             s.items.set(Item::Milit, n as i16);
             mv = true;
             recruit = false;
@@ -499,10 +484,6 @@ pub fn guerrilla(
                 civ -= k;
                 s.items.set(Item::Civil, civ as i16);
             }
-            let k = (uw * roll0(rng, 3) / 200).min(che_max - che);
-            che += k;
-            uw -= k;
-            s.items.set(Item::Uw, uw as i16);
         }
     }
 

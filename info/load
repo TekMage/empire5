@@ -22,9 +22,10 @@ DESCRIPTION
   Each ship type holds only certain commodities, up to a fixed amount
   each; a ship with 0 capacity for a commodity loads none of it.
   'show ship c' lists every type's capacities.  Common cases:
-    civilians  - cargo ship 600, fishing boat/trawler 300, slave
-                 ship 20.  Warships carry none: frigates, troop
-                 transports and landing ships cannot load civilians.
+    civilians  - cargo ship 600, fishing boat/trawler 300.
+                 Warships carry none: frigates, troop transports and
+                 landing ships cannot load civilians.
+    utility workers - cargo ship 600, oil platform 1000.
     military   - landing ship 400, carriers 350, troop transport 120,
                  frigate 60, cargo ship 50.
     oil/petrol - tankers (990 each).  iron/dust/rad - ore ships (990).

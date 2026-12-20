@@ -1,0 +1,67 @@
+OIL PLATFORM
+  A tech 200 offshore oil platform, and the tankers that serve it.
+
+DESCRIPTION
+  By the middle of the game the oil fields on land run dry and the sea
+  is where the oil is.  An oil derrick drills only the sector it sits
+  in, and empties it in an update or two.  The oil platform (op, ship
+  type 7) is the late-game answer: a huge, slow, automated rig that
+  drills directionally under every sector within 3 of it.
+
+    tech 200   250 lcm, 400 hcm, $8000 to build
+    speed 5    a few sectors an update: settle it, don't sail it
+    armor 80   tough, but visibility 90: everyone sees it
+    holds      3000 oil, 1500 civ, 100 mil, 1000 uw, 1500 food
+
+  The field: every sector within 3 of the platform that has oil, sea
+  and land alike, up to 37 sectors.  Drilling sideways reaches under
+  anyone's coast, so a platform off an enemy island takes oil its
+  owner never gets to.  Two platforms, yours or anybody's, can drill
+  the same sectors; whoever drills first in the update gets the oil.
+
+  Each update the crew's work goes to the richest sector in the field
+  first, then the next.  Like a derrick, its output follows that
+  sector's oil content and the crew it carries (civilians, military
+  and utility workers all work), and grows with tech.  1500 civilians
+  get about 700 oil an update from a field rated around 70; 1000
+  utility workers aboard add about two thirds more, at their wage.  Each 20 oil drilled
+  takes one point of a sector's oil content: twice what a derrick or
+  oil field gets out of the same oil.
+
+  'navigate <platform> v' shows the field:
+    [oil:N] [field: S sectors, M oil]
+  M is the oil the platform can still drill there.  When it runs low,
+  move the platform on, a few sectors an update.
+
+  Like a derrick it drills only at sea and only when it isn't stopped.
+  It stops drilling when the tank is full, so keep it emptied.
+
+  Civilians crew it for free.  Utility workers aboard add work but
+  draw their wage every update like any other ('info labor').
+
+TANKERS
+  'tend' moves oil from the platform to tankers alongside it.  Or set
+  a tanker fleet on the oil ferry mission and they do it every update:
+
+    mission s <fleet> f <harbor> <platform-uid>
+
+  A tanker carries 990, so two to four of them keep a platform
+  emptied, depending on how far the harbor is.  Put a destroyer or two in the same fleet on the same
+  mission and they sail with the tankers.  See 'info mission'.
+
+DEFENDING IT
+  A platform can't fight.  Ships kept near it can:
+    - torpedoes: every ship of yours in range answers a torpedo
+      attack with torpedoes, depth charges or gunfire ('info torpedo');
+      destroyers and asw ships are what sink the submarine
+    - gunfire: your ships and forts in range shoot back ('info fire')
+    - bombing: your fighters within range come up to meet bombers
+      over a sector where you have ships, and ships fire flak
+      ('info intercept', 'info bomb'); aa and aegis cruisers are
+      strong air cover
+    - missiles: anti-missile ships shoot them down ('info launch')
+  A ferry ship with no fleet stands guard at the platform, so warships
+  can be kept there with 'mission s <ships> f <harbor> <platform-uid>'.
+
+SEE ALSO
+  mission  tend  navigate  ship-types  torpedo  build

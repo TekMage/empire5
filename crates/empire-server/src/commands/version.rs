@@ -30,7 +30,7 @@ pub async fn run(_args: &str, ctx: &CmdCtx<'_>) -> String {
          1 A nation can hold at most {max_btus} BTUs.\n\
          1 Each country is allowed to be logged in {mmpd} minutes a day.\n\
          1 1000 civilians will give birth to {birth:.2} babies per etu.\n\
-         1 1000 uncompensated workers will give birth to {ubirth:.2} babies.\n\
+         1 A utility worker costs ${uwage:.2} per time unit.\n\
          1 In one time unit, 1000 people eat {eat:.2} units of food.\n\
          1 1000 babies eat {baby:.2} units of food becoming adults.\n\
          1 Nation levels (tech etc.) decline 1% every {decline} time units.\n\
@@ -41,7 +41,7 @@ pub async fn run(_args: &str, ctx: &CmdCtx<'_>) -> String {
         wx      = ctx.world_x,
         wy      = ctx.world_y,
         birth   = r.obrate  * 1000.0,
-        ubirth  = r.uwbrate * 1000.0,
+        uwage   = -r.money_uw,
         eat     = r.eatrate * 1000.0,
         baby    = r.babyeat * 1000.0,
         decline = r.level_age_rate as i32,

@@ -28,7 +28,7 @@ use empire_types::MAX_NATIONS;
 use super::ctx::CmdCtx;
 use crate::update::{
     Budget, bm_idx,
-    prepare_sects, pay_reserve, produce_sects, finish_sects,
+    prepare_sects, pay_reserve, pay_unit_workers, produce_sects, finish_sects,
     prod_ships, ship_produce_ocean, prod_planes, prod_land, prod_nat,
     prod_eff, prod_resource_limit, resource_val,
 };
@@ -74,9 +74,10 @@ pub async fn run(_args: &str, ctx: &CmdCtx<'_>) -> String {
         if nat.status < NatStatus::Active { continue; }
         pay_reserve(nat, &mut budgets[nat.cnum as usize], etu, rates);
     }
+    pay_unit_workers(&sim_ships, &sim_land, &mut budgets, etu, rates);
     produce_sects(&mut sim_sectors, &mut budgets, &all_nations, etu, rates, false);
     prod_ships(&mut sim_ships, &mut sim_sectors, &mut budgets, etu, rates);
-    ship_produce_ocean(&mut sim_ships, &mut sim_sectors, &budgets, &all_nations, etu);
+    ship_produce_ocean(&mut sim_ships, &mut sim_sectors, &budgets, &all_nations, etu, ctx.world_x, ctx.world_y);
     prod_planes(&mut sim_planes, &mut sim_sectors, &mut budgets, etu, rates);
     prod_land(&mut sim_land, &mut sim_sectors, &mut budgets, etu, rates);
     finish_sects(&mut sim_sectors, rates);
@@ -88,8 +89,8 @@ pub async fn run(_args: &str, ctx: &CmdCtx<'_>) -> String {
     let b   = &budgets[own];
 
     let mut out = String::new();
-    out.push_str("1 BUDGET PREVIEW — next update, based on current state\n");
-    out.push_str("1 (this is a preview, not a guarantee — bot activity, market\n");
+    out.push_str("1 BUDGET PREVIEW - next update, based on current state\n");
+    out.push_str("1 (this is a preview, not a guarantee - bot activity, market\n");
     out.push_str("1 changes, or another player's actions before the real update\n");
     out.push_str("1 can change the outcome)\n");
 
@@ -151,15 +152,26 @@ pub async fn run(_args: &str, ctx: &CmdCtx<'_>) -> String {
         expenses -= b.mil.money;
     }
 
+    // Utility worker wages (Empire 5: hired labor, see 'info labor')
+    if b.uw.money != 0.0 {
+        out.push_str(&format!(
+            "1 {:<25} {:<25}   ${:>10.0}\n",
+            "Utility worker wages",
+            format!("{} uw", b.uw.count),
+            -b.uw.money
+        ));
+        expenses -= b.uw.money;
+    }
+
     out.push_str(&format!("1 Total expenses{:>45}\n", format!("${:.0}", expenses)));
 
     // Income
-    let taxes = b.civ.money + b.uw.money;
+    let taxes = b.civ.money;
     if taxes != 0.0 {
         out.push_str(&format!(
             "1 {:<25} {:<25}   ${:>+10.0}\n",
             "Income from taxes",
-            format!("{} civ, {} uw", b.civ.count, b.uw.count),
+            format!("{} civ", b.civ.count),
             taxes
         ));
         income += taxes;
@@ -185,6 +197,9 @@ pub async fn run(_args: &str, ctx: &CmdCtx<'_>) -> String {
         out.push_str("1 \n");
         out.push_str("1 After processing sectors, you will be broke!\n");
         out.push_str("1 Sectors will not produce, distribute, or deliver!\n");
+        if b.uw.count > 0 {
+            out.push_str("1 Your utility workers will quit!\n");
+        }
     }
 
     // Idle-capacity / shortfall section — not present in real budg.c, added
@@ -250,7 +265,7 @@ pub async fn run(_args: &str, ctx: &CmdCtx<'_>) -> String {
 
         limited_sectors += 1;
         let cause = if take == material_limit && limiting_item.is_some() {
-            format!("missing {}", limiting_item.unwrap().mnemonic())
+            format!("missing {}", limiting_item.unwrap().name())
         } else if take == res_limit {
             format!("low natural resource ({:?})", prd.resource)
         } else {
@@ -267,7 +282,7 @@ pub async fn run(_args: &str, ctx: &CmdCtx<'_>) -> String {
         let mut causes: Vec<_> = shortfalls.into_iter().collect();
         causes.sort_by(|a, b| b.1.cmp(&a.1));
         for (cause, count) in causes {
-            out.push_str(&format!("1 {count} sector{} — {cause}\n", if count == 1 { "" } else { "s" }));
+            out.push_str(&format!("1 {count} sector{} - {cause}\n", if count == 1 { "" } else { "s" }));
         }
         out.push_str(&format!(
             "1 ({limited_sectors} of {producing_sectors} producing sectors capacity-limited)\n"

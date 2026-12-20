@@ -74,6 +74,8 @@ use empire_types::plane_chr::PlaneChr;
 use empire_types::land_chr::LandChr;
 use empire_types::MAX_NATIONS;
 
+pub(crate) mod oilops;
+
 use crate::journal::Journal;
 use crate::subs::revolt;
 use rand::SeedableRng;
@@ -228,13 +230,13 @@ pub async fn run_update_loop(
         tokio::select! {
             _ = time::sleep(sleep_dur) => {}
             _ = force_update.notified() => {
-                info!("Force-update requested — running tick now");
+                info!("Force-update requested - running tick now");
             }
         }
 
         // ── Check if updates are enabled ─────────────────────────────────────
         if !updates_enabled.load(Ordering::Relaxed) {
-            info!("Updates disabled — skipping tick");
+            info!("Updates disabled - skipping tick");
             continue;
         }
 
@@ -295,11 +297,11 @@ fn next_update_sleep(config: &Config, fallback_secs: u64) -> Duration {
             remaining
         }
         Ok(_) => {
-            warn!(path = %sched_path.display(), "Schedule file has no upcoming updates — using fallback interval");
+            warn!(path = %sched_path.display(), "Schedule file has no upcoming updates - using fallback interval");
             Duration::from_secs(fallback_secs)
         }
         Err(e) => {
-            warn!(path = %sched_path.display(), error = %e, "Cannot read schedule file — using fallback interval");
+            warn!(path = %sched_path.display(), error = %e, "Cannot read schedule file - using fallback interval");
             Duration::from_secs(fallback_secs)
         }
     }
@@ -361,6 +363,7 @@ async fn update_main(
         if nat.status < NatStatus::Active { continue; }
         pay_reserve(nat, &mut budgets[nat.cnum as usize], etu, rates);
     }
+    pay_unit_workers(&ships, &land_units, &mut budgets, etu, rates);
 
     // 3. produce_sects — sector production cycle
     produce_sects(&mut sectors, &mut budgets, &nations, etu, rates, verbose);
@@ -382,9 +385,34 @@ async fn update_main(
         }
     }
     prod_ships(&mut ships, &mut sectors, &mut budgets, etu, rates);
-    ship_produce_ocean(&mut ships, &mut sectors, &budgets, &nations, etu);
+    ship_produce_ocean(&mut ships, &mut sectors, &budgets, &nations, etu, world_x, world_y);
     prod_planes(&mut planes, &mut sectors, &mut budgets, etu, rates);
     prod_land(&mut land_units, &mut sectors, &mut budgets, etu, rates);
+
+    // Oil ferries: tankers on the ferry mission shuttle between their
+    // platform and harbor on the mobility they have, before deliveries
+    // and distribution so oil unloaded now moves inland this update.
+    // Empire 5 addition; see update/oilops.rs.
+    let ferry_report = {
+        let mut fw = oilops::FerryWorld {
+            db: &gs.db,
+            sectors: &mut sectors,
+            coord_map: &coord_map,
+            ships: &mut ships,
+            planes: &mut planes,
+            land_units: &mut land_units,
+            nations: &nations,
+            world_x,
+            world_y,
+        };
+        oilops::run_ferries(&mut fw).await
+    };
+    for (to, lines) in ferry_report {
+        let body = format!("Oil ferry report\n{}\n", lines.join("\n"));
+        if let Err(e) = empire_db::telegrams::send(&gs.db, to, 0, empire_db::telegrams::TEL_UPDATE, &body).await {
+            warn!(cnum = to, error = %e, "Failed to send oil ferry report");
+        }
+    }
 
     // finish_sects — deliver to neighbours, distribute via dist centres,
     // then clamp avail rollover.  4.4.1 (update/main.c) runs this AFTER
@@ -406,6 +434,14 @@ async fn update_main(
     // 7. prod_nat — accumulate tech/res/edu/hap levels, write nat.money
     let mut nations_mut = nations.clone();
     prod_nat(&mut nations_mut, &mut budgets, etu, rates);
+
+    // Utility workers walk off a nation that can't pay them.  Empire 5.
+    for (to, n) in unpaid_workers_quit(&nations_mut, &mut sectors, &mut ships, &mut land_units) {
+        let body = format!("Labor report\nYou couldn't pay your utility workers: all {n} have quit.\n");
+        if let Err(e) = empire_db::telegrams::send(&gs.db, to, 0, empire_db::telegrams::TEL_UPDATE, &body).await {
+            warn!(cnum = to, error = %e, "Failed to send labor report");
+        }
+    }
 
     // 8. age_levels — tech/res decay + best-tech floor
     age_levels(&mut nations_mut, etu, rates);
@@ -516,7 +552,7 @@ async fn send_update_reports(
         };
 
         let report = format!(
-            "Update Report for {} — {date_str}\n\
+            "Update Report for {} - {date_str}\n\
              ETUs this update: {etu}\n\
              \n\
              Population:    {total_civs:>8} civilians  ({nsect} sectors)\n\
@@ -850,6 +886,8 @@ pub(crate) fn ship_produce_ocean(
     budgets:  &[Budget],
     nations:  &[empire_types::nation::Nation],
     etu: i32,
+    world_x: i32,
+    world_y: i32,
 ) {
     let mut nat_tech = [0.0f64; MAX_NATIONS + 1];
     for n in nations {
@@ -886,7 +924,18 @@ pub(crate) fn ship_produce_ocean(
             ITEM_MAX as i32,
         ) as f64;
 
-        if shpchr.flags.contains(ShipChrFlags::OIL) {
+        if shpchr.flags.contains(ShipChrFlags::PLATFORM) {
+            if let Some(prd) = oil_prd {
+                let p_e = prod_eff(prd, tech, oil_dchr.peff);
+                let room = shpchr.cargo_cap(Item::Oil) - ship.items.get(Item::Oil);
+                let field = platform_field(ship.x, ship.y, sectors, &coord_map, world_x, world_y);
+                let gained = platform_drill(sectors, &field,
+                    work * ship.effic as f64 / 100.0, p_e, room as i32);
+                if gained > 0 {
+                    ship.items.add(Item::Oil, gained as i16);
+                }
+            }
+        } else if shpchr.flags.contains(ShipChrFlags::OIL) {
             if let Some(prd) = oil_prd {
                 let p_e = prod_eff(prd, tech, oil_dchr.peff);
                 if p_e > 0.0 {
@@ -921,6 +970,79 @@ pub(crate) fn ship_produce_ocean(
             }
         }
     }
+}
+
+/// The sectors an oil platform at (x, y) drills: every sector within
+/// OIL_PLATFORM_RADIUS that still has oil, land included (it drills
+/// sideways, under anyone's coast), richest first.  Returns indices
+/// into `sectors`.
+pub(crate) fn platform_field(
+    x: Coord,
+    y: Coord,
+    sectors: &[empire_types::sector::Sector],
+    coord_map: &HashMap<(Coord, Coord), usize>,
+    world_x: i32,
+    world_y: i32,
+) -> Vec<usize> {
+    use empire_types::ship_chr::OIL_PLATFORM_RADIUS;
+    let mut field: Vec<usize> = crate::subs::geo::sectors_within(x, y, OIL_PLATFORM_RADIUS, world_x, world_y)
+        .into_iter()
+        .filter_map(|xy| coord_map.get(&xy).copied())
+        .filter(|&si| sectors[si].oil > 0)
+        .collect();
+    // Richest first; ties in a fixed order so updates are reproducible.
+    field.sort_by_key(|&si| (std::cmp::Reverse(sectors[si].oil), sectors[si].y, sectors[si].x));
+    field
+}
+
+/// Oil left in a platform's field: content points times its yield.
+pub(crate) fn platform_field_oil(sectors: &[empire_types::sector::Sector], field: &[usize]) -> i64 {
+    use empire_types::ship_chr::OIL_PLATFORM_YIELD;
+    field.iter().map(|&si| sectors[si].oil as i64 * OIL_PLATFORM_YIELD as i64).sum()
+}
+
+/// Drill an oil platform's field for one update.  `work` (already scaled
+/// by the platform's efficiency) is spent on the richest sector first;
+/// whatever that sector can't absorb moves on to the next.  Output per
+/// unit of work follows the sector's oil content, as for a derrick, and
+/// each OIL_PLATFORM_YIELD oil drilled takes one point of content.
+/// Returns the oil drilled, at most `room`.
+pub(crate) fn platform_drill(
+    sectors: &mut [empire_types::sector::Sector],
+    field: &[usize],
+    work: f64,
+    p_e: f64,
+    room: i32,
+) -> i32 {
+    use empire_types::ship_chr::OIL_PLATFORM_YIELD;
+    if p_e <= 0.0 || work <= 0.0 || room <= 0 {
+        return 0;
+    }
+    let mut work_left = work;
+    let mut room = room;
+    let mut total = 0;
+    for &si in field {
+        if room <= 0 || work_left <= 0.0 {
+            break;
+        }
+        let oil = sectors[si].oil as i32;
+        if oil <= 0 {
+            continue;
+        }
+        let per_work = oil as f64 / 100.0 * p_e;
+        let wanted = work_left * per_work;
+        let gained = wanted.min((oil * OIL_PLATFORM_YIELD) as f64).min(room as f64);
+        let gained = (gained.floor() as i32).max(0);
+        if gained == 0 {
+            break;
+        }
+        work_left -= gained as f64 / per_work;
+        let depletion = (round_avg(gained as f64 / OIL_PLATFORM_YIELD as f64)).clamp(0, oil);
+        sectors[si].oil = (oil - depletion) as u8;
+        room -= gained;
+        total += gained;
+    }
+    total
 }
 
 // ── Mobility (mobility.c) ─────────────────────────────────────────────────────
@@ -982,6 +1104,8 @@ fn check_pop_loss(s: &mut empire_types::sector::Sector) {
         s.own = 0;
         s.old_own = 0;
         s.mobil = 0;
+        // Hired workers don't stay to work an abandoned sector.
+        s.items.set(Item::Uw, 0);
     }
 }
 
@@ -1034,11 +1158,12 @@ pub(crate) fn prepare_sects(
         budgets[own].civ.money += civ_tax;
         budgets[own].money     += civ_tax;
 
-        // Tax uncompensated workers
-        let uw_tax = uw as f64 * etu as f64 * rates.money_uw * s.effic as f64 / 100.0;
+        // Pay utility workers (negative: they are hired, not taxed).
+        // Empire 5; 4.4.1 taxed its uw.  See commands/labor.rs.
+        let uw_pay = uw as f64 * etu as f64 * rates.money_uw;
         budgets[own].uw.count += uw as i64;
-        budgets[own].uw.money += uw_tax;
-        budgets[own].money    += uw_tax;
+        budgets[own].uw.money += uw_pay;
+        budgets[own].money    += uw_pay;
 
         // Pay military (negative — costs money)
         let mil_pay = mil as f64 * etu as f64 * rates.money_mil;
@@ -1074,6 +1199,59 @@ pub(crate) fn prepare_sects(
         }
     }
     let _ = nations;
+}
+
+/// Pay the utility workers aboard ships and land units; those in sectors
+/// are paid in prepare_sects.  Workers cost the same wherever they are,
+/// so parking them on a ship doesn't save their wages.
+pub(crate) fn pay_unit_workers(
+    ships: &[empire_types::ship::Ship],
+    land_units: &[empire_types::land::LandUnit],
+    budgets: &mut [Budget],
+    etu: i32,
+    rates: &UpdateRates,
+) {
+    let carried = ships.iter().map(|s| (s.own, s.items.get(Item::Uw)))
+        .chain(land_units.iter().map(|l| (l.own, l.items.get(Item::Uw))));
+    for (own, uw) in carried {
+        if own == 0 || uw <= 0 { continue; }
+        let pay = uw as f64 * etu as f64 * rates.money_uw;
+        let b = &mut budgets[own as usize];
+        b.uw.count += uw as i64;
+        b.uw.money += pay;
+        b.money    += pay;
+    }
+}
+
+/// Utility workers quit a nation that ends the update broke: they leave
+/// every sector, ship and land unit.  Returns (nation, workers lost).
+pub(crate) fn unpaid_workers_quit(
+    nations: &[empire_types::nation::Nation],
+    sectors: &mut [empire_types::sector::Sector],
+    ships: &mut [empire_types::ship::Ship],
+    land_units: &mut [empire_types::land::LandUnit],
+) -> Vec<(NatId, i64)> {
+    let mut broke = [false; MAX_NATIONS + 1];
+    for n in nations {
+        if n.money < 0 && (n.cnum as usize) <= MAX_NATIONS {
+            broke[n.cnum as usize] = true;
+        }
+    }
+    let mut lost = [0i64; MAX_NATIONS + 1];
+    let mut quit = |own: NatId, items: &mut empire_types::commodity::Inventory| {
+        let uw = items.get(Item::Uw);
+        if uw > 0 && broke[own as usize] {
+            lost[own as usize] += uw as i64;
+            items.set(Item::Uw, 0);
+        }
+    };
+    for s in sectors.iter_mut()    { quit(s.own, &mut s.items); }
+    for s in ships.iter_mut()      { quit(s.own, &mut s.items); }
+    for l in land_units.iter_mut() { quit(l.own, &mut l.items); }
+    lost.iter().enumerate()
+        .filter(|(_, &n)| n > 0)
+        .map(|(c, &n)| (c as NatId, n))
+        .collect()
 }
 
 pub(crate) fn pay_reserve(
@@ -1373,9 +1551,10 @@ pub(crate) fn do_feed(
 
     if (civ + mil + uw) == 0.0 { return; }
 
-    // Births — computed before eating so babies also eat this ETU
+    // Births — computed before eating so babies also eat this ETU.
+    // Utility workers are hired, not born (Empire 5).
     let new_civ = (civ * etu as f64 * rates.obrate).floor();
-    let new_uw  = (uw  * etu as f64 * rates.uwbrate).floor();
+    let new_uw  = 0.0;
 
     // Food needed: everyone eats + food to grow babies to maturity
     let eat_need  = (civ + new_civ + mil + uw + new_uw) * rates.eatrate * etu as f64;
@@ -1837,3 +2016,115 @@ fn rand_f64() -> f64 {
     (s >> 11) as f64 / (1u64 << 53) as f64
 }
 
+
+#[cfg(test)]
+mod worker_tests {
+    //! Utility workers: hired labor, paid a wage, never born.  Empire 5.
+    use super::*;
+    use empire_types::commodity::Inventory;
+    use empire_types::nation::{NatFlags, Nation};
+    use empire_types::sector::{DistEntry, Sector};
+
+    fn sector(own: u8, civ: i16, mil: i16, uw: i16) -> Sector {
+        let mut s = Sector {
+            uid: 0, own, x: 0, y: 0,
+            sector_type: SectorType::Agri, effic: 50, mobil: 0,
+            off: false, loyal: 0, terr: [0; 4], dterr: 0,
+            dist_x: 0, dist_y: 0, avail: 0, flags: 0, elev: 0,
+            work: 100, coastal: false, new_type: SectorType::Agri,
+            min: 0, gmin: 0, fertil: 0, oil: 0, uran: 0,
+            old_own: own, che: 0, che_target: 0,
+            road: 0, rail: 0, defense: 0,
+            items: Inventory::zero(),
+            del: [DistEntry::default(); 26],
+            mines: 0, pstage: 0, ptime: 0, fallout: 0,
+        };
+        s.items.set(Item::Civil, civ);
+        s.items.set(Item::Milit, mil);
+        s.items.set(Item::Uw, uw);
+        s.items.set(Item::Food, 9999);
+        s
+    }
+
+    fn nation(cnum: u8, money: i32) -> Nation {
+        Nation {
+            uid: cnum as i32, cnum, status: NatStatus::Active,
+            flags: NatFlags::empty(),
+            name: format!("n{cnum}"), representative: String::new(),
+            host_addr: String::new(), user_id: String::new(),
+            xcap: 0, ycap: 0, xorg: 0, yorg: 0,
+            money, reserve: 0,
+            tech: 0.0, research: 0.0, education: 0.0, happiness: 0.0,
+            login_count: 0, tele_cnt: 0,
+            passwd_hash: String::new(), last_login: 0, last_logout: 0,
+            ann_cnt: 0, last_ann_read: 0, news_time: 0,
+            btu: 640, btu_tick: 0, timeused: 0,
+        }
+    }
+
+    fn test_ship(own: u8, ship_type: i8) -> empire_types::ship::Ship {
+        empire_types::ship::Ship {
+            uid: 1, own, x: 0, y: 0, ship_type,
+            effic: 100, mobil: 0, off: false, tech: 0,
+            fleet: ' ', opx: 0, opy: 0, mission: 0, mission_radius: 0,
+            items: Inventory::zero(), pstage: 0, ptime: 0, access: 0,
+            name: String::new(),
+            orig_x: 0, orig_y: 0, orig_own: own,
+            retreat_flags: empire_types::ship::RetreatFlags::empty(), retreat_path: String::new(),
+        }
+    }
+
+    #[test]
+    fn sector_workers_cost_a_wage_and_pay_no_tax() {
+        let rates = UpdateRates::default();
+        let mut budgets = vec![Budget::default(); MAX_NATIONS + 1];
+        let mut sectors = vec![sector(1, 0, 10, 100)];
+        prepare_sects(&mut sectors, &mut budgets, &[nation(1, 1_000_000)], 60, &rates, false);
+        // 100 workers x 60 ETU x 2 x military pay = -$1000, regardless of effic.
+        assert!((budgets[1].uw.money - 100.0 * 60.0 * rates.money_uw).abs() < 1e-6);
+        assert!(budgets[1].uw.money < -999.0);
+        assert_eq!(budgets[1].civ.money, 0.0);
+    }
+
+    #[test]
+    fn workers_have_no_children() {
+        let rates = UpdateRates::default();
+        let mut s = sector(1, 0, 0, 500);
+        do_feed(&mut s, 60, &rates, false);
+        assert_eq!(s.items.get(Item::Uw), 500);
+    }
+
+    #[test]
+    fn workers_on_ships_are_paid_too() {
+        let rates = UpdateRates::default();
+        let mut budgets = vec![Budget::default(); MAX_NATIONS + 1];
+        let mut ship = test_ship(1, 2);
+        ship.items.set(Item::Uw, 50);
+        pay_unit_workers(&[ship], &[], &mut budgets, 60, &rates);
+        assert_eq!(budgets[1].uw.count, 50);
+        assert!((budgets[1].uw.money - 50.0 * 60.0 * rates.money_uw).abs() < 1e-6);
+    }
+
+    #[test]
+    fn unpaid_workers_quit_only_the_broke_nation() {
+        let nats = [nation(1, -5), nation(2, 100)];
+        let mut sectors = vec![sector(1, 100, 0, 300), sector(2, 100, 0, 200)];
+        let mut ship = test_ship(1, 2);
+        ship.items.set(Item::Uw, 40);
+        let mut ships = vec![ship];
+        let lost = unpaid_workers_quit(&nats, &mut sectors, &mut ships, &mut []);
+        assert_eq!(lost, vec![(1, 340)]);
+        assert_eq!(sectors[0].items.get(Item::Uw), 0);
+        assert_eq!(ships[0].items.get(Item::Uw), 0);
+        assert_eq!(sectors[1].items.get(Item::Uw), 200, "a solvent nation keeps its workers");
+        assert_eq!(sectors[0].items.get(Item::Civil), 100, "civilians don't quit");
+    }
+
+    #[test]
+    fn workers_alone_dont_hold_a_sector() {
+        let mut s = sector(1, 0, 0, 300);
+        check_pop_loss(&mut s);
+        assert_eq!(s.own, 0);
+        assert_eq!(s.items.get(Item::Uw), 0);
+    }
+}

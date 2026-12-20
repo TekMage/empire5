@@ -142,12 +142,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         let dest_rel = ctx.format_xy(dest.x, dest.y);
 
         if dest.sector_type == SectorType::Sea {
-            out.push_str(&format!("1 {dest_rel} is ocean — can't explore there\n"));
+            out.push_str(&format!("1 {dest_rel} is ocean - can't explore there\n"));
             break;
         }
         if dest.own != 0 && dest.own != ctx.cnum {
             out.push_str(&format!(
-                "1 {dest_rel} is owned by country {} — can't explore enemy territory\n",
+                "1 {dest_rel} is owned by country {} - can't explore enemy territory\n",
                 dest.own
             ));
             break;
@@ -158,12 +158,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         // Stop before going negative, as 4.4.1's move_ground() does.
         let step_cost = dest.mcost(MobType::Move);
         if step_cost < 0.0 {
-            out.push_str(&format!("1 {dest_rel} is impassable — can't explore there\n"));
+            out.push_str(&format!("1 {dest_rel} is impassable - can't explore there\n"));
             break;
         }
         if step_cost > mobility_left {
             out.push_str(&format!(
-                "1 Not enough mobility to reach {dest_rel} — stopped at {}\n",
+                "1 Not enough mobility to reach {dest_rel} - stopped at {}\n",
                 ctx.format_xy(cur_x, cur_y)
             ));
             break;
@@ -178,7 +178,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             if claims.len() as i32 >= amount as i32 {
                 if path_str.len() > steps as usize {
                     out.push_str(&format!(
-                        "1 Out of {} to leave behind — stopped at {dest_rel}\n",
+                        "1 Out of {} to leave behind - stopped at {dest_rel}\n",
                         item.name()
                     ));
                 }
@@ -267,7 +267,7 @@ fn item_from_str(s: &str) -> Option<Item> {
         "oil"                         => Some(Item::Oil),
         "lcm"                         => Some(Item::Lcm),
         "hcm"                         => Some(Item::Hcm),
-        "uw"                          => Some(Item::Uw),
+        "uw" | "utility" | "workers"                          => Some(Item::Uw),
         "rad"                         => Some(Item::Rad),
         s if s.len() == 1 => Item::from_mnemonic(s.chars().next().unwrap()),
         _ => None,

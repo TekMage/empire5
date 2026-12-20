@@ -35,6 +35,7 @@
 //   - An update task fires on a configurable interval (replaces SIGALRM + empth_create)
 //   - A shared RwLock<GameState> serializes update vs. player commands
 
+mod ascii_out;
 mod session;
 mod commands;
 mod update;

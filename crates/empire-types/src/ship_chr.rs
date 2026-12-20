@@ -63,6 +63,13 @@ bitflags::bitflags! {
         const CANAL       = 1 << 19;
         /// Anti-missile: can shoot down missiles (M_ANTIMISSILE).
         const ANTI_MISSILE = 1 << 20;
+        /// Oil platform: drills every sector within OIL_PLATFORM_RADIUS,
+        /// and gets OIL_PLATFORM_YIELD oil per point of oil content.
+        /// Empire 5 addition; no 4.4.1 counterpart.
+        const PLATFORM    = 1 << 21;
+        /// Retired: the type can't be built and isn't listed.  The slot
+        /// keeps its number.  Empire 5 addition.
+        const RETIRED     = 1 << 22;
     }
 }
 
@@ -126,6 +133,14 @@ const SEMI:         ShipChrFlags = ShipChrFlags::SEMI_LAND;
 const SUPPLY:       ShipChrFlags = ShipChrFlags::SUPPLY;
 const CANAL:        ShipChrFlags = ShipChrFlags::CANAL;
 const ANTIMSL:      ShipChrFlags = ShipChrFlags::ANTI_MISSILE;
+const PLATFORM:     ShipChrFlags = ShipChrFlags::PLATFORM;
+const RETIRED:      ShipChrFlags = ShipChrFlags::RETIRED;
+
+/// Hexes an oil platform drills out to, in every direction.
+pub const OIL_PLATFORM_RADIUS: i32 = 3;
+/// Oil an oil platform gets per point of a sector's oil content
+/// (a derrick or oil field gets 10: product nrdep 10).
+pub const OIL_PLATFORM_YIELD: i32 = 20;
 
 /// Static ship characteristic table.  Indices match the type numbers in
 /// ship.config.  Index 5 (trade ship) is commented out in ship.config but
@@ -163,21 +178,22 @@ static MCHR: &[ShipChr] = &[
         nxlight: 1, nchoppers: 0, nplanes: 0, nland: 0,
         flags: ShipChrFlags::empty(),
     },
-    // 4: slave ship (ss)
+    // 4: retired.  4.4.1's slave ship; Empire 5 doesn't use it.  The slot
+    // stays so ship type numbers don't shift, and can be reused.
     ShipChr {
-        name: "slave ship", sname: "ss",
+        name: "(retired)", sname: "r4",
         lcm: 60, hcm: 40, bwork: 160, tech: 0, cost: 300,
         armor: 20, speed: 10, visib: 35, vrnge: 3, frnge: 0, glim: 0,
         nxlight: 1, nchoppers: 0, nplanes: 0, nland: 0,
-        flags: ShipChrFlags::empty(),
+        flags: RETIRED,
     },
-    // 5: trade ship (ts) — disabled in ship.config; placeholder
+    // 5: trade ship (ts) — disabled in ship.config; retired here
     ShipChr {
         name: "trade ship", sname: "ts",
         lcm: 200, hcm: 100, bwork: 420, tech: 30, cost: 1750,
         armor: 20, speed: 25, visib: 35, vrnge: 3, frnge: 0, glim: 0,
         nxlight: 1, nchoppers: 0, nplanes: 0, nland: 0,
-        flags: ShipChrFlags::empty(),
+        flags: RETIRED,
     },
     // 6: frigate (frg)
     ShipChr {
@@ -187,13 +203,16 @@ static MCHR: &[ShipChr] = &[
         nxlight: 1, nchoppers: 0, nplanes: 0, nland: 2,
         flags: SEMI,
     },
-    // 7: oil exploration boat (oe)
+    // 7: oil platform (op).  Empire 5 addition, replacing 4.4.1's oil
+    // exploration boat in this slot: a large, slow, highly automated rig
+    // that drills directionally under every sector within
+    // OIL_PLATFORM_RADIUS of it (see update::ship_produce_ocean).
     ShipChr {
-        name: "oil exploration boat", sname: "oe",
-        lcm: 25, hcm: 15, bwork: 75, tech: 40, cost: 800,
-        armor: 10, speed: 25, visib: 15, vrnge: 2, frnge: 0, glim: 0,
-        nxlight: 0, nchoppers: 0, nplanes: 0, nland: 0,
-        flags: ShipChrFlags::from_bits_truncate(OIL.bits() | CANAL.bits()),
+        name: "oil platform", sname: "op",
+        lcm: 250, hcm: 400, bwork: 600, tech: 200, cost: 8000,
+        armor: 80, speed: 5, visib: 90, vrnge: 4, frnge: 0, glim: 0,
+        nxlight: 2, nchoppers: 0, nplanes: 0, nland: 0,
+        flags: ShipChrFlags::from_bits_truncate(OIL.bits() | PLATFORM.bits()),
     },
     // 8: oil derrick (od)
     ShipChr {
@@ -437,12 +456,12 @@ static MCHR_ITEMS: &[[i16; 14]] = &[
     //  civ  mil  she  gun  pet  iro  dus  bar  foo  oil  lcm  hcm   uw  rad
     [ 300,  10,   0,   0,   0,   0,   0,   0, 900,   0,   0,   0,  15,   0], //  0 fb
     [ 300,  10,   0,   0,   0,   0,   0,   0, 900,   0,   0,   0,  15,   0], //  1 ft
-    [ 600,  50, 300,  50,   0,   0,   0,   0, 900,   0,1400, 900, 250,   0], //  2 cs
+    [ 600,  50, 300,  50,   0,   0,   0,   0, 900,   0,1400, 900, 600,   0], //  2 cs
     [  30,   5,   0,   0,   0, 990, 990,   0, 200,   0,   0,   0,  45, 990], //  3 os
-    [  20,  80,   0,   0,   0,   0,   0,   0, 200,   0,   0,   0,1200,   0], //  4 ss
+    [   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0,   0], //  4 (retired)
     [  50,  50,   0,   0,   0,   0,   0,   0, 100,   0,   0,   0,   0,   0], //  5 ts (disabled)
     [   0,  60,  10,   2,   0,   0,   0,   0,  60,   0,   0,   0,   0,   0], //  6 frg
-    [  10,   5,   0,   0,   0,   0,   0,   0, 100,   1,   0,   0,   0,   0], //  7 oe
+    [1500, 100,   0,   0,   0,   0,   0,   0,1500,3000,   0,   0,1000,   0], //  7 op
     [ 990,  80,   0,   0,   0,   0,   0,   0, 990, 990,   0,   0, 990,   0], //  8 od
     [   0,   2,  12,   2,   0,   0,   0,   0,   5,   0,   0,   0,   0,   0], //  9 pt
     [   0, 100,  40,   5,   0,   0,   0,   0, 100,   0,   0,   0,   0,   0], // 10 lc
@@ -480,6 +499,11 @@ impl ShipChr {
     /// Returns `None` if `idx` is out of range.
     pub fn for_type(idx: usize) -> Option<&'static ShipChr> {
         MCHR.get(idx)
+    }
+
+    /// Is this type retired (unbuildable, unlisted)?
+    pub fn is_retired(&self) -> bool {
+        self.flags.contains(ShipChrFlags::RETIRED)
     }
 
     /// Return a slice of all ship type descriptors in index order.

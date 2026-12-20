@@ -56,7 +56,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
     let task_handle = tokio::spawn(async move {
         tokio::time::sleep(tokio::time::Duration::from_secs(delay_secs)).await;
-        info!("Shutdown timer expired — exiting");
+        info!("Shutdown timer expired - exiting");
         std::process::exit(0);
     });
 

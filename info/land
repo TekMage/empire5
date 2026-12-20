@@ -38,7 +38,7 @@ DESCRIPTION
                      it's a third the rate
     civ            - civilians carried
     mil            - military carried
-    uw             - uncompensated workers carried
+    uw             - utility workers carried
     fd             - food carried
     mob            - mobility points
     tech           - tech level the unit was built at

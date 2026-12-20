@@ -460,7 +460,23 @@ async fn view_line(ctx: &CmdCtx<'_>, ship: &empire_types::ship::Ship) -> String 
         if shpchr.flags.contains(ShipChrFlags::FISH) {
             prefix.push_str(&format!("[fert:{}] ", sect.fertil));
         }
-        if shpchr.flags.contains(ShipChrFlags::OIL) {
+        if shpchr.flags.contains(ShipChrFlags::PLATFORM) {
+            // A platform drills its whole field, so report that.
+            use empire_types::ship_chr::{OIL_PLATFORM_RADIUS, OIL_PLATFORM_YIELD};
+            let mut n = 0;
+            let mut oil: i64 = 0;
+            for (x, y) in crate::subs::geo::sectors_within(
+                ship.x, ship.y, OIL_PLATFORM_RADIUS, ctx.world_x, ctx.world_y)
+            {
+                if let Ok(Some(s)) = sectors::get_at(ctx.db, x, y).await {
+                    if s.oil > 0 {
+                        n += 1;
+                        oil += s.oil as i64 * OIL_PLATFORM_YIELD as i64;
+                    }
+                }
+            }
+            prefix.push_str(&format!("[oil:{}] [field: {n} sectors, {oil} oil] ", sect.oil));
+        } else if shpchr.flags.contains(ShipChrFlags::OIL) {
             prefix.push_str(&format!("[oil:{}] ", sect.oil));
         }
     }

@@ -234,7 +234,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
 
     if !sector_ok && carriers.is_empty() {
         out.push_str(&format!(
-            "1 {} is not a friendly airfield/harbor — planes cannot land there.\n",
+            "1 {} is not a friendly airfield/harbor - planes cannot land there.\n",
             ctx.format_xy(cx, cy)
         ));
         out.push_str(&format!("0 {trailer}\n"));
@@ -282,7 +282,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>, sweep_mode: bool) -> String {
         } else {
             plane.effic = 0;
             if planes::put(ctx.db, &plane).await.is_ok() {
-                out.push_str(&format!("1 Plane #{}: no room to land — crashes and burns\n", plane.uid));
+                out.push_str(&format!("1 Plane #{}: no room to land - crashes and burns\n", plane.uid));
                 crashed += 1;
             }
         }

@@ -1,6 +1,6 @@
 GUERRILLA
-  Guerrillas ("che") are civilians and uncompensated workers who have
-  taken up arms.  They appear when a disloyal sector revolts (see
+  Guerrillas ("che") are civilians who have taken up arms.  (Hired
+  utility workers never join them; see 'info labor'.)  They appear when a disloyal sector revolts (see
   'info happiness') and when you conquer a populated sector, and they
   fight for its old owner against whoever holds it now.
 

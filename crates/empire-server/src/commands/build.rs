@@ -139,8 +139,8 @@ fn type_by_name(names: &[(&str, &str)], want: &str) -> Option<usize> {
 
 async fn build_ships(ctx: &CmdCtx<'_>, sect_spec: &str, type_idx: usize, count: u32) -> String {
     let mchr = match ShipChr::for_type(type_idx) {
-        Some(c) => c,
-        None => return format!("a Unknown ship type {type_idx}\n"),
+        Some(c) if !c.is_retired() => c,
+        _ => return format!("a Unknown ship type {type_idx}\n"),
     };
 
     let filter = match SectSpec::parse(sect_spec, ctx).await {

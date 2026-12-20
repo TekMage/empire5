@@ -111,7 +111,7 @@ async fn cmd_offer(parts: &[&str], ctx: &CmdCtx<'_>) -> String {
 
     let days: i64 = match parts[3].parse() {
         Ok(v) if v > 0 => v,
-        _ => return format!("a Invalid duration '{}' — must be positive integer\n", parts[3]),
+        _ => return format!("a Invalid duration '{}' - must be positive integer\n", parts[3]),
     };
 
     // Ensure lender has the money
@@ -208,7 +208,7 @@ async fn cmd_accept(parts: &[&str], ctx: &CmdCtx<'_>) -> String {
 
     if (loaner_nat.money as f64) < loan.amount {
         return format!(
-            "a The lender no longer has ${:.2} — loan offer cancelled\n",
+            "a The lender no longer has ${:.2} - loan offer cancelled\n",
             loan.amount
         );
     }

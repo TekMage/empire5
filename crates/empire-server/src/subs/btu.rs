@@ -128,7 +128,7 @@ pub fn btu_cost(cmd: &str) -> i32 {
     match cmd {
         // 1 BTU
         "budget" | "budg" | "build" | "buil" | "buy" | "deliver" | "deli"
-        | "demobilize" | "demo" | "designate" | "desi" | "des"
+        | "demobilize" | "demo" | "labor" | "labo" | "designate" | "desi" | "des"
         | "distribute" | "dist" | "drop" | "explore" | "expl" | "fire"
         | "improve" | "impr" | "lload" | "llook" | "llookout" | "load"
         | "look" | "lookout" | "lradar" | "lunload" | "march" | "move" | "mov"

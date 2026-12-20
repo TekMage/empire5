@@ -34,9 +34,13 @@
 //   a = air defense
 //   p = pindown (suppress enemy planes)
 //   b = besiege (siege a sector)
+//   f = oil ferry (Empire 5): OP-SECT is the harbor, RADIUS the oil
+//       platform's uid; see update/oilops.rs
 // RADIUS: optional reaction radius in sectors (default: max range of unit).
 
-use empire_db::{ships, planes, land_units};
+use empire_db::{ships, planes, land_units, sectors};
+use empire_types::sector::SectorType;
+use empire_types::ship_chr::{ShipChr, ShipChrFlags};
 
 use super::ctx::CmdCtx;
 
@@ -86,12 +90,39 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let mission_code = match parse_mission(mission_char) {
         Some(m) => m,
         None => return format!(
-            "a Unknown mission type '{}'. Use o/i/s/e/r/a/p/b.\n",
+            "a Unknown mission type '{}'. Use o/i/s/e/r/a/p/b/f.\n",
             mission_char
         ),
     };
 
     let mission_name = mission_name(mission_code);
+
+    // Oil ferry: 'mission s <ships> f <harbor> <platform>'.  The harbor
+    // goes in the op sector, the platform's uid in the radius.
+    if mission_code == crate::update::oilops::MI_FERRY {
+        if !matches!(unit_type.as_str(), "s" | "ship") {
+            return "a Only ships can ferry oil.\n".to_string();
+        }
+        let Some((hx, hy)) = op else {
+            return "a Usage: mission s <ships> f <harbor> <platform-uid>\n".to_string();
+        };
+        if radius == i16::MAX {
+            return "a Usage: mission s <ships> f <harbor> <platform-uid>\n".to_string();
+        }
+        match sectors::get_at(ctx.db, hx, hy).await {
+            Ok(Some(h)) if h.sector_type == SectorType::Harbor && (h.own == ctx.cnum || ctx.is_deity) => {}
+            _ => return format!("a {} is not one of your harbors.\n", ctx.format_xy(hx, hy)),
+        }
+        let is_platform = ships::get_all(ctx.db).await.unwrap_or_default().iter().any(|p| {
+            p.uid == radius as i32
+                && (p.own == ctx.cnum || ctx.is_deity)
+                && ShipChr::for_type(p.ship_type as usize)
+                    .is_some_and(|c| c.flags.contains(ShipChrFlags::PLATFORM))
+        });
+        if !is_platform {
+            return format!("a Ship #{radius} is not one of your oil platforms.\n");
+        }
+    }
 
     let mut out = String::new();
     let mut count = 0u32;
@@ -161,7 +192,9 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     if count == 0 {
         out.push_str("1 No matching units found.\n");
     } else {
-        let radius_str = if radius == i16::MAX {
+        let radius_str = if mission_code == crate::update::oilops::MI_FERRY {
+            format!("platform #{radius}")
+        } else if radius == i16::MAX {
             "max".to_string()
         } else {
             radius.to_string()
@@ -185,6 +218,7 @@ fn parse_mission(c: char) -> Option<i16> {
         'a' => Some(mission_code::AIR_DEF),
         'p' => Some(mission_code::PINDOWN),
         'b' => Some(mission_code::BESIEGE),
+        'f' => Some(crate::update::oilops::MI_FERRY),
         _   => None,
     }
 }
@@ -199,6 +233,7 @@ fn mission_name(code: i16) -> &'static str {
         mission_code::AIR_DEF   => "air defense",
         mission_code::PINDOWN   => "pindown",
         mission_code::BESIEGE   => "besiege",
+        crate::update::oilops::MI_FERRY => "oil ferry",
         _                       => "unknown",
     }
 }

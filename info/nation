@@ -17,7 +17,7 @@ DESCRIPTION
                 line (see info btu)
 
   The report ends with "Max population": the most civilians (or
-  uncompensated workers) an ordinary sector holds, 1000.  Population
+  utility workers) an ordinary sector holds, 1000.  Population
   above a sector's limit is lost at the update.  Mountains hold only
   100; 'show sect s' lists every type's maxpop.
 

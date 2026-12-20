@@ -80,12 +80,15 @@ DESCRIPTION
 
   'v' does not move the ship and costs no mobility -- it just reports
   the CURRENT sector's contents relevant to the ship's capabilities:
-    - oil exploration boats and oil derricks show [oil:N] (the sea
-      sector's oil deposit, same field a land oil field would drain)
+    - oil derricks show [oil:N] (the sea sector's oil deposit, same
+      field a land oil field would drain)
+    - oil platforms show [oil:N] [field: S sectors, M oil]: how many
+      sectors within reach still have oil, and how much oil the
+      platform can still get out of them ('info oil-platform')
     - fishing boats and trawlers show [fert:N] (the sea sector's
       fertility, which fish production draws on)
-  Sail an oil exploration boat around checking 'v' at each stop to find
-  a rich spot before committing a slower, pricier oil derrick to it.
+  Sail a derrick around checking 'v' at each stop to find a rich spot,
+  or check a platform's field before settling it somewhere.
 
   'r'/'l'/'s' are the same trick: take a sensing reading mid-route
   without ending the move or spending mobility, then keep going --

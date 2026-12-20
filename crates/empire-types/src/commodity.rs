@@ -43,7 +43,7 @@ pub enum Item {
     Oil     = 9,  // o — oil
     Lcm     = 10, // l — light construction materials
     Hcm     = 11, // h — heavy construction materials
-    Uw      = 12, // u — undesirables (workforce slaves)
+    Uw      = 12, // u — utility workers (hired labor; see commands/labor.rs)
     Rad     = 13, // r — radioactive materials
 }
 
@@ -84,7 +84,7 @@ impl Item {
             Item::Oil    => "oil",
             Item::Lcm    => "light construction materials",
             Item::Hcm    => "heavy construction materials",
-            Item::Uw     => "undesirables",
+            Item::Uw     => "utility workers",
             Item::Rad    => "radioactive materials",
         }
     }

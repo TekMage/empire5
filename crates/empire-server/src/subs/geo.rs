@@ -146,6 +146,25 @@ pub fn map_dist(x1: Coord, y1: Coord, x2: Coord, y2: Coord, world_x: i32, world_
     if dx > dy { (dx - dy) / 2 + dy } else { dy }
 }
 
+/// Every sector within `dist` hexes of (cx, cy), the centre included,
+/// normalized and without duplicates (a small world can wrap onto itself).
+pub fn sectors_within(cx: Coord, cy: Coord, dist: i32, world_x: i32, world_y: i32) -> Vec<(Coord, Coord)> {
+    let mut out = Vec::new();
+    for dy in -dist..=dist {
+        for dx in -2 * dist..=2 * dist {
+            if (dx + dy) % 2 != 0 {
+                continue;
+            }
+            let x = x_norm(cx + dx as Coord, world_x);
+            let y = y_norm(cy + dy as Coord, world_y);
+            if map_dist(cx, cy, x, y, world_x, world_y) <= dist && !out.contains(&(x, y)) {
+                out.push((x, y));
+            }
+        }
+    }
+    out
+}
+
 // ── Range helpers (xy.c) ─────────────────────────────────────────────────────
 
 /// Build a bounding Range for all sectors within `dist` of (cx, cy).
@@ -217,6 +236,16 @@ pub fn is_neighbor_of(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sectors_within_counts_hexes() {
+        // 1 + 6 + 12 + 18 hexes within 3; the centre (0,0) is one of them.
+        let v = sectors_within(0, 0, 3, 128, 96);
+        assert_eq!(v.len(), 37);
+        assert!(v.contains(&(0, 0)) && v.contains(&(6, 0)) && v.contains(&(125, 3)));
+        assert!(v.iter().all(|&(x, y)| map_dist(0, 0, x, y, 128, 96) <= 3));
+        assert_eq!(sectors_within(5, 5, 0, 128, 96), vec![(5, 5)]);
+    }
 
     #[test]
     fn diroff_stop_is_zero() {

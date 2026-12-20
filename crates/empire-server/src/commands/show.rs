@@ -287,7 +287,7 @@ fn show_ship(sub: &str, tlev: i32) -> String {
 fn show_ship_build(tlev: i32) -> String {
     let mut out = String::new();
     out.push_str("1  # type     name                      lcm  hcm bwork tech   cost\n");
-    for (idx, c) in ShipChr::all().iter().enumerate().filter(|(_, c)| c.tech <= tlev) {
+    for (idx, c) in ShipChr::all().iter().enumerate().filter(|(_, c)| c.tech <= tlev && !c.is_retired()) {
         out.push_str(&format!(
             "1 {:2} {:8} {:26} {:4} {:4} {:5} {:4} {:6}\n",
             idx, c.sname, c.name, c.lcm, c.hcm, c.bwork, c.tech, c.cost,
@@ -300,7 +300,7 @@ fn show_ship_build(tlev: i32) -> String {
 fn show_ship_stats(tlev: i32) -> String {
     let mut out = String::new();
     out.push_str("1  # type     name                      arm spd vis vrn frn gli\n");
-    for (idx, c) in ShipChr::all().iter().enumerate().filter(|(_, c)| c.tech <= tlev) {
+    for (idx, c) in ShipChr::all().iter().enumerate().filter(|(_, c)| c.tech <= tlev && !c.is_retired()) {
         out.push_str(&format!(
             "1 {:2} {:8} {:26} {:3} {:3} {:3} {:3} {:3} {:3}\n",
             idx, c.sname, c.name,
@@ -320,7 +320,7 @@ fn show_ship_caps(tlev: i32) -> String {
         Item::Lcm, Item::Hcm, Item::Uw, Item::Rad,
     ];
     out.push_str("1  # type     name                      nxl nch npl nla cargoes & flags\n");
-    for (idx, c) in ShipChr::all().iter().enumerate().filter(|(_, c)| c.tech <= tlev) {
+    for (idx, c) in ShipChr::all().iter().enumerate().filter(|(_, c)| c.tech <= tlev && !c.is_retired()) {
         // Cargo capacity as in 4.4.1 show_load(): " 600c 50m 900f"
         let cargo: String = ITEMS.iter()
             .filter_map(|&it| match c.cargo_cap(it) {

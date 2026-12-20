@@ -65,8 +65,10 @@ pub fn takeover_sector(
         sector.off = true;
     }
 
-    // 2. Workforce is zero — new occupier hasn't organized yet
+    // 2. Workforce is zero — new occupier hasn't organized yet.  Hired
+    // utility workers walk off: the new owner never hired them (Empire 5).
     sector.avail = 0;
+    sector.items.set(Item::Uw, 0);
 
     // 3. Generate CHE from civilians
     let civ = sector.items.get(Item::Civil) as i32;
@@ -224,6 +226,14 @@ mod tests {
         };
         s.items.set(Item::Civil, civs);
         s
+    }
+
+    #[test]
+    fn hired_workers_leave_a_captured_sector() {
+        let mut s = make_sector(1, 1, 0, 500);
+        s.items.set(Item::Uw, 200);
+        takeover_sector(&mut s, 2, 1.0, 50);
+        assert_eq!(s.items.get(Item::Uw), 0);
     }
 
     #[test]

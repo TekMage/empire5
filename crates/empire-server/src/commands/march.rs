@@ -117,7 +117,7 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
         if directions.is_empty() {
             out.push_str(&format!(
-                "1 Unit {} at {} — already at destination\n",
+                "1 Unit {} at {} - already at destination\n",
                 unit.uid,
                 ctx.format_xy(unit.x, unit.y),
             ));

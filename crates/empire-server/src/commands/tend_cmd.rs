@@ -198,7 +198,7 @@ fn parse_item(s: &str) -> Option<Item> {
         "bar" | "bars" | "gold bars" => return Some(Item::Bar),
         "lcm" | "light" => return Some(Item::Lcm),
         "hcm" | "heavy" => return Some(Item::Hcm),
-        "uw" | "undesirable" | "undesirables" => return Some(Item::Uw),
+        "uw" | "undesirable" | "undesirables" | "utility" | "worker" | "workers" => return Some(Item::Uw),
         _ => {}
     }
     all_items.into_iter().find(|item| item.name().starts_with(s_lc.as_str()))

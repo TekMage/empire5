@@ -108,7 +108,6 @@ fn main() {
     kv("money_land",       &r.money_land.to_string());
     kv("bankint",          &r.bankint.to_string());
     kv("obrate",           &r.obrate.to_string());
-    kv("uwbrate",          &r.uwbrate.to_string());
     kv("eatrate",          &r.eatrate.to_string());
     kv("babyeat",          &r.babyeat.to_string());
     kv("fcrate",           &r.fcrate.to_string());

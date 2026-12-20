@@ -19,6 +19,7 @@
 
 pub mod ctx;
 mod version;
+mod labor;
 mod info;
 mod improve;
 mod xdump;
@@ -227,6 +228,7 @@ pub async fn dispatch(
         "tend"              => tend_cmd::run(args, &ctx).await,
         "enlist"  | "enli"  => enlist_cmd::run(args, &ctx).await,
         "demobilize" | "demo" => demobilize_cmd::run(args, &ctx).await,
+        "labor" | "labo" => labor::run(args, &ctx).await,
         "assault" | "assa"  => assault_cmd::run(args, &ctx).await,
         "execute" | "exec"  => execute_cmd::run(args, &ctx).await,
         "news"              => news_cmd::run(args, &ctx).await,

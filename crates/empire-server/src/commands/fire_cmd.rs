@@ -308,7 +308,7 @@ impl World {
                     if t == i { out.push_str("1 A ship can't fire on itself\n"); return; }
                 }
                 let Some(mchr) = ShipChr::for_type(self.ships[i].ship_type as usize) else {
-                    out.push_str(&format!("1 Ship #{uid}: unknown type — skipped\n"));
+                    out.push_str(&format!("1 Ship #{uid}: unknown type - skipped\n"));
                     return;
                 };
                 if !shp_can_fire(&self.ships[i], mchr) {
@@ -344,7 +344,7 @@ impl World {
             Firer::Land(i) => {
                 let uid = self.units[i].uid;
                 let Some(lchr) = LandChr::for_type(self.units[i].land_type as usize) else {
-                    out.push_str(&format!("1 Land unit #{uid}: unknown type — skipped\n"));
+                    out.push_str(&format!("1 Land unit #{uid}: unknown type - skipped\n"));
                     return;
                 };
                 if !lnd_can_fire(&self.units[i], lchr) {
