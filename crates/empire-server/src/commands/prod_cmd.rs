@@ -24,7 +24,10 @@ use empire_types::product_chr::{ProductChr, NatLevel};
 use empire_types::sector_chr::{SectorChr, PRD_NONE};
 use super::ctx::CmdCtx;
 use super::sector_sel::SectSpec;
-use crate::update::{prod_eff, prod_materials_limit, prod_resource_limit, resource_val, do_feed, build_eff};
+use crate::update::{prod_eff, prod_materials_limit, prod_resource_limit, resource_val, prepare_sects, build_eff, Budget};
+use empire_config::UpdateRates;
+use empire_types::nation::Nation;
+use empire_types::sector::Sector;
 
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let spec_str = if args.trim().is_empty() { "*" } else { args.trim() };
@@ -66,14 +69,9 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         if dchr.is_water || dchr.is_sanct { continue; }
         if s.off { continue; }
 
-        // Simulate what the update will do before production:
-        // 1. feed population (affects civ count / avail)
-        // 2. build efficiency (affects effic and avail)
-        let mut sim = s.clone();
-        do_feed(&mut sim, etu, rates, false);
-        build_eff(&mut sim, dchr);
+        let sim = before_production(&s, dchr, &all_nations, etu, rates);
 
-        if sim.effic < 60 { continue; }
+        if sim.own == 0 || sim.effic < 60 { continue; }
 
         let xy = ctx.format_xy(s.x, s.y);
         let des = s.sector_type.mnemonic();
@@ -182,6 +180,24 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     out
 }
 
+/// The sector as the next update will have it when production starts: the
+/// coming update's labor added to avail, people fed, efficiency built.
+/// Uses the update's own code, so the two can't drift apart.
+fn before_production(
+    s: &Sector,
+    dchr: &SectorChr,
+    nations: &[Nation],
+    etu: i32,
+    rates: &UpdateRates,
+) -> Sector {
+    let mut sim = [s.clone()];
+    let mut budgets = vec![Budget::default(); s.own as usize + 1];
+    prepare_sects(&mut sim, &mut budgets, nations, etu, rates, false);
+    let [mut sim] = sim;
+    build_eff(&mut sim, dchr);
+    sim
+}
+
 /// Read-only production simulation — mirrors prod_output() but never mutates.
 /// Returns (output, material_consume).
 fn prod_output_sim(
@@ -205,12 +221,13 @@ fn prod_output_sim(
     let output = if let Some(item) = prd.item {
         let out_floor = output.floor();
         let room = s.item_room(item) as f64;
-        out_floor.min(room)
+        out_floor.min(room).max(0.0)
     } else {
         output
     };
 
-    (output, material_consume)
+    // A nearly full sector only consumes what its actual output needs.
+    (output, output / p_e)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -262,4 +279,47 @@ fn format_row(
         fmt_use(cmax),
         max_col,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use empire_types::commodity::Inventory;
+    use empire_types::sector::{DistEntry, SectorType};
+
+    /// A tech center that spent all its labor last update still has a full
+    /// update's labor coming, and must not be shown as producing nothing.
+    #[test]
+    fn spent_sector_is_forecast_with_next_updates_labor() {
+        let t = SectorType::TechCenter;
+        let mut s = Sector {
+            uid: 0, own: 1, x: 0, y: 0,
+            sector_type: t, effic: 100, mobil: 0,
+            off: false, loyal: 0, terr: [0; 4], dterr: 0,
+            dist_x: 0, dist_y: 0, avail: 0, flags: 0, elev: 0,
+            work: 100, coastal: false, new_type: t,
+            min: 0, gmin: 0, fertil: 0, oil: 0, uran: 0,
+            old_own: 1, che: 0, che_target: 0,
+            road: 0, rail: 0, defense: 0,
+            items: Inventory::zero(),
+            del: [DistEntry::default(); 26],
+            mines: 0, pstage: 0, ptime: 0, fallout: 0,
+        };
+        s.items.set(Item::Civil, 1000);
+        s.items.set(Item::Food, 500);
+        s.items.set(Item::Dust, 300);
+        s.items.set(Item::Oil, 300);
+        s.items.set(Item::Lcm, 800);
+
+        let dchr = SectorChr::for_type(s.sector_type);
+        let rates = UpdateRates::default();
+        let sim = before_production(&s, dchr, &[], 60, &rates);
+        assert_eq!(sim.avail, 600);
+
+        let prd = ProductChr::get(dchr.prd).unwrap();
+        let (make, take) = prod_output_sim(&sim, prd, 0.5);
+        assert!(make > 0.0);
+        assert!((take - make / 0.5).abs() < 1e-9);
+        assert_eq!(s.avail, 0, "the forecast must not change the sector");
+    }
 }

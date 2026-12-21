@@ -7,19 +7,22 @@ SYNTAX
 
 DESCRIPTION
   Shows what each of your sectors will produce at the next update,
-  based on current efficiency, avail, materials on hand, and your
+  based on efficiency, labor, materials on hand, and your
   tech/education level.  Nothing is changed — this is read-only.
 
   The simulation applies the same pre-production steps the update
-  uses: food consumption (which affects civilian count), and
-  efficiency building (which can change avail and effic).  Sectors
+  uses: adding the update's new labor to avail, food consumption
+  (which affects civilian count), and efficiency building (which can change avail and effic).  Sectors
   below 60% efficiency after these steps are skipped.
 
 OUTPUT COLUMNS
   sect   — sector coordinates
   des    — sector type mnemonic
   eff    — physical production efficiency (sector effic x resource quality)
-  avail  — available work units
+  avail  — work units the sector will have at the next update: half of
+           what is left over now, plus the new labor.  'census' shows
+           only what is left over now, so a sector that uses all its
+           labor shows 0 there and is still producing.
   make   — projected output (number + commodity mnemonic, or decimal for tech/res)
   p.e.   — tech-adjusted production efficiency
   cost   — dollar cost of this production run
