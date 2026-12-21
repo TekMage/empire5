@@ -51,5 +51,13 @@ EXAMPLE
   land *?type=cav            all cavalry, wherever they are
   land *?realm=2&type=cav    cavalry within realm 2 only
 
+FOOD
+  Everyone in a land unit eats each update: 1000 people eat 30 food
+  in a 60-ETU update.  If it hasn't enough, the people it can't feed
+  starve, never more than half of those in it in one update; utility
+  workers go hungry first, then civilians, then military.  Deaths come
+  in a "Starvation report" telegram.  A unit aboard a ship gives the
+  ship any food it can spare.
+
 SEE ALSO
   land-types  ldump  build  ship  plane  fire  attack  army  lradar  scrap  scuttle  realm

@@ -44,6 +44,16 @@ DESCRIPTION
     mob       - mobility points
     tech      - tech level the ship was built at
 
+CREW AND FOOD
+  A ship needs a crew to sail: at least one civilian or military
+  aboard ('info navigate').  Everyone aboard eats each update: 1000
+  people eat 30 food in a 60-ETU update.  A ship short of food first
+  takes what the land units it carries can spare.  If there still isn't
+  enough, the people it can't feed starve, never more than half of
+  those aboard in one update; utility workers go hungry first, then
+  civilians, then military.  Deaths come in a "Starvation report"
+  telegram.  Land units feed the same way from their own food.
+
 EXAMPLE
   ship *                    all your ships
   ship 0                    ship number 0 only

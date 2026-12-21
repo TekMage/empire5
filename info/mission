@@ -45,10 +45,18 @@ OIL FERRY
       on oil; once it is 90% full it sails home, otherwise it waits
       there for the next update's drilling.  With mobility to spare
       it can make more than one trip in an update.
+    - Tankers also keep the platform fed.  At the harbor a tanker
+      fills its food hold (200) from what the harbor can spare: the
+      harbor keeps its food threshold and four updates of food for its
+      own people.  At the platform it hands over all but four updates
+      of food for its own crew.
     - Any other ship on the ferry is an escort.  It follows the
       lowest-numbered tanker in its own fleet serving the same
       platform.  An escort with no fleet, or no such tanker, stands
       guard at the platform.
+
+  A ferry ship needs a crew to sail, as with 'navigate'.  A crewless
+  one is reported and stays where it is until you load one.
 
   Ferry ships sail like 'navigate': open sea, your own harbors and
   bridge spans.  They sweep and hit mines and draw fort fire as they

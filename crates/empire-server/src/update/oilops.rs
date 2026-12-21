@@ -23,6 +23,11 @@
 //     platform's oil; once it is FULL_PCT full it heads home, otherwise it
 //     waits there for the next update's drilling.  A tanker in between
 //     heads home if it is that full, out to the platform if not.
+//   - Tankers also carry food out to the platform: at the harbor a tanker
+//     fills its food hold from what the harbor can spare, and at the
+//     platform it hands over all but what its own crew will need.
+//   - A ship with no crew (no civilians and no military) doesn't sail;
+//     4.4.1's rule for navigate.
 //   - Any other ship on the mission is an escort: it follows the lowest-
 //     numbered tanker in its fleet serving the same platform, or, with no
 //     such tanker, stands guard at the platform.
@@ -50,6 +55,8 @@ use crate::subs::geo::{format_xy, x_norm, y_norm, DIROFF};
 use crate::subs::interdict;
 use crate::subs::pathfind::find_path_costed;
 use crate::subs::shpsub::{shp_mobcost, shp_sweep_and_check_mines};
+use crate::update::food_needed;
+use empire_config::UpdateRates;
 
 /// Mission code for the oil ferry.  Clear of 4.4.1's M_* codes.
 pub const MI_FERRY: i16 = 20;
@@ -101,6 +108,18 @@ pub struct FerryWorld<'a> {
     pub nations: &'a [Nation],
     pub world_x: i32,
     pub world_y: i32,
+    /// ETUs per update and the rates, for what crews eat.
+    pub etu: i32,
+    pub rates: &'a UpdateRates,
+}
+
+/// Updates of food a tanker keeps for its own crew when it hands food
+/// to the platform, and a harbor keeps for its own people.
+const FOOD_UPDATES_KEPT: f64 = 4.0;
+
+/// Whether a ship has the crew to sail.  ref: shp_may_nav() in shpsub.c
+pub fn has_crew(ship: &Ship) -> bool {
+    ship.items.get(Item::Civil) > 0 || ship.items.get(Item::Milit) > 0
 }
 
 /// Run every ferry ship.  Returns one report line list per nation.
@@ -168,6 +187,11 @@ async fn run_one(w: &mut FerryWorld<'_>, i: usize) -> Vec<String> {
         return lines;
     }
 
+    if !has_crew(&w.ships[i]) {
+        lines.push(format!("{} #{uid} is crewless and can't sail; load civilians or military", chr.sname));
+        return lines;
+    }
+
     let mut legs = 0;
     loop {
         let (sx, sy) = (w.ships[i].x, w.ships[i].y);
@@ -191,6 +215,10 @@ async fn run_one(w: &mut FerryWorld<'_>, i: usize) -> Vec<String> {
                         break;
                     }
                 }
+                let amt = load_food(w, i, chr);
+                if amt > 0 {
+                    lines.push(format!("{} #{uid} loaded {amt} food at {}", chr.sname, xy(hx, hy)));
+                }
                 (px, py)
             } else if (sx, sy) == (px, py) {
                 let Some((pi, _, _)) = platform_at(w.ships, plat_uid, own) else { break };
@@ -202,6 +230,10 @@ async fn run_one(w: &mut FerryWorld<'_>, i: usize) -> Vec<String> {
                     w.ships[pi].items.set(Item::Oil, left);
                     w.ships[i].items.add(Item::Oil, amt);
                     lines.push(format!("{} #{uid} took on {amt} oil from platform #{plat_uid}", chr.sname));
+                }
+                let food = give_food(w, i, pi);
+                if food > 0 {
+                    lines.push(format!("{} #{uid} gave {food} food to platform #{plat_uid}", chr.sname));
                 }
                 if !is_full(&w.ships[i], chr) {
                     break; // wait for the next update's drilling
@@ -248,6 +280,39 @@ async fn run_one(w: &mut FerryWorld<'_>, i: usize) -> Vec<String> {
         }
     }
     lines
+}
+
+/// Fill tanker `i`'s food hold at its harbor, from what the harbor can
+/// spare: it keeps its food threshold, and food for its own people.
+fn load_food(w: &mut FerryWorld<'_>, i: usize, chr: &ShipChr) -> i16 {
+    let si = w.coord_map[&(w.ships[i].x, w.ships[i].y)];
+    let s = &w.sectors[si];
+    let keep = (s.del[Item::Food as usize].threshold as f64)
+        .max((food_needed(&s.items, w.etu, w.rates) * FOOD_UPDATES_KEPT).ceil()) as i16;
+    let spare = (s.items.get(Item::Food) - keep).max(0);
+    let room = (chr.cargo_cap(Item::Food) - w.ships[i].items.get(Item::Food)).max(0);
+    let amt = spare.min(room);
+    if amt > 0 {
+        w.sectors[si].items.add(Item::Food, -amt);
+        w.ships[i].items.add(Item::Food, amt);
+    }
+    amt
+}
+
+/// Tanker `i` hands platform `pi` all the food it doesn't need itself,
+/// up to the platform's food capacity.
+fn give_food(w: &mut FerryWorld<'_>, i: usize, pi: usize) -> i16 {
+    let keep = (food_needed(&w.ships[i].items, w.etu, w.rates) * FOOD_UPDATES_KEPT).ceil() as i16;
+    let spare = (w.ships[i].items.get(Item::Food) - keep).max(0);
+    let room = ShipChr::for_type(w.ships[pi].ship_type as usize)
+        .map_or(0, |c| c.cargo_cap(Item::Food) - w.ships[pi].items.get(Item::Food))
+        .max(0);
+    let amt = spare.min(room);
+    if amt > 0 {
+        w.ships[i].items.add(Item::Food, -amt);
+        w.ships[pi].items.add(Item::Food, amt);
+    }
+    amt
 }
 
 /// Where an escort goes: the lowest-numbered tanker on the same ferry
@@ -388,7 +453,12 @@ mod tests {
             uid, own: 1, x, y, ship_type,
             effic: 100, mobil: 127, off: false, tech: 200,
             fleet: ' ', opx: 0, opy: 0, mission: 0, mission_radius: 0,
-            items: empire_types::commodity::Inventory::zero(), pstage: 0, ptime: 0, access: 0,
+            items: {
+                let mut it = empire_types::commodity::Inventory::zero();
+                it.set(Item::Milit, 5);
+                it
+            },
+            pstage: 0, ptime: 0, access: 0,
             name: String::new(),
             orig_x: x, orig_y: y, orig_own: 1,
             retreat_flags: empire_types::ship::RetreatFlags::empty(), retreat_path: String::new(),
@@ -466,11 +536,14 @@ mod tests {
         guard.mission = MI_FERRY;
         guard.mission_radius = 1;
         let mut ships = vec![plat, tk, dd, guard];
+        sectors[map[&(0, 0)]].items.set(Item::Food, 500);
+        let rates = UpdateRates::default();
 
         let report = {
             let mut w = FerryWorld {
                 db: &db, sectors: &mut sectors, coord_map: &map, ships: &mut ships,
                 planes: &mut [], land_units: &mut [], nations: &[], world_x: 20, world_y: 10,
+                etu: 60, rates: &rates,
             };
             run_ferries(&mut w).await
         };
@@ -484,6 +557,41 @@ mod tests {
         assert_eq!((ships[2].x, ships[2].y), (ships[1].x, ships[1].y), "escort stays with its tanker");
         assert_eq!((ships[3].x, ships[3].y), (8, 0), "a fleetless escort guards the platform");
         assert!(ships[1].mobil < 127);
+        // Food: the harbor has no people to keep food for.  The tanker
+        // filled up (200) at each of its three harbor stops while the
+        // harbor lasted, and twice gave the platform all but the 1 food
+        // its crew of 5 needs.
+        assert_eq!(ships[0].items.get(Item::Food), 398, "platform fed: {report:?}");
+        assert_eq!(ships[1].items.get(Item::Food), 102);
+        assert_eq!(sectors[map[&(0, 0)]].items.get(Item::Food), 0);
+    }
+
+    #[tokio::test]
+    async fn crewless_tanker_stays_put() {
+        let path = std::env::temp_dir().join(format!("oilops-crew-{}.db", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let db = empire_db::Db::open(&path).await.unwrap();
+        let (mut sectors, map) = ocean(0);
+        let plat = ship(1, 7, 8, 0);
+        let mut tk = ship(2, 15, 0, 0);
+        tk.items.set(Item::Milit, 0);
+        tk.mission = MI_FERRY;
+        tk.mission_radius = 1;
+        let mut ships = vec![plat, tk];
+        let rates = UpdateRates::default();
+        let report = {
+            let mut w = FerryWorld {
+                db: &db, sectors: &mut sectors, coord_map: &map, ships: &mut ships,
+                planes: &mut [], land_units: &mut [], nations: &[], world_x: 20, world_y: 10,
+                etu: 60, rates: &rates,
+            };
+            run_ferries(&mut w).await
+        };
+        let _ = std::fs::remove_file(&path);
+        assert_eq!((ships[1].x, ships[1].y), (0, 0));
+        assert_eq!(ships[1].mobil, 127);
+        assert_eq!(ships[1].mission, MI_FERRY, "the mission waits for a crew");
+        assert!(report[&1][0].contains("crewless"), "{report:?}");
     }
 
     #[test]

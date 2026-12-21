@@ -51,7 +51,7 @@
 // passes (a maintenance pass, then produce_sect, then a build pass) — this
 // port does a single combined pass after produce_sect instead.
 
-use std::collections::{BinaryHeap, HashMap};
+use std::collections::{BTreeMap, BinaryHeap, HashMap};
 use std::cmp::Reverse;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -357,7 +357,17 @@ async fn update_main(
     let revolt_news = std::mem::take(&mut revolt_ctx.news);
     drop(revolt_ctx);
 
-    // 2b. prepare_sects — tax, bank income, pay reserve, feed population
+    // 2b. Feed the people on ships and in land units.  4.4.1 does this
+    // in prep_ships() and prep_lands(), before prepare_sects.
+    let starved = feed_units(&mut ships, &mut land_units, etu, rates);
+    for (to, lines) in starved {
+        let body = format!("Starvation report\n{}\n", lines.join("\n"));
+        if let Err(e) = empire_db::telegrams::send(&gs.db, to, 0, empire_db::telegrams::TEL_UPDATE, &body).await {
+            warn!(cnum = to, error = %e, "Failed to send starvation report");
+        }
+    }
+
+    // 2c. prepare_sects — tax, bank income, pay reserve, feed population
     prepare_sects(&mut sectors, &mut budgets, &nations, etu, rates, verbose);
     for nat in &nations {
         if nat.status < NatStatus::Active { continue; }
@@ -404,6 +414,8 @@ async fn update_main(
             nations: &nations,
             world_x,
             world_y,
+            etu,
+            rates,
         };
         oilops::run_ferries(&mut fw).await
     };
@@ -1221,6 +1233,84 @@ pub(crate) fn pay_unit_workers(
         b.uw.money += pay;
         b.money    += pay;
     }
+}
+
+/// Food the people in `items` eat in `etu` ETUs.
+/// ref: food_needed() in src/lib/update/human.c
+pub(crate) fn food_needed(items: &empire_types::commodity::Inventory, etu: i32, rates: &UpdateRates) -> f64 {
+    let people = items.get(Item::Civil) as f64 + items.get(Item::Milit) as f64
+        + items.get(Item::Uw) as f64;
+    etu as f64 * rates.eatrate * people
+}
+
+/// How many of the people in `items` the food can't feed for `etu` ETUs:
+/// none, all those it can't, but never more than half.
+/// ref: famine_victims() in src/lib/update/human.c
+pub(crate) fn famine_victims(items: &empire_types::commodity::Inventory, etu: i32, rates: &UpdateRates) -> i32 {
+    let can_eat = items.get(Item::Food) as f64 / (etu as f64 * rates.eatrate);
+    let people = items.get(Item::Civil) as i32 + items.get(Item::Milit) as i32
+        + items.get(Item::Uw) as i32;
+    if people as f64 <= can_eat { return 0; }
+    if can_eat <= (people / 2) as f64 { return people / 2; }
+    (people as f64 - can_eat) as i32
+}
+
+/// Feed the people on a ship or in a land unit; returns how many starved.
+/// Utility workers go hungry first, then civilians, then military.
+/// ref: feed_people() in src/lib/update/human.c
+fn feed_people(items: &mut empire_types::commodity::Inventory, etu: i32, rates: &UpdateRates) -> i32 {
+    let mut to_starve = famine_victims(items, etu, rates);
+    let mut starved = 0;
+    for who in [Item::Uw, Item::Civil, Item::Milit] {
+        let n = to_starve.min(items.get(who) as i32);
+        items.add(who, -(n as i16));
+        starved += n;
+        to_starve -= n;
+    }
+    let eaten = round_avg(food_needed(items, etu, rates)) as i16;
+    items.set(Item::Food, (items.get(Item::Food) - eaten).max(0));
+    starved
+}
+
+/// Feed every ship's and land unit's people.  A ship short of food first
+/// takes what the land units it carries can spare.  Returns, per nation,
+/// a line for each ship or unit where people starved.
+/// ref: feed_ship() in src/lib/update/ship.c, prep_lands() in land.c
+pub(crate) fn feed_units(
+    ships: &mut [empire_types::ship::Ship],
+    land_units: &mut [empire_types::land::LandUnit],
+    etu: i32,
+    rates: &UpdateRates,
+) -> BTreeMap<NatId, Vec<String>> {
+    let mut report: BTreeMap<NatId, Vec<String>> = BTreeMap::new();
+    for sp in ships.iter_mut() {
+        if sp.own == 0 { continue; }
+        let needed = food_needed(&sp.items, etu, rates).ceil() as i32;
+        for lp in land_units.iter_mut() {
+            if needed <= sp.items.get(Item::Food) as i32 { break; }
+            if lp.own == 0 || lp.ship != sp.uid { continue; }
+            let give = lp.items.get(Item::Food) as f64 - food_needed(&lp.items, etu, rates);
+            if give < 1.0 { continue; }
+            let take = (give as i32).min(needed - sp.items.get(Item::Food) as i32) as i16;
+            sp.items.add(Item::Food, take);
+            lp.items.add(Item::Food, -take);
+        }
+        let n = feed_people(&mut sp.items, etu, rates);
+        if n > 0 {
+            let name = ShipChr::for_type(sp.ship_type as usize).map_or("ship", |c| c.name);
+            report.entry(sp.own).or_default().push(format!("{n} starved on {name} #{}", sp.uid));
+        }
+    }
+    for lp in land_units.iter_mut() {
+        if lp.own == 0 { continue; }
+        let n = feed_people(&mut lp.items, etu, rates);
+        if n > 0 {
+            let name = empire_types::land_chr::LandChr::for_type(lp.land_type as usize)
+                .map_or("land unit", |c| c.name);
+            report.entry(lp.own).or_default().push(format!("{n} starved in {name} #{}", lp.uid));
+        }
+    }
+    report
 }
 
 /// Utility workers quit a nation that ends the update broke: they leave
@@ -2118,6 +2208,54 @@ mod worker_tests {
         assert_eq!(ships[0].items.get(Item::Uw), 0);
         assert_eq!(sectors[1].items.get(Item::Uw), 200, "a solvent nation keeps its workers");
         assert_eq!(sectors[0].items.get(Item::Civil), 100, "civilians don't quit");
+    }
+
+    #[test]
+    fn crews_eat_and_starve_like_441() {
+        let rates = UpdateRates::default();
+        // 1000 people eat 30 food in 60 ETU.
+        let mut fed = test_ship(1, 2);
+        fed.items.set(Item::Civil, 600);
+        fed.items.set(Item::Milit, 400);
+        fed.items.set(Item::Food, 100);
+        // No food: half of everyone aboard starves, workers first.
+        let mut hungry = test_ship(1, 2);
+        hungry.uid = 2;
+        hungry.items.set(Item::Uw, 100);
+        hungry.items.set(Item::Civil, 300);
+        hungry.items.set(Item::Milit, 200);
+        let mut ships = vec![fed, hungry];
+        let report = feed_units(&mut ships, &mut [], 60, &rates);
+        assert_eq!(ships[0].items.get(Item::Food), 70);
+        assert_eq!(ships[0].items.get(Item::Civil), 600);
+        assert_eq!(ships[1].items.get(Item::Uw), 0);
+        assert_eq!(ships[1].items.get(Item::Civil), 100);
+        assert_eq!(ships[1].items.get(Item::Milit), 200);
+        assert_eq!(report[&1], vec!["300 starved on cargo ship #2".to_string()]);
+    }
+
+    #[test]
+    fn a_ship_takes_food_its_land_units_can_spare() {
+        let rates = UpdateRates::default();
+        let mut ship = test_ship(1, 2);
+        ship.items.set(Item::Milit, 1000);
+        let mut ships = vec![ship];
+        let mut unit = empire_types::land::LandUnit {
+            uid: 7, own: 1, x: 0, y: 0, land_type: 0, effic: 100, mobil: 0,
+            off: false, tech: 0, army: ' ', opx: 0, opy: 0, mission: 0,
+            mission_radius: 0, ship: 1, harden: 0, retreat: 0,
+            retreat_flags: empire_types::ship::RetreatFlags::empty(),
+            retreat_path: String::new(), scar: 0, items: Inventory::zero(),
+            pstage: 0, ptime: 0, carried_by_land: -1, access: 0,
+        };
+        unit.items.set(Item::Milit, 100);  // eats 3
+        unit.items.set(Item::Food, 50);
+        let mut units = vec![unit];
+        let report = feed_units(&mut ships, &mut units, 60, &rates);
+        assert!(report.is_empty(), "nobody starves: {report:?}");
+        // The ship needed 30 and took them; the unit kept what it eats.
+        assert_eq!(ships[0].items.get(Item::Food), 0);
+        assert_eq!(units[0].items.get(Item::Food), 17);
     }
 
     #[test]

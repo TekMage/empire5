@@ -39,6 +39,11 @@ DESCRIPTION
   Civilians crew it for free.  Utility workers aboard add work but
   draw their wage every update like any other ('info labor').
 
+  Its people eat: a full crew of 1600 eats about 48 food an update,
+  and starves if it runs out ('info ship').  The oil ferry's tankers
+  bring food out on every trip; without them, keep it supplied with
+  'tend'.
+
 TANKERS
   'tend' moves oil from the platform to tankers alongside it.  Or set
   a tanker fleet on the oil ferry mission and they do it every update:

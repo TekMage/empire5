@@ -106,6 +106,12 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
 
         processed += 1;
 
+        // ref: shp_may_nav() in 4.4.1 shpsub.c
+        if !crate::update::oilops::has_crew(&ship) {
+            out.push_str(&format!("1 Ship {} is crewless\n", ship.uid));
+            continue;
+        }
+
         let directions = match build_route(route_str, ship.x, ship.y, ctx).await {
             Ok(d) => d,
             Err(msg) => {
