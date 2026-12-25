@@ -155,7 +155,19 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
                 result.damage, all_ships[tidx].effic
             ));
             if vown != ctx.cnum && vown != 0 {
-                let _ = news::add_news(ctx.db, ctx.cnum, NewsVerb::ShipTorp as u8, vown, 1).await;
+                // The victim's nation is the news actor.  A submarine stays
+                // anonymous; a surface torpedo boat made its run in plain
+                // sight, so it is named.  A sinking is reported without
+                // naming the attacker either way.
+                // ref: c_torpedo() nreport(vshipown, N_TORP_SHIP / N_SHIP_TORP, ...)
+                let (verb, other) = if result.target_sunk {
+                    (NewsVerb::TorpSunk, 0)
+                } else if is_sub {
+                    (NewsVerb::TorpShip, 0)
+                } else {
+                    (NewsVerb::ShipTorp, ctx.cnum)
+                };
+                let _ = news::add_news(ctx.db, vown, verb as u8, other, 1).await;
                 tels.push((vown, format!("Ship #{target_uid} torpedoed for {} damage", result.damage)));
             }
             if result.target_sunk {

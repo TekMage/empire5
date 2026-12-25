@@ -35,7 +35,9 @@ pub enum NewsVerb {
     SctBomb      = 16,  // N_SCT_BOMB   — planes bomb a sector
     SubBomb      = 53,  // N_SUB_BOMB   — planes bomb a submarine
     Launch       = 40,  // N_LAUNCH     — launches a satellite into orbit
-    ShipTorp     = 52,  // N_SHIP_TORP  — ship torpedoed
+    ShipTorp     = 52,  // N_SHIP_TORP  — ship torpedoed by named surface torpedo-boats
+    TorpShip     = 13,  // N_TORP_SHIP  — ship torpedoed by an unseen submarine (no attacker named)
+    TorpSunk     = 80,  // empire5      — ship sunk by a torpedo (no attacker named)
     DeclAlly     = 26,  // N_DECL_ALLY  — announces alliance
     DeclWar      = 28,  // N_DECL_WAR   — declares war
     DisAlly      = 29,  // N_DIS_ALLY   — disavows alliance
@@ -121,6 +123,8 @@ impl NewsVerb {
             53 => Self::SubBomb,
             40 => Self::Launch,
             52 => Self::ShipTorp,
+            13 => Self::TorpShip,
+            80 => Self::TorpSunk,
             26 => Self::DeclAlly,
             28 => Self::DeclWar,
             29 => Self::DisAlly,
@@ -157,6 +161,7 @@ impl NewsVerb {
             Self::WonSect | Self::SctLose | Self::TookUnocc | Self::SctShell
                 | Self::FireBack                                => NewsPage::FrontLine,
             Self::AwonSect | Self::AloseSct | Self::ShpShell | Self::ShipTorp
+                | Self::TorpShip | Self::TorpSunk
                 | Self::ShpBomb | Self::SubBomb | Self::HitMine => NewsPage::Sea,
             Self::LhitMine | Self::PwonSect | Self::PloseSct => NewsPage::FrontLine,
             Self::ParaUnocc                                 => NewsPage::Frontier,
@@ -186,6 +191,8 @@ impl NewsVerb {
             Self::SctShell     => -2,
             Self::ShpShell     => -2,
             Self::ShipTorp     =>  0,
+            Self::TorpShip     =>  0,
+            Self::TorpSunk     =>  0,
             Self::DeclAlly     =>  5,
             Self::DeclWar      => -5,
             Self::DisAlly      =>  0,
@@ -245,7 +252,11 @@ impl NewsVerb {
             Self::ShpShell     => ("shells a ship owned by %s",
                                    "fires on %s ships"),
             Self::ShipTorp     => ("ships torpedoed by %s torpedo-boats",
-                                   "ships sunk by marauding %s torpedo-boats"),
+                                   "ships hit by marauding %s torpedo-boats"),
+            Self::TorpShip     => ("ships torpedoed by enemy wolf-packs",
+                                   "ships torpedoed by marauding U-boats"),
+            Self::TorpSunk     => ("ship sunk by a torpedo",
+                                   "ship sent to the bottom by a torpedo"),
             Self::DeclAlly     => ("announces an alliance with %s",
                                    "/ %s alliance declared"),
             Self::DeclWar      => ("declares TOTAL WAR on %s",

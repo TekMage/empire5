@@ -46,6 +46,14 @@ DESCRIPTION
   So a valuable ship with destroyers or asw ships close by is a hard
   target for a lone submarine.
 
+NEWS
+  A hit makes the news under the target's nation.  A submarine is
+  never named ("ships torpedoed by enemy wolf-packs"); a surface
+  torpedo boat made its run in plain sight, so its nation is named.
+  A ship that sinks is reported only as "ship sunk by a torpedo",
+  with no attacker named.  The target's owner gets a telegram with
+  the ship number and damage, but not who fired.
+
 KNOWN GAPS (v1)
   - No line-of-sight check: 4.4.1 blocks torpedoes that would have
     to cross land between firer and target. Empire5 doesn't check
@@ -62,4 +70,4 @@ EXAMPLE
   torp c 12             every ship in fleet c takes a shot at ship 12
 
 SEE ALSO
-  fire  bomb  ship  fleetadd  build  supply
+  fire  bomb  ship  fleetadd  build  supply  news
