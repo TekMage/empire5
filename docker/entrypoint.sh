@@ -14,6 +14,9 @@
 #   PM   Mountain percent                     (default: 0)
 #   DI   Min distance between continents      (default: 2)
 #   ID   Min distance islands → continents    (default: 1)
+#   EMPIRE_DEITY_PASSWORD  Password for the deity POGO, used only while POGO
+#        has none.  Without it the server makes one up and writes it to
+#        deity-password in the data volume.
 
 set -e
 
@@ -45,8 +48,9 @@ if [ ! -f "$DB" ]; then
         $ARGS
     echo ""
     echo "==> World ready.  newcap_script is at $DATA/newcap_script"
-    echo "==> Connect as deity (POGO, blank password) and run newcap_script"
-    echo "==> to assign player nation slots and capitals."
+    echo "==> Next: run scripts/bootstrap_world.py to create the countries."
+    echo "==> The deity is POGO.  Its password is EMPIRE_DEITY_PASSWORD if you set"
+    echo "==> that, or else it is in $DATA/deity-password."
     echo ""
 fi
 

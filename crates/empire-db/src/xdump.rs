@@ -39,10 +39,61 @@
 
 use empire_types::{Nation, Sector, Ship, Plane, LandUnit, Nuke};
 use empire_types::commodity::Item;
+use empire_types::selector::ObjectType;
+
+// ── Who may see what ──────────────────────────────────────────────────────────
+
+/// Who a dump is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Access {
+    /// A backup made on the server itself: everything, password hashes too.
+    Backup,
+    /// A deity, over the network: everything but password hashes.
+    Deity,
+    /// A player: also without the fields 4.4.1 marks NSC_DEITY.
+    Player,
+}
+
+/// Is `field` kept from this viewer?  ref: the NSC_DEITY flags in
+/// src/lib/common/nsc.c.  A sector's uid and a nation's origin would give
+/// away where in the world the player really is; mines may be an enemy's.
+pub fn hidden(kind: ObjectType, field: &str, access: Access) -> bool {
+    let secret = field == "passwd_hash";
+    let deity_only = match kind {
+        ObjectType::Nation | ObjectType::Realm => matches!(field, "xorg" | "yorg"),
+        ObjectType::Sector => matches!(field, "uid" | "loyal" | "mines"),
+        ObjectType::Ship   => matches!(field, "orig_x" | "orig_y" | "orig_own"),
+        ObjectType::Plane | ObjectType::LandUnit | ObjectType::Nuke => false,
+    };
+    match access {
+        Access::Backup => false,
+        Access::Deity  => secret,
+        Access::Player => secret || deity_only,
+    }
+}
+
+/// Lay out a table, leaving out the columns hidden from this viewer.
+fn table(kind: ObjectType, ts: i64, access: Access, fields: &[&str], rows: Vec<Vec<String>>) -> String {
+    let show: Vec<bool> = fields.iter().map(|f| !hidden(kind, f, access)).collect();
+    let line = |cells: &mut dyn Iterator<Item = &str>| {
+        cells.zip(&show).filter(|(_, s)| **s).map(|(c, _)| c).collect::<Vec<_>>().join(" ")
+    };
+    let mut out = header(kind.xdump_name(), ts);
+    out.push_str(&line(&mut fields.iter().copied()));
+    out.push('\n');
+    let n = rows.len();
+    for row in rows {
+        debug_assert_eq!(row.len(), fields.len());
+        out.push_str(&line(&mut row.iter().map(String::as_str)));
+        out.push('\n');
+    }
+    out.push_str(&footer(n));
+    out
+}
 
 // ── Public entry points ───────────────────────────────────────────────────────
 
-pub fn dump_nations(nations: &[Nation], ts: i64) -> String {
+pub fn dump_nations(nations: &[Nation], ts: i64, access: Access) -> String {
     let fields = &[
         "uid", "cnum", "status", "flags",
         "name", "representative", "host",
@@ -51,11 +102,9 @@ pub fn dump_nations(nations: &[Nation], ts: i64) -> String {
         "login_count", "passwd_hash", "last_login", "last_logout",
         "tele_cnt", "ann_cnt", "last_ann_read", "news_time", "btu", "timeused",
     ];
-    let mut out = header("nation", ts);
-    out.push_str(&fields.join(" "));
-    out.push('\n');
+    let mut rows = Vec::with_capacity(nations.len());
     for n in nations {
-        let row = vec![
+        rows.push(vec![
             n.uid.to_string(), n.cnum.to_string(), (n.status as i32).to_string(),
             n.flags.bits().to_string(),
             quote_str(&n.name), quote_str(&n.representative), quote_str(&n.host_addr),
@@ -70,15 +119,12 @@ pub fn dump_nations(nations: &[Nation], ts: i64) -> String {
             n.tele_cnt.to_string(), n.ann_cnt.to_string(),
             n.last_ann_read.to_string(), n.news_time.to_string(),
             n.btu.to_string(), n.timeused.to_string(),
-        ];
-        out.push_str(&row.join(" "));
-        out.push('\n');
+        ]);
     }
-    out.push_str(&footer(nations.len()));
-    out
+    table(ObjectType::Nation, ts, access, fields, rows)
 }
 
-pub fn dump_sectors(sectors: &[Sector], ts: i64) -> String {
+pub fn dump_sectors(sectors: &[Sector], ts: i64, access: Access) -> String {
     let fields = &[
         "x", "y", "uid", "own", "type", "eff", "mobil",
         "work", "loyal", "fertil", "oil", "uran", "mines",
@@ -86,12 +132,10 @@ pub fn dump_sectors(sectors: &[Sector], ts: i64) -> String {
         "petrol", "iron", "dust", "bar", "lcm", "hcm", "rad",
         "road", "rail", "defense",
     ];
-    let mut out = header("sector", ts);
-    out.push_str(&fields.join(" "));
-    out.push('\n');
+    let mut rows = Vec::with_capacity(sectors.len());
     for s in sectors {
         let inv = &s.items;
-        let row = vec![
+        rows.push(vec![
             s.x.to_string(), s.y.to_string(), s.uid.to_string(), s.own.to_string(),
             (s.sector_type as i32).to_string(), s.effic.to_string(), s.mobil.to_string(),
             s.work.to_string(), s.loyal.to_string(),
@@ -104,15 +148,12 @@ pub fn dump_sectors(sectors: &[Sector], ts: i64) -> String {
             inv.get(Item::Bar).to_string(), inv.get(Item::Lcm).to_string(),
             inv.get(Item::Hcm).to_string(), inv.get(Item::Rad).to_string(),
             s.road.to_string(), s.rail.to_string(), s.defense.to_string(),
-        ];
-        out.push_str(&row.join(" "));
-        out.push('\n');
+        ]);
     }
-    out.push_str(&footer(sectors.len()));
-    out
+    table(ObjectType::Sector, ts, access, fields, rows)
 }
 
-pub fn dump_ships(ships: &[Ship], ts: i64) -> String {
+pub fn dump_ships(ships: &[Ship], ts: i64, access: Access) -> String {
     let fields = &[
         "uid", "own", "x", "y", "type", "eff", "mobil", "tech",
         "fleet", "orig_x", "orig_y", "orig_own",
@@ -120,12 +161,10 @@ pub fn dump_ships(ships: &[Ship], ts: i64) -> String {
         "iron", "dust", "bar", "lcm", "hcm", "rad",
         "retreat_flags", "name",
     ];
-    let mut out = header("ship", ts);
-    out.push_str(&fields.join(" "));
-    out.push('\n');
+    let mut rows = Vec::with_capacity(ships.len());
     for s in ships {
         let inv = &s.items;
-        let row = vec![
+        rows.push(vec![
             s.uid.to_string(), s.own.to_string(), s.x.to_string(), s.y.to_string(),
             s.ship_type.to_string(), s.effic.to_string(), s.mobil.to_string(),
             s.tech.to_string(), fmt_char(s.fleet),
@@ -138,51 +177,41 @@ pub fn dump_ships(ships: &[Ship], ts: i64) -> String {
             inv.get(Item::Hcm).to_string(), inv.get(Item::Rad).to_string(),
             s.retreat_flags.bits().to_string(),
             quote_str(&s.name),
-        ];
-        out.push_str(&row.join(" "));
-        out.push('\n');
+        ]);
     }
-    out.push_str(&footer(ships.len()));
-    out
+    table(ObjectType::Ship, ts, access, fields, rows)
 }
 
-pub fn dump_planes(planes: &[Plane], ts: i64) -> String {
+pub fn dump_planes(planes: &[Plane], ts: i64, access: Access) -> String {
     let fields = &[
         "uid", "own", "x", "y", "type", "eff", "mobil", "tech",
         "wing", "range", "harden", "ship", "land", "flags",
     ];
-    let mut out = header("plane", ts);
-    out.push_str(&fields.join(" "));
-    out.push('\n');
+    let mut rows = Vec::with_capacity(planes.len());
     for p in planes {
-        let row = vec![
+        rows.push(vec![
             p.uid.to_string(), p.own.to_string(), p.x.to_string(), p.y.to_string(),
             p.plane_type.to_string(), p.effic.to_string(), p.mobil.to_string(),
             p.tech.to_string(), fmt_char(p.wing),
             p.range.to_string(), p.harden.to_string(),
             p.ship.to_string(), p.land.to_string(),
             p.flags.bits().to_string(),
-        ];
-        out.push_str(&row.join(" "));
-        out.push('\n');
+        ]);
     }
-    out.push_str(&footer(planes.len()));
-    out
+    table(ObjectType::Plane, ts, access, fields, rows)
 }
 
-pub fn dump_land_units(units: &[LandUnit], ts: i64) -> String {
+pub fn dump_land_units(units: &[LandUnit], ts: i64, access: Access) -> String {
     let fields = &[
         "uid", "own", "x", "y", "type", "eff", "mobil", "tech",
         "army", "ship", "harden", "scar",
         "civil", "milit", "food", "shell", "gun", "petrol",
         "iron", "dust", "bar", "lcm", "hcm", "rad",
     ];
-    let mut out = header("land", ts);
-    out.push_str(&fields.join(" "));
-    out.push('\n');
+    let mut rows = Vec::with_capacity(units.len());
     for u in units {
         let inv = &u.items;
-        let row = vec![
+        rows.push(vec![
             u.uid.to_string(), u.own.to_string(), u.x.to_string(), u.y.to_string(),
             u.land_type.to_string(), u.effic.to_string(), u.mobil.to_string(),
             u.tech.to_string(), fmt_char(u.army),
@@ -193,30 +222,22 @@ pub fn dump_land_units(units: &[LandUnit], ts: i64) -> String {
             inv.get(Item::Iron).to_string(), inv.get(Item::Dust).to_string(),
             inv.get(Item::Bar).to_string(), inv.get(Item::Lcm).to_string(),
             inv.get(Item::Hcm).to_string(), inv.get(Item::Rad).to_string(),
-        ];
-        out.push_str(&row.join(" "));
-        out.push('\n');
+        ]);
     }
-    out.push_str(&footer(units.len()));
-    out
+    table(ObjectType::LandUnit, ts, access, fields, rows)
 }
 
-pub fn dump_nukes(nukes: &[Nuke], ts: i64) -> String {
+pub fn dump_nukes(nukes: &[Nuke], ts: i64, access: Access) -> String {
     let fields = &["uid", "own", "x", "y", "type", "eff", "tech", "stockpile", "plane"];
-    let mut out = header("nuke", ts);
-    out.push_str(&fields.join(" "));
-    out.push('\n');
+    let mut rows = Vec::with_capacity(nukes.len());
     for n in nukes {
-        let row = vec![
+        rows.push(vec![
             n.uid.to_string(), n.own.to_string(), n.x.to_string(), n.y.to_string(),
             n.nuke_type.to_string(), n.effic.to_string(), n.tech.to_string(),
             fmt_char(n.stockpile), n.plane.to_string(),
-        ];
-        out.push_str(&row.join(" "));
-        out.push('\n');
+        ]);
     }
-    out.push_str(&footer(nukes.len()));
-    out
+    table(ObjectType::Nuke, ts, access, fields, rows)
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -263,7 +284,7 @@ mod tests {
 
     #[test]
     fn nation_dump_starts_with_header() {
-        let out = dump_nations(&[sample_nation()], 1000);
+        let out = dump_nations(&[sample_nation()], 1000, Access::Backup);
         assert!(out.starts_with("XDUMP nation 1000\n"));
         assert!(out.contains("'Testland'"));
         assert!(out.ends_with("1 records\n"));
@@ -282,7 +303,7 @@ mod tests {
             items: Inventory::zero(), del: [DistEntry::default(); 26],
             mines: 0, pstage: 0, ptime: 0, fallout: 0,
         };
-        let out = dump_sectors(&[s], 0);
+        let out = dump_sectors(&[s], 0, Access::Backup);
         assert!(out.contains("XDUMP sector 0\n"));
         // Infrastructure must survive a dump, or roads/rails are lost on save.
         assert!(out.contains("road rail defense"));
@@ -291,7 +312,28 @@ mod tests {
 
     #[test]
     fn empty_dump() {
-        let out = dump_ships(&[], 0);
+        let out = dump_ships(&[], 0, Access::Backup);
         assert!(out.contains("0 records\n"));
+    }
+
+    #[test]
+    fn password_hash_only_in_backups() {
+        let mut n = sample_nation();
+        n.passwd_hash = "HASH".into();
+        for (access, seen) in [(Access::Backup, true), (Access::Deity, false), (Access::Player, false)] {
+            let d = dump_nations(&[n.clone()], 0, access);
+            assert_eq!(d.contains("HASH"), seen, "{access:?}");
+            assert_eq!(d.contains("passwd_hash"), seen, "{access:?}");
+        }
+    }
+
+    #[test]
+    fn players_dont_get_their_true_origin() {
+        let d = dump_nations(&[sample_nation()], 0, Access::Player);
+        assert!(!d.contains("xorg") && !d.contains("yorg"), "{d}");
+        assert!(dump_nations(&[sample_nation()], 0, Access::Deity).contains("xorg"));
+        // Header and row still line up.
+        let l: Vec<&str> = d.lines().collect();
+        assert_eq!(l[1].split(' ').count(), l[2].split(' ').count());
     }
 }

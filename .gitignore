@@ -7,3 +7,7 @@ server.pid
 journal
 .DS_Store
 __pycache__/
+
+# Written by scripts/bootstrap_world.py and the server
+country-passwords
+deity-password

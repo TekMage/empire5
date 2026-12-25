@@ -4,11 +4,18 @@ their capitals, then confirm each one can actually be logged into.
 
 `empire-world` generates the map and writes a `newcap_script` full of deity
 commands (`add <n> <n> <n> p` / `newcap <n> <x>,<y>`), but it cannot run them:
-they have to be typed by a logged-in deity.  The container entrypoint prints
-"Connect as deity (POGO, blank password) and run newcap_script", leaving that
-last mile to a human.  This script does it, and then verifies the result by
-logging in as every nation it just created -- which is the part that actually
-matters before telling people a world is ready.
+they have to be typed by a logged-in deity.  This script does it, and then
+verifies the result by logging in as every nation it just created -- which is
+the part that actually matters before telling people a world is ready.
+
+The server gives each new country a random password and shows it once.  The
+script saves them to a file only you can read (--passwords); hand them to the
+players, then delete the file.
+
+The deity's password comes from the environment variable
+EMPIRE_DEITY_PASSWORD or from --deity-password-file (the server writes
+`deity-password` to its data directory when it has to make one up).  With
+neither, the script asks for it.
 
 Stdlib only, and it speaks the raw line protocol (see
 crates/empire-server/src/protocol.rs), so it needs no C client and no TTY:
@@ -18,13 +25,16 @@ Protocol handling mirrors bots/country1_bot.py.
 Usage:
     # on the host running the container, with newcap_script from the volume
     python3 scripts/bootstrap_world.py --host 127.0.0.1 \
-        --script /path/to/newcap_script
+        --script /path/to/newcap_script \
+        --deity-password-file /path/to/deity-password
 
-    # or just check an already-bootstrapped world
+    # or just check a world set up earlier
     python3 scripts/bootstrap_world.py --verify-only
 """
 
 import argparse
+import getpass
+import os
 import socket
 import sys
 
@@ -91,7 +101,7 @@ class Client:
     def cmd(self, line):
         """Send one command; return its reply as (code, text) pairs.
 
-        Codes are kept because callers need them: 10/11 mean the command was
+        Codes are kept because callers need them: a/b mean the command was
         refused, and stripping them first would hide exactly that.
         """
         self._send(line)
@@ -120,7 +130,7 @@ class Client:
 
 
 # Reply codes that mean the command did not do what was asked.
-ERROR_CODES = ("10", "11")  # C_CMDERR, C_BADCMD
+ERROR_CODES = ("a", "b")  # C_CMDERR, C_BADCMD: 10 and 11 in base 36
 
 
 def parse_add(line):
@@ -136,10 +146,11 @@ def script_nations(script_lines):
     return [n for n in (parse_add(raw) for raw in script_lines) if n]
 
 
-def bootstrap(host, port, deity, script_lines):
-    """Run the newcap script as deity.  Returns [(cnum, name)] it created."""
+def bootstrap(host, port, deity, deity_password, script_lines, passwords):
+    """Run the newcap script as deity.  Returns [(cnum, name)] it created and
+    adds their passwords to `passwords`, by name."""
     c = Client(host, port)
-    c.login("bootstrap", deity)
+    c.login("bootstrap", deity, deity_password)
     print(f"logged in as deity {deity}")
 
     created = []
@@ -155,17 +166,20 @@ def bootstrap(host, port, deity, script_lines):
         added = parse_add(line)
         if added and not bad:
             created.append(added)  # only count the ones that actually worked
+            for _, text in reply:
+                if text.startswith("Password: "):
+                    passwords[added[1]] = text.split()[1]
     c.close()
     return created
 
 
-def verify(host, port, nations):
+def verify(host, port, nations, passwords):
     """Log in as each nation to prove the world is actually playable."""
     ok = True
     for cnum, name in nations:
         try:
             c = Client(host, port)
-            c.login(f"check-{cnum}", name)
+            c.login(f"check-{cnum}", name, passwords.get(name, ""))
             reply = [text for code, text in c.cmd("census") if code == "1"]
             head = next((l.strip() for l in reply if l.strip()), "")
             print(f"  country {cnum} ({name}): login ok -- {head[:52]}")
@@ -176,11 +190,46 @@ def verify(host, port, nations):
     return ok
 
 
+def read_passwords(path):
+    """`<country> <password>` lines -> dict; empty if there is no such file."""
+    try:
+        with open(path) as f:
+            return dict(line.split() for line in f if line.strip())
+    except FileNotFoundError:
+        return {}
+
+
+def write_passwords(path, passwords):
+    """Write them for this user's eyes only."""
+    if os.path.exists(path):
+        os.remove(path)  # an old file would keep its permissions
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as f:
+        for name, password in passwords.items():
+            f.write(f"{name} {password}\n")
+
+
+def deity_password(path):
+    if path:
+        with open(path) as f:
+            return f.read().strip()
+    if "EMPIRE_DEITY_PASSWORD" in os.environ:
+        return os.environ["EMPIRE_DEITY_PASSWORD"]
+    return getpass.getpass("Deity password (empty if it has none): ")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=6665)
     ap.add_argument("--deity", default="POGO", help="deity country name")
+    ap.add_argument("--deity-password-file",
+                    help="file with the deity's password (default: "
+                         "$EMPIRE_DEITY_PASSWORD, or ask)")
+    ap.add_argument("--passwords", default="country-passwords",
+                    help="file for the countries' passwords: written when "
+                         "creating them, read by --verify-only "
+                         "(default: %(default)s)")
     ap.add_argument("--script", help="newcap_script produced by empire-world")
     ap.add_argument("--force", action="store_true",
                     help="run even if the first nation already exists")
@@ -191,6 +240,8 @@ def main():
     args = ap.parse_args()
 
     wanted = [(n, n) for n in args.nations.split(",") if n.strip()]
+
+    passwords = read_passwords(args.passwords)
 
     if not args.verify_only:
         if not args.script:
@@ -211,12 +262,17 @@ def main():
                       f"you really mean to reset this world.")
                 sys.exit(2)
 
-        created = bootstrap(args.host, args.port, args.deity, lines)
+        created = bootstrap(args.host, args.port, args.deity,
+                            deity_password(args.deity_password_file), lines, passwords)
         if created:
             wanted = created
+        if passwords:
+            write_passwords(args.passwords, passwords)
+            print(f"passwords saved to {args.passwords}; give each player theirs, "
+                  f"then delete the file")
 
     print(f"verifying login for: {', '.join(n for _, n in wanted)}")
-    if not verify(args.host, args.port, wanted):
+    if not verify(args.host, args.port, wanted, passwords):
         sys.exit(1)
     print("world is ready to play")
 

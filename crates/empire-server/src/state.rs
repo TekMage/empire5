@@ -111,6 +111,20 @@ impl SessionRegistry {
         self.inner.lock().unwrap().remove(&cnum);
     }
 
+    /// Remove the session for `cnum` if it is still the one `thread_name`
+    /// registered.  After a `kill` the country may belong to a new session.
+    pub fn leave_own(&self, cnum: u8, thread_name: &str) {
+        let mut map = self.inner.lock().unwrap();
+        if map.get(&cnum).is_some_and(|s| s.thread_name == thread_name) {
+            map.remove(&cnum);
+        }
+    }
+
+    /// Is `thread_name` still the session playing `cnum`?
+    pub fn is_playing(&self, cnum: u8, thread_name: &str) -> bool {
+        self.inner.lock().unwrap().get(&cnum).is_some_and(|s| s.thread_name == thread_name)
+    }
+
     /// Return a copy of the SessionInfo for `cnum` if it is currently playing.
     pub fn get(&self, cnum: u8) -> Option<SessionInfo> {
         self.inner.lock().unwrap().get(&cnum).cloned()
@@ -119,5 +133,27 @@ impl SessionRegistry {
     /// Return the number of currently active sessions.
     pub fn count(&self) -> usize {
         self.inner.lock().unwrap().len()
+    }
+}
+
+#[cfg(test)]
+mod registry_tests {
+    use super::*;
+
+    fn info(cnum: u8, thread: &str) -> SessionInfo {
+        SessionInfo { cnum, host_addr: String::new(), user_id: String::new(), thread_name: thread.into() }
+    }
+
+    #[test]
+    fn a_killed_session_cannot_evict_its_successor() {
+        let r = SessionRegistry::new();
+        assert!(r.try_enter(info(1, "Session-1")));
+        r.leave(1); // `kill` from another connection
+        assert!(r.try_enter(info(1, "Session-2")));
+        assert!(!r.is_playing(1, "Session-1"));
+        r.leave_own(1, "Session-1"); // the old one winds down
+        assert!(r.is_playing(1, "Session-2"));
+        r.leave_own(1, "Session-2");
+        assert_eq!(r.count(), 0);
     }
 }

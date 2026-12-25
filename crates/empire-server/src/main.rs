@@ -44,6 +44,7 @@ mod state;
 mod error;
 mod protocol;
 mod journal;
+mod line_limit;
 mod subs;
 
 use std::path::PathBuf;
@@ -110,6 +111,7 @@ async fn main() -> anyhow::Result<()> {
 
     // Bootstrap deity nation if this world was generated without one
     ensure_deity(&db).await?;
+    ensure_passwords(&db, &config).await?;
 
     // Open the journal (append-only event log at data/journal)
     let journal = Arc::new(Journal::open(&config.server.data_dir)?);
@@ -158,16 +160,22 @@ async fn main() -> anyhow::Result<()> {
     empire_db::set_strict_writes(config.game.strict_writes);
     let config = Arc::new(config);
     let mut conn_id: u64 = 0;
+    let slots = Arc::new(tokio::sync::Semaphore::new(config.limits.max_connections.max(1)));
     loop {
         match listener.accept().await {
             Ok((socket, peer_addr)) => {
                 conn_id += 1;
+                let Ok(slot) = Arc::clone(&slots).try_acquire_owned() else {
+                    warn!(%peer_addr, conn_id, "Connection refused: max_connections reached");
+                    continue;
+                };
                 info!(%peer_addr, conn_id, "New connection");
                 let state = Arc::clone(&state);
                 let sessions = Arc::clone(&sessions);
                 let journal = Arc::clone(&journal);
                 let cfg = Arc::clone(&config);
                 tokio::spawn(async move {
+                    let _slot = slot;
                     if let Err(e) = session::handle(
                         socket, peer_addr, state, sessions, journal, cfg, conn_id
                     ).await {
@@ -214,6 +222,58 @@ async fn ensure_deity(db: &Db) -> anyhow::Result<()> {
         btu: 640, btu_tick: 0, timeused: 0,
     };
     nations::put(db, &deity).await?;
-    info!("Bootstrapped deity nation POGO (country 0, no password required)");
+    info!("Bootstrapped deity nation POGO (country 0)");
     Ok(())
+}
+
+/// See that nobody can walk into a country without a password, above all
+/// the deity's.  A deity without one gets the password in the environment
+/// variable EMPIRE_DEITY_PASSWORD, or else a random one, written to the
+/// file `deity-password` in the data directory.
+async fn ensure_passwords(db: &Db, config: &Config) -> anyhow::Result<()> {
+    let open: Vec<Nation> = nations::get_all(db).await?.into_iter()
+        .filter(|n| !matches!(n.status, NatStatus::Unused | NatStatus::Visitor) && n.passwd_hash.is_empty())
+        .collect();
+    if open.is_empty() {
+        return Ok(());
+    }
+    if config.server.allow_no_password {
+        warn!(countries = ?open.iter().map(|n| n.cnum).collect::<Vec<_>>(),
+              "allow_no_password is on: anyone can log in as these countries");
+        return Ok(());
+    }
+    if open.iter().any(|n| n.cnum == 0) {
+        // docker-compose passes an unset variable on as an empty one.
+        if let Some(password) = std::env::var("EMPIRE_DEITY_PASSWORD").ok().filter(|p| !p.is_empty()) {
+            if let Some(problem) = nations::passwd_problem(&password) {
+                anyhow::bail!("EMPIRE_DEITY_PASSWORD can't be used: {problem}");
+            }
+            nations::set_passwd(db, 0, &password).await?;
+            info!("Deity password set from EMPIRE_DEITY_PASSWORD");
+        } else {
+            let password = subs::nat_util::random_passwd();
+            let path = config.server.data_dir.join("deity-password");
+            write_secret(&path, &password)?;
+            nations::set_passwd(db, 0, &password).await?;
+            info!(path = %path.display(), "Deity password generated; read it from this file, then delete the file");
+        }
+    }
+    let players: Vec<u8> = open.iter().map(|n| n.cnum).filter(|c| *c != 0).collect();
+    if !players.is_empty() {
+        warn!(countries = ?players,
+              "These countries have no password, so nobody can log in as them; \
+               as deity, use: change password <new-password> <country>");
+    }
+    Ok(())
+}
+
+/// Write a file only the server's own user can read.
+fn write_secret(path: &std::path::Path, text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let _ = std::fs::remove_file(path); // an old file would keep its permissions
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    writeln!(options.open(path)?, "{text}")
 }

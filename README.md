@@ -374,7 +374,7 @@ docker-compose up -d
 docker-compose logs -f
 
 # Connect with C client
-../empire4.4.1/src/client/empire -s localhost:6665 1 1
+../empire4.4.1/src/client/empire -s localhost:6665 <country> <password>
 ```
 
 ### Build and deploy to TekBot
@@ -423,7 +423,7 @@ ssh tekbot.tailf81ede.ts.net \
   'sudo cat /mnt/4TB/var-lib-docker/volumes/tekbot-empire-data/_data/newcap_script' \
   > /tmp/newcap_script
 python3 scripts/bootstrap_world.py --host tekbot.tailf81ede.ts.net \
-  --script /tmp/newcap_script
+  --script /tmp/newcap_script   # asks for the deity password
 ```
 
 Re-running it is refused by design: `add` resets a nation (capital, money and
@@ -490,22 +490,31 @@ etu_per_update = 60
 
 ### 5. Deity Setup
 
-Connect as POGO (country 0, blank password) and run `newcap_script`:
+The deity is POGO, country 0.  Its password is `EMPIRE_DEITY_PASSWORD` if that
+environment variable is set when the server first starts.  Otherwise the server
+makes one up and writes it to `deity-password` in the data directory.
+
+Create the countries and check that each one can log in:
 
 ```bash
-./empire -s localhost:6665
-# Country name: POGO
-# Password: (blank)
-
-# Paste newcap_script contents, then:
-enable
+python3 scripts/bootstrap_world.py --script newcap_script \
+  --deity-password-file data/deity-password
 ```
+
+Each country gets a random password, saved in `country-passwords`.  Give each
+player theirs, then delete both password files.  Players choose their own with
+`change password`.  If a player forgets it, log in as POGO and use
+`change password <new-password> <country-number>`.
+
+**Worlds from before December 2026** have countries without passwords, and
+nobody can log in to those.  Set their passwords as POGO, or, on a private test
+server only, set `allow_no_password = true` in `empire.toml`.
 
 ### 6. Players Connect
 
 ```bash
 # Format: empire -s host:port country_name password
-./empire -s 192.168.40.95:6665 1 1    # country 1, password 1
+./empire -s localhost:6665 Atlantis their-password
 ```
 
 **Note:** When the C client shows `Your name?` it is actually prompting for the **password** (mislabeled in Empire 4.4.1's `login.c`). If your terminal shows `^M` on Enter (stuck in raw mode from a crashed `getpass`), run `reset` to fix it.

@@ -170,7 +170,9 @@ pub async fn put(db: &Db, n: &Nation) -> DbResult<()> {
     // when the row is created but never overwritten here, so a command
     // saving a nation it loaded before a BTU charge can't undo the charge.
     // Change them with set_btu().  `timeused` is handled the same way: the
-    // session keeps it with set_timeused().
+    // session keeps it with set_timeused().  So is `passwd_hash`: only
+    // set_passwd(), set_passwd_hash() and clear_passwd() change it, so an
+    // old copy of a nation can't bring back an old password.
     sqlx::query(
         "INSERT INTO nations \
          (uid,cnum,status,flags,name,representative,host_addr,user_id,\
@@ -186,7 +188,7 @@ pub async fn put(db: &Db, n: &Nation) -> DbResult<()> {
           tech=excluded.tech,research=excluded.research,education=excluded.education,\
           happiness=excluded.happiness,login_count=excluded.login_count,\
           tele_cnt=excluded.tele_cnt,ann_cnt=excluded.ann_cnt,\
-          last_ann_read=excluded.last_ann_read,passwd_hash=excluded.passwd_hash,\
+          last_ann_read=excluded.last_ann_read,\
           last_login=excluded.last_login,last_logout=excluded.last_logout,\
           news_time=excluded.news_time,updated_at=excluded.updated_at",
     )
@@ -249,36 +251,79 @@ pub async fn clear(db: &Db, cnum: u8) -> DbResult<()> {
 
 // ── Authentication ────────────────────────────────────────────────────────────
 
-/// Verify a login password for the given country number.
-///
-/// Mirrors natpass() in src/lib/player/nat.c:
-/// - Visitor nations (STAT_VIS) always pass regardless of password.
-/// - If no hash is stored yet, accept an empty password (allows fresh installs).
-/// - Otherwise bcrypt-verify the supplied plaintext against the stored hash.
-pub async fn verify_passwd(db: &Db, cnum: u8, password: &str) -> DbResult<bool> {
+/// Shortest and longest password accepted.  bcrypt ignores everything past
+/// 72 bytes, so longer ones would only look stronger.
+pub const MIN_PASSWD_LEN: usize = 8;
+pub const MAX_PASSWD_LEN: usize = 64;
+
+#[cfg(not(test))]
+const PASSWD_COST: u32 = bcrypt::DEFAULT_COST;
+#[cfg(test)]
+const PASSWD_COST: u32 = 4;
+
+/// What checking a password at login found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PasswdCheck {
+    Good,
+    Bad,
+    /// The country has no password yet.  Whether that lets anyone in is
+    /// the caller's decision ([server] allow_no_password).
+    NotSet,
+}
+
+/// Why `password` can't be used, or None if it is fine.  Spaces are out
+/// because the login protocol splits its lines at them.
+pub fn passwd_problem(password: &str) -> Option<String> {
+    if !password.bytes().all(|b| b.is_ascii_graphic()) {
+        return Some("Use only letters, digits and punctuation, no spaces".to_string());
+    }
+    if password.len() < MIN_PASSWD_LEN || password.len() > MAX_PASSWD_LEN {
+        return Some(format!("Use {MIN_PASSWD_LEN} to {MAX_PASSWD_LEN} characters"));
+    }
+    None
+}
+
+/// Check a login password.  Visitors need none, as in natpass() in
+/// src/lib/player/nat.c.
+pub async fn check_passwd(db: &Db, cnum: u8, password: &str) -> DbResult<PasswdCheck> {
     let n = match get_by_cnum(db, cnum).await? {
-        Some(n) => n,
-        None => return Ok(false),
+        Some(n) if n.status != NatStatus::Unused => n,
+        _ => return Ok(PasswdCheck::Bad),
     };
     if n.status == NatStatus::Visitor {
-        return Ok(true);
+        return Ok(PasswdCheck::Good);
     }
-    // Empty hash means no password has been set yet — accept any password
-    // (mirrors original Empire 4.x nat.c behaviour: empty nat_cdes accepts all).
     if n.passwd_hash.is_empty() {
-        return Ok(true);
+        return Ok(PasswdCheck::NotSet);
     }
-    Ok(bcrypt::verify(password, &n.passwd_hash).unwrap_or(false))
+    // bcrypt is slow on purpose; keep it off the threads that serve players.
+    let (password, hash) = (password.to_string(), n.passwd_hash);
+    let good = tokio::task::spawn_blocking(move || {
+        bcrypt::verify(password, &hash).unwrap_or(false)
+    }).await.unwrap_or(false);
+    Ok(if good { PasswdCheck::Good } else { PasswdCheck::Bad })
 }
 
 /// Hash and store a new password for the given country.
 pub async fn set_passwd(db: &Db, cnum: u8, password: &str) -> DbResult<()> {
-    let hash = bcrypt::hash(password, bcrypt::DEFAULT_COST)
+    let password = password.to_string();
+    let hash = tokio::task::spawn_blocking(move || bcrypt::hash(password, PASSWD_COST)).await
+        .map_err(|e| DbError::NotFound(format!("bcrypt task: {e}")))?
         .map_err(|e| DbError::NotFound(format!("bcrypt error: {e}")))?;
+    set_passwd_hash(db, cnum, &hash).await
+}
+
+/// Store an already hashed password, e.g. from a backup.
+pub async fn set_passwd_hash(db: &Db, cnum: u8, hash: &str) -> DbResult<()> {
     sqlx::query("UPDATE nations SET passwd_hash=? WHERE cnum=?")
-        .bind(&hash).bind(cnum as i64)
+        .bind(hash).bind(cnum as i64)
         .execute(db.pool()).await?;
     Ok(())
+}
+
+/// Remove a country's password.
+pub async fn clear_passwd(db: &Db, cnum: u8) -> DbResult<()> {
+    set_passwd_hash(db, cnum, "").await
 }
 
 /// Record a successful login: update host_addr, user_id, last_login, login_count.
@@ -379,29 +424,52 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn verify_passwd_empty_hash_accepts_any_password() {
-        // Empty hash means "no password set" — any password (including blank) is accepted.
+    async fn no_password_is_reported_not_accepted() {
         let db = test_db().await;
         put(&db, &make_nation(1, 1, NatStatus::Active, "X")).await.unwrap();
-        assert!(verify_passwd(&db, 1, "").await.unwrap());
-        assert!(verify_passwd(&db, 1, "anything").await.unwrap());
-        assert!(verify_passwd(&db, 1, "tekmage").await.unwrap());
+        for pw in ["", "anything"] {
+            assert_eq!(check_passwd(&db, 1, pw).await.unwrap(), PasswdCheck::NotSet);
+        }
     }
 
     #[tokio::test]
-    async fn set_and_verify_passwd() {
+    async fn set_and_check_passwd() {
         let db = test_db().await;
         put(&db, &make_nation(1, 1, NatStatus::Active, "X")).await.unwrap();
-        set_passwd(&db, 1, "secret").await.unwrap();
-        assert!(verify_passwd(&db, 1, "secret").await.unwrap());
-        assert!(!verify_passwd(&db, 1, "wrong").await.unwrap());
+        set_passwd(&db, 1, "secret-word").await.unwrap();
+        assert_eq!(check_passwd(&db, 1, "secret-word").await.unwrap(), PasswdCheck::Good);
+        for pw in ["wrong", "", "secret-wor", "SECRET-WORD"] {
+            assert_eq!(check_passwd(&db, 1, pw).await.unwrap(), PasswdCheck::Bad, "{pw}");
+        }
+        clear_passwd(&db, 1).await.unwrap();
+        assert_eq!(check_passwd(&db, 1, "secret-word").await.unwrap(), PasswdCheck::NotSet);
     }
 
     #[tokio::test]
-    async fn visitor_bypasses_passwd() {
+    async fn saving_an_old_copy_keeps_the_new_password() {
+        let db = test_db().await;
+        put(&db, &make_nation(1, 1, NatStatus::Active, "X")).await.unwrap();
+        let old = get_by_cnum(&db, 1).await.unwrap().unwrap();
+        set_passwd(&db, 1, "secret-word").await.unwrap();
+        put(&db, &old).await.unwrap();
+        assert_eq!(check_passwd(&db, 1, "secret-word").await.unwrap(), PasswdCheck::Good);
+    }
+
+    #[tokio::test]
+    async fn visitors_need_no_password_and_unused_slots_have_no_login() {
         let db = test_db().await;
         put(&db, &make_nation(1, 1, NatStatus::Visitor, "Visitor")).await.unwrap();
-        assert!(verify_passwd(&db, 1, "anything").await.unwrap());
-        assert!(verify_passwd(&db, 1, "").await.unwrap());
+        put(&db, &make_nation(2, 2, NatStatus::Unused, "Gone")).await.unwrap();
+        assert_eq!(check_passwd(&db, 1, "").await.unwrap(), PasswdCheck::Good);
+        assert_eq!(check_passwd(&db, 2, "").await.unwrap(), PasswdCheck::Bad);
+        assert_eq!(check_passwd(&db, 9, "").await.unwrap(), PasswdCheck::Bad);
+    }
+
+    #[test]
+    fn passwd_rules() {
+        assert!(passwd_problem("hunter2!").is_none());
+        for bad in ["", "short", "has a space", "caf\u{e9}-caf\u{e9}", &"x".repeat(65)] {
+            assert!(passwd_problem(bad).is_some(), "{bad}");
+        }
     }
 }

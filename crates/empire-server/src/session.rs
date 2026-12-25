@@ -49,16 +49,16 @@
 
 use std::net::SocketAddr;
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpStream;
 use tokio::sync::RwLock;
 use tracing::{debug, info, warn};
 
 use empire_config::Config;
-use empire_db::nations;
+use empire_db::nations::{self, PasswdCheck};
 
-use crate::journal::Journal;
+use crate::journal::{redact_command, redact_login, Journal};
 use crate::state::{GameState, SessionInfo, SessionRegistry};
 use crate::error::ServerResult;
 use crate::commands::dispatch;
@@ -68,7 +68,9 @@ use crate::subs::timeused;
 /// Per-session mutable state accumulated during the pre-login phase.
 struct LoginCtx {
     cnum: Option<u8>,
-    authenticated: bool,
+    /// The country whose password was given.  Naming the country, not just
+    /// "yes", is what stops a player from proving one and entering another.
+    proven: Option<u8>,
     user_id: String,
     client_id: String,
     utf8: bool,
@@ -78,11 +80,16 @@ impl LoginCtx {
     fn new() -> Self {
         LoginCtx {
             cnum: None,
-            authenticated: false,
+            proven: None,
             user_id: String::new(),
             client_id: String::new(),
             utf8: false,
         }
+    }
+
+    /// Has the password of the chosen country been given?
+    fn authenticated(&self) -> bool {
+        self.cnum.is_some() && self.proven == self.cnum
     }
 }
 
@@ -99,7 +106,7 @@ pub async fn handle(
     let (reader, writer) = socket.into_split();
     // The client protocol is ASCII; see ascii_out for why this matters.
     let mut writer = crate::ascii_out::AsciiWriter::new(writer);
-    let mut lines = BufReader::new(reader).lines();
+    let mut lines = BufReader::new(crate::line_limit::LineLimit::new(reader)).lines();
 
     let host_addr = peer.ip().to_string();
     let thread_name = format!("Session-{conn_id}");
@@ -111,10 +118,21 @@ pub async fn handle(
     ).await?;
 
     let mut ctx = LoginCtx::new();
+    let mut bad_passwords = 0;
+    // ref: the deadline in player_login()
+    let grace = Duration::from_secs(config.limits.login_grace_time.max(1) as u64);
+    let deadline = tokio::time::Instant::now() + grace;
 
     // ── Pre-login command loop ────────────────────────────────────────────────
     loop {
-        let raw = match lines.next_line().await? {
+        let next = match tokio::time::timeout_at(deadline, lines.next_line()).await {
+            Ok(next) => next?,
+            Err(_) => {
+                send(&mut writer, code::EXIT, "Idle connection terminated").await?;
+                return Ok(());
+            }
+        };
+        let raw = match next {
             Some(l) => l,
             None => {
                 // Client disconnected before logging in
@@ -128,8 +146,9 @@ pub async fn handle(
             continue;
         }
 
-        debug!(%peer, cmd = %line, "pre-login");
-        journal.input(&thread_name, &line);
+        let safe_line = redact_login(&line);
+        debug!(%peer, cmd = %safe_line, "pre-login");
+        journal.input(&thread_name, &safe_line);
 
         let parts: Vec<&str> = line.splitn(10, ' ').collect();
         let cmd = parts[0].to_lowercase();
@@ -165,7 +184,7 @@ pub async fn handle(
                         match found {
                             Ok(Some(nat)) => {
                                 ctx.cnum = Some(nat.cnum);
-                                ctx.authenticated = false;
+                                ctx.proven = None;
                                 send(&mut writer, code::CMDOK,
                                      &format!("country name {name}")).await?;
                             }
@@ -188,25 +207,24 @@ pub async fn handle(
                 // pass [<password>]  — verify password for current cnum.
                 // A missing argument is treated as an empty password so that
                 // clients which trim trailing whitespace from "pass " can
-                // still authenticate nations whose passwd_hash is unset.
+                // still enter a country without one, where that is allowed.
                 let pw = parts.get(1).copied().unwrap_or("");
                 match ctx.cnum {
                     None => {
                         send(&mut writer, code::CMDERR, "need country first").await?;
                     }
                     Some(cnum) => {
-                        let gs = state.read().await;
-                        let ok = nations::verify_passwd(&gs.db, cnum, pw).await;
-                        drop(gs);
+                        let ok = check_login(&state, &config, cnum, pw).await;
                         match ok {
                             Ok(true) => {
-                                ctx.authenticated = true;
+                                ctx.proven = Some(cnum);
                                 send(&mut writer, code::CMDOK, "password ok").await?;
                             }
                             Ok(false) => {
                                 warn!(%peer, cnum, "bad password");
-                                send(&mut writer, code::CMDERR,
-                                     "password bad, logging entry").await?;
+                                if !bad_password(&mut writer, &mut bad_passwords).await? {
+                                    return Ok(());
+                                }
                             }
                             Err(e) => {
                                 warn!(error=%e, "verify_passwd db error");
@@ -250,15 +268,14 @@ pub async fn handle(
                             continue;
                         }
                         Some(cnum) => {
-                            let gs = state.read().await;
-                            let ok = nations::verify_passwd(&gs.db, cnum, pw).await;
-                            drop(gs);
+                            let ok = check_login(&state, &config, cnum, pw).await;
                             match ok {
-                                Ok(true) => { ctx.authenticated = true; }
+                                Ok(true) => { ctx.proven = Some(cnum); }
                                 Ok(false) => {
                                     warn!(%peer, cnum, "bad password in play");
-                                    send(&mut writer, code::CMDERR,
-                                         "password bad, logging entry").await?;
+                                    if !bad_password(&mut writer, &mut bad_passwords).await? {
+                                        return Ok(());
+                                    }
                                     continue;
                                 }
                                 Err(e) => {
@@ -278,7 +295,7 @@ pub async fn handle(
                              "need country and password").await?;
                         continue;
                     }
-                    Some(cnum) if !ctx.authenticated => {
+                    Some(cnum) if !ctx.authenticated() => {
                         send(&mut writer, code::CMDERR,
                              &format!("need country and password (cnum={cnum})")).await?;
                         continue;
@@ -303,6 +320,9 @@ pub async fn handle(
                             send(&mut writer, code::EXIT, "country in use").await?;
                             return Ok(());
                         }
+                        // Gives the country back however this session ends,
+                        // even if a command panics.
+                        let _seat = Seat { sessions: &sessions, cnum, thread_name: &thread_name };
 
                         // Protocol handshake — C_INIT with protocol version
                         // Mirrors: pr_id(player, C_INIT, "%d\n", CLIENTPROTO)
@@ -323,7 +343,6 @@ pub async fn handle(
                                     let _ = writer.write_all(
                                         protocol::data_line(timeused::LIMIT_MSG).as_bytes()
                                     ).await;
-                                    sessions.leave(cnum);
                                     let _ = writer.write_all(
                                         protocol::response(code::EXIT, "Goodbye").as_bytes()
                                     ).await;
@@ -366,7 +385,6 @@ pub async fn handle(
                         }
                         journal.logout(&thread_name, cnum);
                         info!(%peer, cnum, "Logged out");
-                        sessions.leave(cnum);
 
                         let _ = writer.write_all(
                             protocol::response(code::EXIT, "Goodbye").as_bytes()
@@ -408,7 +426,7 @@ pub async fn handle(
                 match ctx.cnum {
                     None => send(&mut writer, code::CMDERR,
                                 "need country and password").await?,
-                    Some(_) if !ctx.authenticated =>
+                    Some(_) if !ctx.authenticated() =>
                         send(&mut writer, code::CMDERR,
                              "need country and password").await?,
                     Some(cnum) => {
@@ -445,6 +463,61 @@ pub async fn handle(
                      &format!("Command {} not found", parts[0])).await?;
             }
         }
+    }
+}
+
+// ── Passwords ─────────────────────────────────────────────────────────────────
+
+/// Wrong passwords allowed on one connection, and the wait after each.
+/// They slow guessing down; they don't replace a strong password.
+const MAX_BAD_PASSWORDS: u32 = 3;
+const BAD_PASSWORD_WAIT: Duration = Duration::from_secs(1);
+
+/// Password checks run at once.  Each keeps a processor core busy for a
+/// good part of a second, so a flood of logins must queue.
+static PASSWD_CHECKS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+
+/// Does `pw` let the player into `cnum`?
+async fn check_login(state: &RwLock<GameState>, config: &Config, cnum: u8, pw: &str)
+    -> empire_db::DbResult<bool>
+{
+    // Don't hold the state lock meanwhile: it would delay an update.
+    let db = state.read().await.db.clone();
+    let _turn = PASSWD_CHECKS.acquire().await;
+    Ok(match nations::check_passwd(&db, cnum, pw).await? {
+        PasswdCheck::Good => true,
+        PasswdCheck::Bad => false,
+        PasswdCheck::NotSet => {
+            if !config.server.allow_no_password {
+                warn!(cnum, "login refused: country has no password; the deity can set one with 'change password'");
+            }
+            config.server.allow_no_password
+        }
+    })
+}
+
+/// Answer a wrong password.  False when the connection has used up its tries.
+async fn bad_password<W: AsyncWriteExt + Unpin>(writer: &mut W, tries: &mut u32) -> ServerResult<bool> {
+    *tries += 1;
+    tokio::time::sleep(BAD_PASSWORD_WAIT).await;
+    if *tries >= MAX_BAD_PASSWORDS {
+        send(writer, code::EXIT, "too many bad passwords").await?;
+        return Ok(false);
+    }
+    send(writer, code::CMDERR, "password bad, logging entry").await?;
+    Ok(true)
+}
+
+/// A session's hold on its country; dropping it lets go.
+struct Seat<'a> {
+    sessions: &'a SessionRegistry,
+    cnum: u8,
+    thread_name: &'a str,
+}
+
+impl Drop for Seat<'_> {
+    fn drop(&mut self) {
+        self.sessions.leave_own(self.cnum, self.thread_name);
     }
 }
 
@@ -534,8 +607,9 @@ where
             continue;
         }
 
-        debug!(%peer, cnum, cmd = %line, "command");
-        journal.input(thread_name, &line);
+        let safe_line = redact_command(&line);
+        debug!(%peer, cnum, cmd = %safe_line, "command");
+        journal.input(thread_name, &safe_line);
 
         // ref: update_timeused() and may_play_now() in command()
         if !keep_playing(state, config, cnum, lasttime).await {
@@ -546,7 +620,7 @@ where
         let cmd_name = line.split_whitespace().next().unwrap_or("");
 
         // Verify the session hasn't been killed via the registry
-        if sessions.get(cnum).is_none() {
+        if !sessions.is_playing(cnum, thread_name) {
             writer.write_all(
                 protocol::data_line("Disconnected by another session").as_bytes()
             ).await?;
@@ -766,4 +840,132 @@ async fn run_command(
         }
     }
     output
+}
+
+#[cfg(test)]
+mod login_tests {
+    use super::*;
+    use empire_types::nation::{Nation, NatStatus};
+    use tokio::io::AsyncReadExt;
+
+    const PW: &str = "secret-word";
+
+    struct Server {
+        state: Arc<RwLock<GameState>>,
+        sessions: Arc<SessionRegistry>,
+        journal: Arc<Journal>,
+        config: Arc<Config>,
+        dir: std::path::PathBuf,
+    }
+
+    impl Drop for Server {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
+    }
+
+    /// A server with a deity (0), players Red (1) and Blue (2), a visitor
+    /// (3), and NoPass (4), which has no password.
+    async fn server(name: &str, allow_no_password: bool) -> Server {
+        let dir = std::env::temp_dir().join(format!("empire-login-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let db = empire_db::Db::open(&dir.join("empire.db")).await.unwrap();
+        let hash = bcrypt::hash(PW, 4).unwrap();
+        for (cnum, name, status) in [(0, "POGO", NatStatus::Deity), (1, "Red", NatStatus::Active),
+                                     (2, "Blue", NatStatus::Active), (3, "visitor", NatStatus::Visitor),
+                                     (4, "NoPass", NatStatus::Active)] {
+            let nat = Nation { status, ..crate::subs::nat_util::tests::make_nation(cnum, name) };
+            nations::put(&db, &nat).await.unwrap();
+            if cnum <= 2 {
+                nations::set_passwd_hash(&db, cnum, &hash).await.unwrap();
+            }
+        }
+        let mut config = Config::default();
+        config.server.data_dir = dir.clone();
+        config.server.allow_no_password = allow_no_password;
+        Server {
+            state: Arc::new(RwLock::new(GameState::new(db))),
+            sessions: Arc::new(SessionRegistry::new()),
+            journal: Arc::new(Journal::open(&dir).unwrap()),
+            config: Arc::new(config),
+            dir,
+        }
+    }
+
+    impl Server {
+        /// Send `lines` on a new connection and hang up; returns the replies.
+        async fn talk(&self, lines: &[&str]) -> Vec<String> {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let mut client = TcpStream::connect(listener.local_addr().unwrap()).await.unwrap();
+            let (socket, peer) = listener.accept().await.unwrap();
+            let session = tokio::spawn(handle(socket, peer, Arc::clone(&self.state), Arc::clone(&self.sessions),
+                                              Arc::clone(&self.journal), Arc::clone(&self.config), 1));
+            client.write_all((lines.join("\n") + "\n").as_bytes()).await.unwrap();
+            client.shutdown().await.unwrap();
+            let mut reply = Vec::new();
+            let _ = client.read_to_end(&mut reply).await;
+            let _ = session.await.unwrap();
+            String::from_utf8_lossy(&reply).lines().map(str::to_string).collect()
+        }
+
+        /// Did these login lines get as far as playing?
+        async fn gets_in(&self, lines: &[&str]) -> bool {
+            self.talk(lines).await.iter().any(|l| l == &format!("2 {CLIENT_PROTO}"))
+        }
+    }
+
+    #[tokio::test]
+    async fn the_right_password_gets_in() {
+        let s = server("right", false).await;
+        assert!(s.gets_in(&["user me", "coun Red", "pass secret-word", "play"]).await);
+        assert!(s.gets_in(&["play me Red secret-word"]).await);
+        assert!(s.gets_in(&["coun Red", "pass secret-word", "play me Red"]).await);
+        assert!(s.gets_in(&["coun visitor", "pass", "play"]).await);
+        assert_eq!(s.sessions.count(), 0, "seats are given back");
+    }
+
+    #[tokio::test]
+    async fn a_password_opens_only_its_own_country() {
+        let s = server("own", false).await;
+        for other in ["Blue", "POGO"] {
+            let play = format!("play me {other}");
+            let coun = format!("coun {other}");
+            assert!(!s.gets_in(&["coun Red", "pass secret-word", &play]).await, "{other}");
+            assert!(!s.gets_in(&["coun visitor", "pass", &play]).await, "{other}");
+            assert!(!s.gets_in(&["coun Red", "pass secret-word", &play, "play"]).await, "{other}");
+            assert!(!s.gets_in(&["coun Red", "pass secret-word", &coun, "play"]).await, "{other}");
+        }
+    }
+
+    #[tokio::test]
+    async fn no_password_no_entry() {
+        let s = server("none", false).await;
+        for lines in [&["coun Red", "play"][..], &["play me Red"], &["play"], &["coun POGO", "pass", "play"],
+                      &["coun NoPass", "pass", "play"], &["coun NoPass", "pass anything", "play"]] {
+            assert!(!s.gets_in(lines).await, "{lines:?}");
+        }
+        let s = server("allowed", true).await;
+        assert!(s.gets_in(&["coun NoPass", "pass", "play"]).await);
+        assert!(!s.gets_in(&["coun Red", "pass", "play"]).await);
+    }
+
+    #[tokio::test]
+    async fn three_wrong_passwords_end_the_connection() {
+        let s = server("three", false).await;
+        let r = s.talk(&["coun Red", "pass one", "pass two", "pass three", "pass secret-word", "play"]).await;
+        assert!(r.last().unwrap().starts_with(code::EXIT), "{r:?}");
+        assert!(!r.iter().any(|l| l == &format!("2 {CLIENT_PROTO}")), "{r:?}");
+    }
+
+    #[tokio::test]
+    async fn only_its_own_player_can_kill_a_session() {
+        let s = server("kill", false).await;
+        let seat = SessionInfo { cnum: 1, host_addr: String::new(), user_id: String::new(), thread_name: "Session-9".into() };
+        assert!(s.sessions.try_enter(seat));
+        s.talk(&["coun Red", "kill"]).await;
+        s.talk(&["coun visitor", "pass", "coun Red", "kill"]).await;
+        assert!(s.sessions.is_playing(1, "Session-9"));
+        s.talk(&["coun Red", "pass secret-word", "kill"]).await;
+        assert!(!s.sessions.is_playing(1, "Session-9"));
+    }
 }

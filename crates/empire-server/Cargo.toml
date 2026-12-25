@@ -25,3 +25,6 @@ clap      = { workspace = true }
 bytes     = { workspace = true }
 chrono    = { workspace = true }
 rand      = { workspace = true }
+
+[dev-dependencies]
+bcrypt    = { workspace = true }

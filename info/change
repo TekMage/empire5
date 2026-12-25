@@ -1,23 +1,36 @@
 CHANGE
-  Change your country's password or other settings.
+  Change your country's name, representative or password.
 
 SYNTAX
-  change <setting> <value>
+  change country <new-name>
+  change representative <new-name>
+  change password <new-password>
   chan   <setting> <value>
 
 DESCRIPTION
-  Modifies account settings for your country.
-
   Settings:
-    password <new-password>   change your login password
-    name     <new-name>       change your country's display name
+    country         your country's name, which is also your login name.
+                    Costs 10% of your cash once the game is under way.
+    representative  the name of your country's leader.  Free.
+    password        your login password.  Free.
 
-  Passwords are stored securely (bcrypt hashed).  Choose a password
-  other players won't guess — country names are public.
+  Names have at most 19 characters: letters, digits and punctuation, but
+  no spaces.
+
+  A password has 8 to 64 characters and no spaces.  The server stores only
+  a bcrypt hash of it and leaves it out of its logs, so nobody can look it
+  up for you.  If you forget it, ask the deity for a new one.
+
+  In older versions of Empire the representative's name was the password.
+  Here the two are separate.
+
+  A deity can set another country's password:
+    change password <new-password> <country-number>
 
 EXAMPLE
-  change password hunter2   set new password
-  change name Atlantis      rename your country
+  change password correct-horse-battery
+  change country Atlantis
+  change representative Plato
 
 SEE ALSO
   nation  add

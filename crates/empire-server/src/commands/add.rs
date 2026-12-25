@@ -20,6 +20,7 @@
 
 use empire_db::nations;
 use empire_types::nation::{Nation, NatFlags, NatStatus};
+use crate::subs::nat_util::{name_problem, random_passwd};
 use super::ctx::CmdCtx;
 
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
@@ -38,11 +39,10 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     let status_char  = parts[3].trim().chars().next().unwrap_or(' ');
 
     // Validate name and representative lengths
-    if name_str.len() > 20 {
-        return "a Name too long (max 20 chars)\n".to_string();
-    }
-    if rep_str.len() > 20 {
-        return "a Representative too long (max 20 chars)\n".to_string();
+    for name in [name_str, rep_str] {
+        if let Some(problem) = name_problem(name) {
+            return format!("a {name}: {problem}\n");
+        }
     }
 
     // Parse target status
@@ -87,6 +87,14 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         Err(e) => return format!("a Database error: {e}\n"),
     };
 
+    // Players log in by name, so two countries can't share one.
+    match nations::natbyname(ctx.db, name_str).await {
+        Ok(Some(n)) if n.cnum != target_cnum =>
+            return format!("a Country #{} is already called '{}'\n", n.cnum, name_str),
+        Ok(_) => {}
+        Err(e) => return format!("a Database error: {e}\n"),
+    }
+
     let start_cash = ctx.config.game.start_cash;
 
     let mut nat = existing.unwrap_or_else(|| Nation {
@@ -122,15 +130,26 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
     nat.ycap         = 0;
     nat.xorg         = 0;
     nat.yorg         = 0;
-    nat.passwd_hash  = String::new();  // force password reset
 
     if let Err(e) = nations::put(ctx.db, &nat).await {
         return format!("a Database error saving nation: {e}\n");
     }
 
+    // The slot's old password goes with its old player.
+    if let Err(e) = nations::clear_passwd(ctx.db, target_cnum).await {
+        return format!("a Database error clearing the password: {e}\n");
+    }
+    let needs_password = matches!(new_status, NatStatus::Active | NatStatus::Deity)
+        && !ctx.config.server.allow_no_password;
+    let mut password_line = String::new();
+    if needs_password {
+        let password = random_passwd();
+        if let Err(e) = nations::set_passwd(ctx.db, target_cnum, &password).await {
+            return format!("a Database error setting the password: {e}\n");
+        }
+        password_line = format!("1 Password: {password}  (not shown again; the player can use 'change password')\n");
+    }
+
     let action = if new_status == NatStatus::Unused { "deleted" } else { "created" };
-    format!(
-        "1 Country {}, {}, {}.\n0 add\n",
-        target_cnum, name_str, action
-    )
+    format!("1 Country {target_cnum}, {name_str}, {action}.\n{password_line}0 add\n")
 }

@@ -79,6 +79,10 @@ pub struct ServerConfig {
     pub down_file: PathBuf,
     /// Telegram directory.
     pub tel_dir: PathBuf,
+    /// Let anyone into a country that has no password, with any password.
+    /// Only for a private test server.  false: such a country can't be
+    /// entered until the deity sets a password (see `info change`).
+    pub allow_no_password: bool,
 }
 
 /// Game-balance parameters.  ref: src/lib/global/constants.c, econfig-spec.h
@@ -271,6 +275,7 @@ impl Default for ServerConfig {
             motd_file: PathBuf::from("motd"),
             down_file: PathBuf::from("down"),
             tel_dir: PathBuf::from("tele"),
+            allow_no_password: false,
         }
     }
 }

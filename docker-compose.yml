@@ -19,6 +19,10 @@ services:
       - ${EMPIRE_DATA:-/srv/empire-data}:/srv/empire/data
     environment:
       RUST_LOG: "empire_server=info,empire_db=warn"
+      # Deity password for the first start; set it in .env or the shell, not
+      # here.  Left empty, the server writes one to deity-password in the data
+      # directory.
+      EMPIRE_DEITY_PASSWORD: ${EMPIRE_DEITY_PASSWORD:-}
       # World generation parameters (used only on first start when empire.db
       # does not yet exist).  Change before the very first `docker compose up`.
       NC: "6"    # number of continents = number of player slots

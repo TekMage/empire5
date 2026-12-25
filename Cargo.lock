@@ -407,6 +407,7 @@ name = "empire-server"
 version = "5.0.0-dev"
 dependencies = [
  "anyhow",
+ "bcrypt",
  "bytes",
  "chrono",
  "clap",

@@ -12,35 +12,40 @@
 //
 // Usage: change country <new-name>
 //        change representative <new-name>
+//        change password <new-password> [<country-number>]
 //
 // Changing the country name costs 10% of current cash for active nations.
-// Changing the representative name is always free.
-// Names may not be blank and are trimmed to 19 characters.
+// Changing the representative name or the password is always free.
+// Only a deity may give a country number.
+//
+// In 4.4.1 the representative name is the password, stored and logged as
+// plain text.  Here they are separate, and only a bcrypt hash is stored.
 
 use empire_db::nations;
 use empire_types::nation::NatStatus;
+use crate::subs::nat_util::name_problem;
 use super::ctx::CmdCtx;
 
-const MAX_NAME_LEN: usize = 19;
+const USAGE: &str = "a Usage: change country|representative <new-name>, or change password <new-password>\n";
 
 pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
-    let parts: Vec<&str> = args.splitn(2, ' ').collect();
-    if parts.len() < 2 {
-        return "a Usage: change country|representative <new-name>\n".to_string();
-    }
+    let Some((which, value)) = args.trim().split_once(' ') else {
+        return USAGE.to_string();
+    };
+    let which = which.to_lowercase();
+    let new_name = value.trim();
 
-    let which = parts[0].trim().to_lowercase();
-    let new_name = parts[1].trim();
-
-    if new_name.is_empty() {
-        return "a Name cannot be blank.\n".to_string();
+    if matches!(which.as_str(), "password" | "passwd" | "pass") {
+        return change_password(new_name, ctx).await;
     }
-    let new_name = &new_name[..new_name.len().min(MAX_NAME_LEN)];
+    if let Some(problem) = name_problem(new_name) {
+        return format!("a {problem}.\n");
+    }
 
     let mut nat = ctx.nat.clone();
 
     match which.as_str() {
-        "country" | "c" | "n" => {
+        "country" | "name" | "c" | "n" => {
             // For active nations, charge 10% of current money.
             let charge = if nat.status == NatStatus::Active && !ctx.is_deity && nat.money > 0 {
                 nat.money / 10
@@ -78,6 +83,36 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
             }
             format!("1 Representative name changed to '{}'.\n0 change\n", nat.representative)
         }
-        _ => "a Usage: change country|representative <new-name>\n".to_string(),
+        _ => USAGE.to_string(),
+    }
+}
+
+async fn change_password(value: &str, ctx: &CmdCtx<'_>) -> String {
+    let words: Vec<&str> = value.split_whitespace().collect();
+    let (password, cnum) = match words[..] {
+        [pw] => (pw, ctx.cnum),
+        [pw, who] if ctx.is_deity => match who.parse::<u8>() {
+            Ok(c) => (pw, c),
+            Err(_) => return format!("a '{who}' is not a country number\n"),
+        },
+        _ => return "a Usage: change password <new-password> (no spaces in the password)\n".to_string(),
+    };
+    if let Some(problem) = nations::passwd_problem(password) {
+        return format!("a {problem}.\n");
+    }
+    match nations::get_by_cnum(ctx.db, cnum).await {
+        Ok(Some(n)) if n.status == NatStatus::Visitor =>
+            return "a Visitors share one login without a password.\n".to_string(),
+        Ok(Some(n)) if n.status != NatStatus::Unused => {}
+        Ok(_) => return format!("a There is no country {cnum}\n"),
+        Err(e) => return format!("a DB error: {e}\n"),
+    }
+    if let Err(e) = nations::set_passwd(ctx.db, cnum, password).await {
+        return format!("a DB error: {e}\n");
+    }
+    if cnum == ctx.cnum {
+        "1 Password changed.\n0 change\n".to_string()
+    } else {
+        format!("1 Password of country {cnum} changed.\n0 change\n")
     }
 }

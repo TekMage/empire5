@@ -105,12 +105,40 @@ pub fn parse_nat_arg<'a>(arg: &str, nations: &'a [Nation]) -> Result<&'a Nation,
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
+/// Longest country or representative name.  ref: nat_cnam in nat.h
+pub const MAX_NAME_LEN: usize = 19;
+
+/// Why `name` can't be a country or representative name, or None if it is
+/// fine.  Stricter than check_nat_name() in natsub.c: plain ASCII, because
+/// reports cut names to a column width, and no spaces, because the login
+/// protocol splits its lines at them.
+pub fn name_problem(name: &str) -> Option<String> {
+    if name.is_empty() {
+        return Some("Name cannot be blank".to_string());
+    }
+    if name.len() > MAX_NAME_LEN {
+        return Some(format!("Name too long (max {MAX_NAME_LEN} characters)"));
+    }
+    if !name.bytes().all(|b| b.is_ascii_graphic()) {
+        return Some("Use only letters, digits and punctuation, no spaces".to_string());
+    }
+    None
+}
+
+/// A random password: about 69 bits, without look-alikes such as 0/O.
+pub fn random_passwd() -> String {
+    use rand::Rng;
+    const SET: &[u8] = b"abcdefghijkmnpqrstuvwxyz23456789";
+    let mut rng = rand::rngs::OsRng;
+    (0..14).map(|_| SET[rng.gen_range(0..SET.len())] as char).collect()
+}
+
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use empire_types::nation::{Nation, NatStatus, NatFlags};
 
-    fn make_nation(cnum: u8, name: &str) -> Nation {
+    pub(crate) fn make_nation(cnum: u8, name: &str) -> Nation {
         Nation {
             uid: cnum as i32, cnum, status: NatStatus::Active,
             flags: NatFlags::empty(),
@@ -176,5 +204,22 @@ mod tests {
     fn parse_nat_arg_ambiguous() {
         let nations = vec![make_nation(2, "Freedonia"), make_nation(3, "Freedom")];
         assert!(parse_nat_arg("Free", &nations).is_err());
+    }
+
+    #[test]
+    fn names_must_be_plain_and_short() {
+        for ok in ["1", "EvilEmpire", "New_York", "a-b.c"] {
+            assert!(name_problem(ok).is_none(), "{ok}");
+        }
+        for bad in ["", "two words", "caf\u{e9}", "tab\there", "12345678901234567890"] {
+            assert!(name_problem(bad).is_some(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn random_passwords_are_usable_and_differ() {
+        let (a, b) = (random_passwd(), random_passwd());
+        assert_ne!(a, b);
+        assert!(empire_db::nations::passwd_problem(&a).is_none());
     }
 }

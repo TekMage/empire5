@@ -9,13 +9,22 @@ DESCRIPTION
   (country 0) can use this command.
 
   <cnum>          - country number (1-99), or '?' to auto-assign
-  <name>          - country name (max 20 characters)
-  <representative>- player's representative name (max 20 chars)
+  <name>          - country name
+  <representative>- player's representative name
   <status>        - one of:
                      v  visitor    (read-only access)
                      p  player     (full play access)
                      g  god        (deity status)
                      d  delete     (mark slot unused)
+
+  Names have at most 19 characters: letters, digits and punctuation, but
+  no spaces.  Two countries can't have the same name.
+
+  A new player or deity gets a random password, shown once in the reply.
+  Pass it on to the player, who can replace it with 'change password'.
+  Servers with allow_no_password switched on don't create passwords.
+
+  Resetting a country also removes its old password.
 
   New nations start with no territory.  Use the world generator or
   manual sector assignment to give them starting land.

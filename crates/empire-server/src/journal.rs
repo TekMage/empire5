@@ -131,3 +131,65 @@ fn timestamp_str() -> String {
         .unwrap_or_else(|| Utc::now());
     dt.format("%a %b %e %T %Y").to_string()
 }
+
+const REDACTED: &str = "********";
+
+/// A login line as it may be logged: without the password.
+pub fn redact_login(line: &str) -> String {
+    let mut words = line.splitn(4, ' ');
+    let cmd = words.next().unwrap_or("");
+    let keep = match cmd.to_lowercase().as_str() {
+        "pass" => 1, // pass <password>
+        "play" => 3, // play <user> <country> <password>
+        _ => return line.to_string(),
+    };
+    redact_after(line, keep)
+}
+
+/// A game command as it may be logged: `change password` without the
+/// password.  The command may be shortened, see resolve_command().
+pub fn redact_command(line: &str) -> String {
+    let mut words = line.split_whitespace();
+    let cmd = words.next().unwrap_or("").to_lowercase();
+    let what = words.next().unwrap_or("").to_lowercase();
+    if cmd.starts_with("ch") && "change".starts_with(&cmd) && what.starts_with("pa") {
+        return format!("{cmd} {what} {REDACTED}");
+    }
+    line.to_string()
+}
+
+fn redact_after(line: &str, keep: usize) -> String {
+    let words: Vec<&str> = line.split(' ').collect();
+    if words.len() <= keep {
+        return line.to_string();
+    }
+    format!("{} {REDACTED}", words[..keep].join(" "))
+}
+
+#[cfg(test)]
+mod redact_tests {
+    use super::*;
+
+    #[test]
+    fn login_passwords_are_not_logged() {
+        assert_eq!(redact_login("pass hunter22"), "pass ********");
+        assert_eq!(redact_login("PASS hunter22"), "PASS ********");
+        assert_eq!(redact_login("play me Atlantis hunter22"), "play me Atlantis ********");
+        for l in ["play", "play me Atlantis", "user me", "coun Atlantis", "pass"] {
+            assert_eq!(redact_login(l), l);
+        }
+        for l in ["play  me Atlantis hunter22", "play me  hunter22", "pass  hunter22"] {
+            assert!(!redact_login(l).contains("hunter22"), "{l}");
+        }
+    }
+
+    #[test]
+    fn new_passwords_are_not_logged() {
+        for l in ["change password hunter22", "chan pass hunter22", "CHANGE  Password  hunter22 3", "chang pa hunter22"] {
+            assert!(!redact_command(l).contains("hunter22"), "{l}");
+        }
+        for l in ["change country Atlantis", "chat pass", "sect #1 ?eff>50"] {
+            assert_eq!(redact_command(l), l);
+        }
+    }
+}

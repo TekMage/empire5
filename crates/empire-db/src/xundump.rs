@@ -309,7 +309,11 @@ pub async fn load(db: &Db, input: &str) -> Result<usize, Box<dyn std::error::Err
             for row in &rows {
                 let n = row_to_nation(row)?;
                 crate::nations::put(db, &n).await?;
-                // put() leaves BTUs alone on an existing row.
+                // put() leaves BTUs and the password alone on an existing row.
+                // Only backups carry the password hash; see xdump::Access.
+                if row.contains_key("passwd_hash") {
+                    crate::nations::set_passwd_hash(db, n.cnum, &n.passwd_hash).await?;
+                }
                 crate::nations::set_btu(db, n.cnum, n.btu, n.btu_tick).await?;
                 crate::nations::set_timeused(db, n.cnum, n.timeused).await?;
             }
@@ -379,7 +383,7 @@ mod tests {
         nations::put(&db, &orig).await.unwrap();
 
         let all = nations::get_all(&db).await.unwrap();
-        let dump = xdump::dump_nations(&all, 1234);
+        let dump = xdump::dump_nations(&all, 1234, xdump::Access::Backup);
 
         // clear and reload
         let db2 = test_db().await;
@@ -398,6 +402,21 @@ mod tests {
         assert_eq!(restored.news_time, 1_700_000_123);
         assert_eq!(restored.btu, 321);
         assert_eq!(restored.timeused, 4321);
+    }
+
+    #[tokio::test]
+    async fn only_a_backup_restores_passwords() {
+        let db = test_db().await;
+        nations::put(&db, &Nation { passwd_hash: "old".into(), ..sample_nation() }).await.unwrap();
+        let all = nations::get_all(&db).await.unwrap();
+        let backup = xdump::dump_nations(&all, 1234, xdump::Access::Backup);
+        let deity = xdump::dump_nations(&all, 1234, xdump::Access::Deity);
+        nations::set_passwd_hash(&db, 1, "new").await.unwrap();
+
+        load(&db, &deity).await.unwrap();
+        assert_eq!(nations::get(&db, 1).await.unwrap().unwrap().passwd_hash, "new");
+        load(&db, &backup).await.unwrap();
+        assert_eq!(nations::get(&db, 1).await.unwrap().unwrap().passwd_hash, "old");
     }
 
     #[tokio::test]
@@ -420,7 +439,7 @@ mod tests {
         sectors::put(&db, &s).await.unwrap();
 
         let dump = xdump::dump_sectors(
-            &[sectors::get(&db, 0).await.unwrap().unwrap()], 1234);
+            &[sectors::get(&db, 0).await.unwrap().unwrap()], 1234, xdump::Access::Backup);
 
         let db2 = test_db().await;
         assert_eq!(load(&db2, &dump).await.unwrap(), 1);

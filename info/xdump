@@ -1,32 +1,44 @@
 XDUMP
-  Export raw game data tables in structured text format.
+  Export game data in a form that programs can read.
 
 SYNTAX
-  xdump <table> [<uid-range>]
+  xdump <table> [*|#<number>] [?<condition>...]
 
 DESCRIPTION
-  Dumps internal game data tables for use by external tools.
-  Unlike 'dump', xdump can export any table and is designed for
-  importing/exporting full world state.
+  Prints records as plain tables, one line for each record, for graphical
+  clients, scripts and bots.  Each table starts with a line that names
+  its columns.
 
-  Common tables:
-    sect    - all sectors
-    nat     - nations
-    ship    - ships
-    land    - land units
-    plane   - planes
-    version - server version and configuration constants
+  Tables:
+    nat     countries
+    sect    sectors
+    ship    ships
+    plane   planes
+    land    land units
+    nuke    nuclear weapons
 
-  Output is column-separated with a header row naming each field.
-  Deities can dump all countries' data.  Players see only their own.
+  '*' means every record and is the default.  '#<number>' picks one ship,
+  plane, land unit or nuclear weapon by its number.
 
-  The companion command 'xundump' reads this format back in.
+  You see only what belongs to you: your own country, sectors, ships,
+  planes, land units and nuclear weapons.  Coordinates are relative to
+  your capital, as in every other command.  Conditions work on the values
+  you are shown.
+
+  A few columns are only for deities, because they would tell you things
+  you can't know: a sector's number, loyalty and mines, a country's true
+  origin, and where and by whom a ship was built.  You can't use them in
+  conditions either.
+
+  Your country must be active to use xdump.  Deities see every country's
+  records with true coordinates.  Nobody sees passwords.
 
 EXAMPLE
-  xdump sect                dump all sector data
-  xdump nat                 dump all nation data
-  xdump ship                dump all ship data
-  xdump version             dump server configuration
+  xdump sect *              all your sectors
+  xdump sect * ?eff<100     your sectors that are still being built
+  xdump ship *              all your ships
+  xdump ship #12            ship 12, if it is yours
+  xdump nat *               your country
 
 SEE ALSO
   dump  census  ship  nation

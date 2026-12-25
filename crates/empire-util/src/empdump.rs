@@ -80,27 +80,27 @@ async fn main() -> Result<()> {
 
     if want("nation") {
         let rows = nations::get_all(&db).await.context("loading nations")?;
-        print!("{}", empire_db::xdump::dump_nations(&rows, ts));
+        print!("{}", empire_db::xdump::dump_nations(&rows, ts, empire_db::xdump::Access::Backup));
     }
     if want("sector") {
         let rows = sectors::get_all(&db).await.context("loading sectors")?;
-        print!("{}", empire_db::xdump::dump_sectors(&rows, ts));
+        print!("{}", empire_db::xdump::dump_sectors(&rows, ts, empire_db::xdump::Access::Backup));
     }
     if want("ship") {
         let rows = ships::get_all(&db).await.context("loading ships")?;
-        print!("{}", empire_db::xdump::dump_ships(&rows, ts));
+        print!("{}", empire_db::xdump::dump_ships(&rows, ts, empire_db::xdump::Access::Backup));
     }
     if want("plane") {
         let rows = planes::get_all(&db).await.context("loading planes")?;
-        print!("{}", empire_db::xdump::dump_planes(&rows, ts));
+        print!("{}", empire_db::xdump::dump_planes(&rows, ts, empire_db::xdump::Access::Backup));
     }
     if want("land") {
         let rows = land_units::get_all(&db).await.context("loading land units")?;
-        print!("{}", empire_db::xdump::dump_land_units(&rows, ts));
+        print!("{}", empire_db::xdump::dump_land_units(&rows, ts, empire_db::xdump::Access::Backup));
     }
     if want("nuke") {
         let rows = nukes::get_all(&db).await.context("loading nukes")?;
-        print!("{}", empire_db::xdump::dump_nukes(&rows, ts));
+        print!("{}", empire_db::xdump::dump_nukes(&rows, ts, empire_db::xdump::Access::Backup));
     }
 
     Ok(())
