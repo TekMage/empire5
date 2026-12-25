@@ -96,8 +96,8 @@ WORLD GENERATION PARAMETERS (fairland)
     - Higher min (iron) deposits = faster LCM production chain
     - Moderate gold (dust) = sustainable tech without trivial advancement
 
-EXAMPLE: running TekBot as a standard game
-  The docker/empire.toml on TekBot already uses etu=60.
+EXAMPLE: running a standard game
+  docker/empire.toml already uses etu=60.
   Merge the [rates] section from configs/standard.toml into it to get
   the proper scaled obrate.  Or override just the rates you want:
 

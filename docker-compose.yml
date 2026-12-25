@@ -7,16 +7,17 @@ services:
   empire:
     build: .
     image: empire5:latest
-    container_name: tekbot
+    container_name: ${EMPIRE_CONTAINER:-empire5}
     ports:
       - "6665:6665"
     volumes:
-      # Game data lives on an SSD, outside Docker's own data root (which is on
-      # TekBot's spinning 4TB disk).  SQLite syncs on every commit, and on the
-      # busy HDD an update took ~10 min instead of ~2.  Override the host path
-      # with EMPIRE_DATA (in .env or the shell) when moving it to another disk;
-      # the directory must be owned by uid 10001.
+      # Keep the game data on an SSD: SQLite syncs on every commit, and on a
+      # busy hard disk an update took 10 minutes instead of seconds.  Set the
+      # host path with EMPIRE_DATA (in .env or the shell); the directory must
+      # be owned by uid 10001.
       - ${EMPIRE_DATA:-/srv/empire-data}:/srv/empire/data
+      # The config, so a server can have its own without a new image.
+      - ${EMPIRE_CONFIG:-./docker/empire.toml}:/srv/empire/empire.toml:ro
     environment:
       RUST_LOG: "empire_server=info,empire_db=warn"
       # Deity password for the first start; set it in .env or the shell, not
@@ -43,10 +44,3 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
-
-# The former data volume, kept unused as a fallback copy since the move to
-# /srv/empire-data on 2026-12-18.  To roll back, mount it again in place of
-# the bind mount above.
-volumes:
-  empire-data:
-    name: tekbot-empire-data

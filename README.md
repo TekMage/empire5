@@ -22,9 +22,9 @@ Empire is a text-based multiplayer strategy wargame dating to 1986. Players conn
 
 ## Current Status: Feature-Complete? No — Audited Beta
 
-All major game systems work, and a live server runs an active 6-player game
-world. The original Empire C
-client connects and plays against the Rust server without modification.
+All major game systems work, and a live server runs a 6-player game.
+The original Empire C client connects and plays against the Rust server without
+modification.
 
 The command surface, however, is **not** complete. A machine-generated audit
 (`scripts/parity_audit.py`) compares the reference command table
@@ -92,7 +92,7 @@ the 97 unported ones rather than an oversight in the docs.
 | `info` | ✅ 85 help pages covering every implemented command |
 | `xdump` | ✅ Structured data export (nations, sectors, relations, ships, planes, units) |
 | `version` | ✅ Server version, world dimensions, ETU |
-| Docker deployment | ✅ Multi-stage Dockerfile, named volume, container running on TekBot |
+| Docker deployment | ✅ Multi-stage Dockerfile, data on a host directory |
 | SQLite durability | ✅ WAL mode + `synchronous=Full` — survives container kill |
 
 ---
@@ -104,11 +104,11 @@ empire5/
 ├── README.md                  ← this file
 ├── Cargo.toml                 ← workspace manifest
 ├── Dockerfile                 ← multi-stage build (rust:1.87-slim → debian:bookworm-slim)
-├── docker-compose.yml         ← TekBot deployment (container: tekbot, port 6665)
+├── docker-compose.yml         ← container setup (port 6665)
 ├── config/
 │   └── empire.toml            ← default server configuration
 ├── docker/
-│   ├── empire.toml            ← TekBot production config (96×64 world)
+│   ├── empire.toml            ← config for the container
 │   └── entrypoint.sh          ← container startup script
 ├── info/                      ← 76 official Empire help pages
 ├── migrations/                ← top-level SQLite migration scripts
@@ -256,11 +256,11 @@ Core commands (port of `src/lib/commands/`, 151 C files):
 
 ### Phase 7 — Docker Deployment ✅
 - [x] Multi-stage `Dockerfile` (rust:1.96-slim-trixie builder → debian:trixie-slim runtime, non-root `empire` uid 10001)
-- [x] `docker-compose.yml` with named volume `tekbot-empire-data` at `/srv/empire/data`
+- [x] `docker-compose.yml` with the game data at `/srv/empire/data`
 - [x] `docker/empire.toml` — production config: 96×64 world, 6 nations, 60 ETU
 - [x] `docker/entrypoint.sh` — auto-runs world gen on first start, then starts server
 - [x] `scripts/bootstrap_world.py` — runs the generated `newcap_script` as deity over the wire protocol and verifies every nation can log in
-- [x] Live deployment on TekBot (port 6665), 6 player nations with capitals placed
+- [x] Live deployment with 6 player nations
 - [x] 85 official Wolfpack Empire info pages installed in `info/`
 
 ### Phase 8 — Open Items
@@ -377,66 +377,62 @@ docker-compose logs -f
 ../empire4.4.1/src/client/empire -s localhost:6665 <country> <password>
 ```
 
-### Build and deploy to TekBot
+### Deploying to a server
 
-TekBot is x86_64; a development Mac is usually arm64.  Building locally and
-piping the image over with `docker save | ssh docker load` therefore means a
-Rust release compile under QEMU emulation, so build **on the host** instead —
-the layer cache makes repeat builds take seconds:
+Build on the server itself when its processor differs from yours (an arm64 Mac
+and an x86_64 server, say); building the Rust release under emulation is slow.
 
 ```bash
-# One-time on the host
-git clone https://github.com/TekMage/empire5.git ~/empire5-build
-
-# Every deploy
-ssh your-server 'bash -s' <<'REMOTE'
-set -e
-cd ~/empire5-build && git pull --ff-only origin main
-docker build -t empire5:improve .          # cached layers, so this is quick
-docker tag  empire5:improve empire5:latest # compose uses image empire5:latest
-docker compose up -d
-REMOTE
+git clone <this repository> empire5-build && cd empire5-build
+docker build -t empire5:latest .    # repeat builds are quick, layers are cached
+docker compose up -d --no-build
 ```
 
-`docker compose up -d` only regenerates the world when `empire.db` is absent,
-so an existing game keeps its state.  To start a *new* world, archive the old
-one inside the volume first (the entrypoint generates a fresh map when it finds
-no database) — and move the `-wal`/`-shm` files too, since a stale WAL left
-beside a new `empire.db` would be replayed against it:
+Settings that differ from server to server go in a `.env` file beside
+`docker-compose.yml`:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `EMPIRE_DATA` | `/srv/empire-data` | Where the game data lives; an SSD makes updates much faster |
+| `EMPIRE_CONFIG` | `./docker/empire.toml` | The server's config file |
+| `EMPIRE_CONTAINER` | `empire5` | Container name |
+| `EMPIRE_DEITY_PASSWORD` | none | Password for the deity, used only while it has none |
+
+A restart starts the update timer again, so deploy just after an update.
+
+### Starting a new world
+
+The server generates a world only when it finds no `empire.db`, so a restart
+keeps the game.  To start over, stop the server and move the old files away,
+all of them: a leftover `-wal` file would be replayed into the new world.
 
 ```bash
-V=/mnt/4TB/var-lib-docker/volumes/tekbot-empire-data/_data
-sudo tar -C $V -cf ~/empire-backup-$(date +%Y%m%d).tar .   # full rollback copy
-sudo mv $V/empire.db     $V/empire.db.bak-$(date +%Y%m%d)
-sudo mv $V/empire.db-wal $V/empire.db-wal.bak-$(date +%Y%m%d)
-sudo mv $V/empire.db-shm $V/empire.db-shm.bak-$(date +%Y%m%d)
-sudo mv $V/journal       $V/journal.bak-$(date +%Y%m%d)
-sudo mv $V/tele          $V/tele.bak-$(date +%Y%m%d)
+docker compose stop
+D=/srv/empire-data; B=$D/old-$(date +%Y%m%d); mkdir $B
+mv $D/empire.db* $D/journal $D/tele $B/
+docker compose up -d --no-build
 ```
 
-World generation writes `newcap_script`, but creating the nations is a deity's
-job and has to happen over a live connection — `scripts/bootstrap_world.py`
-does it and then logs into every nation to prove the world is playable:
+World generation writes `newcap_script`.  `scripts/bootstrap_world.py` runs it
+as the deity to create the countries, then logs in to each one to prove the
+world is playable:
 
 ```bash
-ssh your-server \
-  'sudo cat /mnt/4TB/var-lib-docker/volumes/tekbot-empire-data/_data/newcap_script' \
-  > /tmp/newcap_script
-python3 scripts/bootstrap_world.py --host your-server \
-  --script /tmp/newcap_script   # asks for the deity password
+python3 scripts/bootstrap_world.py --script $D/newcap_script \
+  --deity-password-file $D/deity-password
 ```
 
-Re-running it is refused by design: `add` resets a nation (capital, money and
-password included), so the script stops rather than clobbering a live world.
+It refuses to run on a world that already has countries, because `add` resets
+a country: capital, money and password included.
 
-### Data volume
+### Game data
 
-All game state lives in the named Docker volume `tekbot-empire-data` mounted at `/srv/empire/data/`:
+Everything lives in `EMPIRE_DATA`, mounted at `/srv/empire/data`:
 - `empire.db` — SQLite game database (WAL mode, `synchronous=Full`)
 - `empire.db-shm` / `empire.db-wal` — WAL files (always copy all three together)
-- `info/` — help pages
 - `journal` — server activity log
 - `newcap_script` — deity setup commands generated by world gen
+- `deity-password` — only if the server had to make one up; delete it after reading
 
 ---
 

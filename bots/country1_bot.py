@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hourly autopilot for country 1 on TekBot.
+"""Hourly autopilot for country 1.
 
 Runs standalone (stdlib only, no deps) against the raw Empire wire protocol
 -- no C client, no TTY, so it works fine from cron. Scope is deliberately
@@ -10,7 +10,7 @@ from maxed-out old-island sectors to the second island via a dedicated
 cargo ship (see ferry_civs()). No designation heuristics, no combat --
 those stay manual/periodic-review territory.
 
-Meant to be invoked hourly via cron on the TekBot host itself, talking to
+Meant to be invoked hourly via cron on the game server itself, talking to
 127.0.0.1:6665 (the published container port). Logs every action taken to
 a local file so a human (or a future Claude session) can review what
 happened between check-ins.
