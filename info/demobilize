@@ -3,7 +3,10 @@ DEMOBILIZE
 
 SYNTAX
   demobilize <sects> <amount> [reserve|civ]
-  demo       <sects> <amount> [reserve|civ]
+  dem        <sects> <amount> [reserve|civ]
+
+  Like every command, it can be shortened to any prefix that fits no
+  other command: "dem", "demo", "demob" all work ("de" is ambiguous).
 
 DESCRIPTION
   Converts sector military into civilians. Costs $5 per troop.
@@ -37,6 +40,8 @@ EXAMPLE
   demobilize 1,-3 100       100 mil -> civs at 1,-3, +100 reserve, cost $500
   demobilize * -10          keep 10 mil each sector, rest -> civs + reserve
   demobilize 0,0 50 civ     convert 50 mil to civilians only, no reserve
+  dem #6 100 civ            in realm 6: up to 100 mil per sector -> civs
+                            (sectors with 100 or fewer are emptied)
   demo * 200                shorthand alias
 
 SEE ALSO

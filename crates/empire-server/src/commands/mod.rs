@@ -108,12 +108,137 @@ use empire_config::Config;
 
 /// Dispatch a command line to the appropriate handler.
 /// Loads the issuing nation from DB and builds a `CmdCtx` once per command.
+/// Every command's names, as the dispatcher below spells them: the full
+/// name first, then any abbreviations.  Used to resolve other prefixes.
+/// Keep in step with `dispatch`.
+const COMMAND_NAMES: &[&[&str]] = &[
+    &["version", "vers"],
+    &["info"],
+    &["echo"],
+    &["xdump"],
+    &["dump"],
+    &["sdump"],
+    &["ldump"],
+    &["pdump"],
+    &["census", "cens"],
+    &["stop"],
+    &["start", "star"],
+    &["nation", "nati"],
+    &["map"],
+    &["bmap"],
+    &["smap", "sector", "sect"],
+    &["designate", "desi", "des"],
+    &["threshold", "thre", "thresh"],
+    &["relations", "rela"],
+    &["declare", "decl"],
+    &["add"],
+    &["capital", "capi"],
+    &["toggle", "togg"],
+    &["newcap"],
+    &["give"],
+    &["enable", "enab"],
+    &["disable", "disa"],
+    &["shutdown", "shut"],
+    &["distribute", "dist"],
+    &["deliver", "deli"],
+    &["show"],
+    &["power", "powe"],
+    &["build", "buil"],
+    &["march"],
+    &["navigate", "nav"],
+    &["attack", "atta"],
+    &["board", "boar"],
+    &["bomb"],
+    &["fire"],
+    &["torpedo", "torp"],
+    &["fly"],
+    &["wingadd", "wing"],
+    &["fleetadd", "fleet"],
+    &["army", "armyadd"],
+    &["launch", "lnch"],
+    &["satellite", "sat"],
+    &["recon"],
+    &["sweep"],
+    &["mission", "miss"],
+    &["sell"],
+    &["buy"],
+    &["trade", "trad"],
+    &["loan"],
+    &["explore", "expl"],
+    &["move", "mov"],
+    &["improve", "impr"],
+    &["realm", "real"],
+    &["report", "repo"],
+    &["resource", "reso"],
+    &["commodity", "comm"],
+    &["change", "chan"],
+    &["force", "forc"],
+    &["update", "upda"],
+    &["telegram", "tele"],
+    &["read", "rea"],
+    &["announce", "anno"],
+    &["pray"],
+    &["ship", "shp"],
+    &["plane", "pln"],
+    &["land", "lnd"],
+    &["load"],
+    &["unload", "unlo"],
+    &["lload"],
+    &["mine"],
+    &["lmine"],
+    &["drop"],
+    &["paradrop"],
+    &["work"],
+    &["supply"],
+    &["lunload"],
+    &["tend"],
+    &["enlist", "enli"],
+    &["demobilize", "demo"],
+    &["labor", "labo"],
+    &["assault", "assa"],
+    &["execute", "exec"],
+    &["news"],
+    &["name"],
+    &["production", "prod"],
+    &["budget", "budg"],
+    &["radar", "rada"],
+    &["lradar"],
+    &["sradar"],
+    &["look", "lookout"],
+    &["llook", "llookout"],
+    &["sonar", "sona"],
+    &["scrap"],
+    &["scuttle"],
+];
+
+/// Resolve what the player typed to a name `dispatch` knows.  An exact
+/// name or listed abbreviation is used as is; otherwise any prefix that
+/// fits exactly one command means that command ("dem" -> "demobilize").
+/// ref: comtch() / stmtch() in 4.4.1, which match unique prefixes.
+fn resolve_command(typed: &str) -> Result<String, String> {
+    if typed.is_empty() || COMMAND_NAMES.iter().any(|a| a.contains(&typed)) {
+        return Ok(typed.to_string());
+    }
+    let hits: Vec<&str> = COMMAND_NAMES.iter()
+        .filter(|a| a.iter().any(|n| n.starts_with(typed)))
+        .map(|a| a[0])
+        .collect();
+    match hits.as_slice() {
+        [one] => Ok(one.to_string()),
+        [] => Err(format!("Unknown command: {typed}")),
+        many => Err(format!("Ambiguous command: {typed} (could be {})", many.join(", "))),
+    }
+}
+
 pub async fn dispatch(
     line: &str, cnum: u8, state: &GameState, cfg: &Config,
     asker: Option<&dyn ctx::Asker>,
 ) -> String {
     let parts: Vec<&str> = line.splitn(2, ' ').collect();
-    let cmd  = parts[0].to_lowercase();
+    let cmd = match resolve_command(&parts[0].to_lowercase()) {
+        Ok(c) => c,
+        Err(msg) => return response(code::BADCMD, &msg),
+    };
     let args = parts.get(1).copied().unwrap_or("");
 
     // Load nation record — required for coordinate transforms and identity checks
@@ -250,4 +375,44 @@ pub async fn dispatch(
 
 fn echo_cmd(args: &str) -> String {
     format!("{} {args}\n{} echo\n", code::INIT, code::DATA)
+}
+
+#[cfg(test)]
+mod resolve_tests {
+    use super::{resolve_command, COMMAND_NAMES};
+
+    #[test]
+    fn unique_prefixes_resolve() {
+        assert_eq!(resolve_command("dem").unwrap(), "demobilize");
+        assert_eq!(resolve_command("demob").unwrap(), "demobilize");
+        assert_eq!(resolve_command("para").unwrap(), "paradrop");
+        // Listed names and abbreviations are kept exactly as typed.
+        assert_eq!(resolve_command("demo").unwrap(), "demo");
+        assert_eq!(resolve_command("des").unwrap(), "des");
+        assert_eq!(resolve_command("nav").unwrap(), "nav");
+    }
+
+    #[test]
+    fn ambiguous_and_unknown_prefixes_are_refused() {
+        let e = resolve_command("de").unwrap_err();
+        assert!(e.starts_with("Ambiguous command: de"), "{e}");
+        assert!(e.contains("demobilize") && e.contains("designate"), "{e}");
+        assert_eq!(resolve_command("zzz").unwrap_err(), "Unknown command: zzz");
+    }
+
+    /// Every name the dispatcher matches must be in COMMAND_NAMES, or
+    /// abbreviations of a new command won't resolve.
+    #[test]
+    fn table_covers_every_dispatch_arm() {
+        let src = include_str!("mod.rs");
+        let start = src.find("    match cmd.as_str() {").unwrap();
+        let end = src[start..].find("        _ => response(code::BADCMD").unwrap() + start;
+        for line in src[start..end].lines() {
+            let Some((pat, _)) = line.split_once("=>") else { continue };
+            for name in pat.split('|').map(|n| n.trim().trim_matches('"')).filter(|n| !n.is_empty()) {
+                assert!(COMMAND_NAMES.iter().any(|a| a.contains(&name)),
+                    "dispatch arm {name:?} missing from COMMAND_NAMES");
+            }
+        }
+    }
 }
