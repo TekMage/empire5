@@ -451,7 +451,7 @@ impl World {
                 if vict != ctx.cnum && vict != 0 {
                     let _ = news::add_news(ctx.db, ctx.cnum, NewsVerb::SctShell as u8, vict, 1).await;
                     let body = format!("Country #{} shelled sector {} for {dam} damage.",
-                        ctx.cnum, xy_for(ctx, vict, s.x, s.y).await);
+                        ctx.cnum, ctx.xy_for(vict, s.x, s.y).await);
                     let _ = telegrams::send(ctx.db, vict, 0, telegrams::TEL_NORM, &body).await;
                 }
             }
@@ -596,7 +596,7 @@ impl World {
                     }
                     if vict != 0 {
                         let body = format!("Return fire hit {name} in {} for {dam} damage.",
-                            xy_for(ctx, vict, s.x, s.y).await);
+                            ctx.xy_for(vict, s.x, s.y).await);
                         let _ = telegrams::send(ctx.db, vict, 0, telegrams::TEL_NORM, &body).await;
                     }
                 }
@@ -610,7 +610,7 @@ impl World {
                         "1 Return fire hit sector {} for {dam} damage\n", ctx.format_xy(x, y)));
                     if vict != 0 {
                         let body = format!("Return fire hit sector {} for {dam} damage.",
-                            xy_for(ctx, vict, x, y).await);
+                            ctx.xy_for(vict, x, y).await);
                         let _ = telegrams::send(ctx.db, vict, 0, telegrams::TEL_NORM, &body).await;
                     }
                 }
@@ -654,13 +654,4 @@ fn fort_shot(s: &mut Sector, rng: &mut impl Rng) -> i32 {
     let dam = fortgun_damage(s.effic, s.items.get(Item::Gun) as i32, rng);
     s.items.add(Item::Shell, -1);
     dam
-}
-
-/// Coordinates as `cnum` sees them (relative to their capital), for
-/// telegrams sent to another nation.
-async fn xy_for(ctx: &CmdCtx<'_>, cnum: u8, x: Coord, y: Coord) -> String {
-    match nations::get_by_cnum(ctx.db, cnum).await {
-        Ok(Some(n)) => crate::subs::geo::format_xy(&n, x, y, ctx.world_x, ctx.world_y),
-        _ => format!("{x},{y}"),
-    }
 }

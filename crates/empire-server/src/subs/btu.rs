@@ -122,28 +122,19 @@ pub async fn grant_all(db: &Db, cfg: &Config) -> DbResult<()> {
     Ok(())
 }
 
-/// What a command costs in BTUs, by the name typed (aliases included).
+/// What a command costs in BTUs, by its full name: resolve what the
+/// player typed first, or an unusual abbreviation would be free.
 /// The 4.4.1 costs from player_coms[]; commands not listed are free.
 pub fn btu_cost(cmd: &str) -> i32 {
     match cmd {
-        // 1 BTU
-        "budget" | "budg" | "build" | "buil" | "buy" | "deliver" | "deli"
-        | "demobilize" | "demo" | "labor" | "labo" | "designate" | "desi" | "des"
-        | "distribute" | "dist" | "drop" | "explore" | "expl" | "fire"
-        | "improve" | "impr" | "lload" | "llook" | "llookout" | "load"
-        | "look" | "lookout" | "lradar" | "lunload" | "march" | "move" | "mov"
-        | "navigate" | "nav" | "radar" | "rada" | "sradar" | "satellite" | "sat"
-        | "sell" | "sonar" | "sona" | "start" | "star" | "stop" | "supply"
-        | "tend" | "threshold" | "thre" | "thresh" | "trade" | "trad"
-        | "unload" | "unlo" | "work" | "loan" => 1,
-        // 2 BTUs
-        "bomb" | "declare" | "decl" | "enlist" | "enli" | "fly" | "lmine"
-        | "mine" | "mission" | "miss" | "scrap" => 2,
-        // 3 BTUs
-        "assault" | "assa" | "attack" | "atta" | "board" | "boar"
-        | "launch" | "lnch" | "paradrop" | "recon" | "sweep"
-        | "torpedo" | "torp" => 3,
-        // 5 BTUs
+        "budget" | "build" | "buy" | "deliver" | "demobilize" | "labor" | "designate"
+        | "distribute" | "drop" | "explore" | "fire" | "improve" | "lload" | "llook"
+        | "load" | "look" | "lradar" | "lunload" | "march" | "move" | "navigate"
+        | "radar" | "sradar" | "satellite" | "sell" | "sonar" | "start" | "stop"
+        | "supply" | "tend" | "threshold" | "trade" | "unload" | "work" | "loan" => 1,
+        "bomb" | "declare" | "enlist" | "fly" | "lmine" | "mine" | "mission" | "scrap" => 2,
+        "assault" | "attack" | "board" | "launch" | "paradrop" | "recon" | "sweep"
+        | "torpedo" => 3,
         "scuttle" => 5,
         _ => 0,
     }
@@ -268,7 +259,7 @@ mod tests {
     #[test]
     fn costs_and_usage() {
         assert_eq!(btu_cost("paradrop"), 3);
-        assert_eq!(btu_cost("des"), 1);
+        assert_eq!(btu_cost("designate"), 1);
         assert_eq!(btu_cost("scuttle"), 5);
         assert_eq!(btu_cost("map"), 0);
         assert!(is_usage("a Usage: paradrop <planes> <escorts> <ap-sect> <path|dest>\n"));

@@ -117,6 +117,15 @@ impl<'a> CmdCtx<'a> {
         geo::format_xy(&self.nat, x, y, self.world_x, self.world_y)
     }
 
+    /// The same place as country `cnum` sees it, for telling others.
+    /// Never give a player anybody else's coordinates, nor the map's own.
+    pub async fn xy_for(&self, cnum: u8, x: Coord, y: Coord) -> String {
+        match empire_db::nations::get_by_cnum(self.db, cnum).await {
+            Ok(Some(n)) => geo::format_xy(&n, x, y, self.world_x, self.world_y),
+            _ => "?,?".to_string(),
+        }
+    }
+
     /// Convert player-relative x to absolute.
     pub fn x_abs(&self, rel_x: Coord) -> Coord {
         geo::x_abs(&self.nat, rel_x, self.world_x)

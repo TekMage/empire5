@@ -52,15 +52,14 @@ pub async fn run(args: &str, ctx: &CmdCtx<'_>) -> String {
         let total = lot.amount as f64 * lot.price;
         let own_marker = if lot.seller == ctx.cnum { " *" } else { "  " };
         out.push_str(&format!(
-            "1{own_marker}{:2}  {:<6}  {:<27}  {:5}    {:8.2}  {:9.2}  {},{}\n",
+            "1{own_marker}{:2}  {:<6}  {:<27}  {:5}    {:8.2}  {:9.2}  {}\n",
             lot.uid,
             &seller_name[..seller_name.len().min(6)],
             lot.item.name(),
             lot.amount,
             lot.price,
             total,
-            lot.from_x,
-            lot.from_y,
+            ctx.format_xy(lot.from_x, lot.from_y),
         ));
     }
 

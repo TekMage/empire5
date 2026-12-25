@@ -656,7 +656,7 @@ where
             }
 
             _ => {
-                if matches!(cmd_name.to_lowercase().as_str(), "execute" | "exec")
+                if crate::commands::resolve_command(&cmd_name.to_lowercase()) == Ok("execute")
                     && line.split_whitespace().nth(1).is_some()
                 {
                     executing = true;
@@ -825,7 +825,9 @@ async fn run_command(
     asker: Option<&dyn crate::commands::ctx::Asker>,
 ) -> String {
     use crate::subs::btu;
-    let cost = btu::btu_cost(&cmd_name.to_lowercase());
+    // The price goes with the command, however it was abbreviated.
+    let name = crate::commands::resolve_command(&cmd_name.to_lowercase()).unwrap_or("");
+    let cost = btu::btu_cost(name);
     match btu::grant_btus(&gs.db, config, cnum).await {
         Ok(Some(nat)) if cost > 0 && nat.btu < cost && !nat.is_deity() => {
             return protocol::data_line("You don't have the BTUs, bozo");
@@ -967,5 +969,23 @@ mod login_tests {
         assert!(s.sessions.is_playing(1, "Session-9"));
         s.talk(&["coun Red", "pass secret-word", "kill"]).await;
         assert!(!s.sessions.is_playing(1, "Session-9"));
+    }
+
+    /// `navigat` means `navigate`, and costs what it costs.
+    #[tokio::test]
+    async fn abbreviations_are_not_free() {
+        let s = server("btu", false).await;
+        let gs = s.state.read().await;
+        let btus = || async { nations::get_by_cnum(&gs.db, 1).await.unwrap().unwrap().btu };
+        let now = unix_now();
+        nations::set_btu(&gs.db, 1, 10, now).await.unwrap();
+        for (line, left) in [("navigate 5 jj", 9), ("nav 5 jj", 8), ("navigat 5 jj", 7), ("NAVIGA 5 jj", 6),
+                             ("torpe 1 2", 3), ("map *", 3), ("zzz", 3)] {
+            run_command(line, line.split(' ').next().unwrap(), 1, &gs, &s.config, None).await;
+            assert_eq!(btus().await, left, "{line}");
+        }
+        nations::set_btu(&gs.db, 1, 2, now).await.unwrap();
+        let out = run_command("torpe 1 2", "torpe", 1, &gs, &s.config, None).await;
+        assert!(out.contains("You don't have the BTUs"), "{out}");
     }
 }

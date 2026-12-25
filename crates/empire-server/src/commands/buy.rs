@@ -57,15 +57,14 @@ async fn list_market(ctx: &CmdCtx<'_>) -> String {
         let seller_name = nation_name(ctx, lot.seller).await;
         let total = lot.amount as f64 * lot.price;
         out.push_str(&format!(
-            "1 {:2}  {:<6}  {:<27}  {:5}    {:8.2}  {:9.2}  {},{}\n",
+            "1 {:2}  {:<6}  {:<27}  {:5}    {:8.2}  {:9.2}  {}\n",
             lot.uid,
             &seller_name[..seller_name.len().min(6)],
             lot.item.name(),
             lot.amount,
             lot.price,
             total,
-            lot.from_x,
-            lot.from_y,
+            ctx.format_xy(lot.from_x, lot.from_y),
         ));
     }
 

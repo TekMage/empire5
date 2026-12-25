@@ -199,8 +199,9 @@ async fn launch_missile(
         if !ok {
             return;
         }
-        let tel_head = format!("Incoming {} missile sighted at {},{}...\n",
-            if sub { "sub-launched".to_string() } else { ctx.nat.name.clone() }, ship.x, ship.y);
+        let tel_head = format!("Incoming {} missile sighted at {}...\n",
+            if sub { "sub-launched".to_string() } else { ctx.nat.name.clone() },
+            ctx.xy_for(ship.own, ship.x, ship.y).await);
         if shp_missile_defense(ctx, ship.x, ship.y, ctx.cnum, pln_def(&missile, chr), wx, wy, rng, out)
             .await.is_some()
         {
@@ -253,10 +254,11 @@ async fn launch_missile(
         return;
     }
     let victim = sect.own;
+    let their_xy = ctx.xy_for(victim, tx, ty).await;
     if victim != 0 {
         let _ = telegrams::send(ctx.db, victim, 0, telegrams::TEL_NORM, &format!(
-            "Incoming {} missile sighted at {},{}...\n",
-            if sub { "sub-launched".to_string() } else { ctx.nat.name.clone() }, tx, ty)).await;
+            "Incoming {} missile sighted at {their_xy}...\n",
+            if sub { "sub-launched".to_string() } else { ctx.nat.name.clone() })).await;
     }
     if let Some(def) = msl_intercept(ctx.db, &missile, PlaneChrFlags::ABM, tx, ty, victim, wx, wy, rng, out).await {
         let (verb, v) = if sub { (NewsVerb::NukeSstop, 0) } else { (NewsVerb::NukeStop, ctx.cnum) };
@@ -276,8 +278,8 @@ async fn launch_missile(
         let (actor, v) = if sub { (victim, 0) } else { (ctx.cnum, victim) };
         let _ = news::add_news(ctx.db, actor, verb as u8, v, 1).await;
         let _ = telegrams::send(ctx.db, victim, 0, telegrams::TEL_NORM, &format!(
-            "{} missile attack did {pct}% damage in {},{}\n",
-            if sub { "Sub".to_string() } else { ctx.nat.name.clone() }, tx, ty)).await;
+            "{} missile attack did {pct}% damage in {their_xy}\n",
+            if sub { "Sub".to_string() } else { ctx.nat.name.clone() })).await;
     }
 }
 
@@ -317,7 +319,8 @@ async fn launch_asat(
     if hit {
         out.push_str("1 Satellite shot down\n");
         let _ = telegrams::send(ctx.db, sat.own, 0, telegrams::TEL_NORM, &format!(
-            "{} anti-sat destroyed {} #{} over {},{}\n", ctx.nat.name, sc.name, sat.uid, sat.x, sat.y)).await;
+            "{} anti-sat destroyed {} #{} over {}\n", ctx.nat.name, sc.name, sat.uid,
+            ctx.xy_for(sat.own, sat.x, sat.y).await)).await;
         let _ = news::add_news(ctx.db, ctx.cnum, NewsVerb::SatKill as u8, sat.own, 1).await;
         sat.effic = 0;
         let _ = planes::delete(ctx.db, sat.uid).await;
@@ -384,7 +387,7 @@ async fn launch_satellite(
     let below = sectors::get_at(ctx.db, sx, sy).await.ok().flatten().map_or(0, |s| s.own);
     if below != 0 && below != ctx.cnum {
         let _ = telegrams::send(ctx.db, below, 0, telegrams::TEL_NORM, &format!(
-            "{} has positioned a satellite over {},{}\n", ctx.nat.name, sx, sy)).await;
+            "{} has positioned a satellite over {}\n", ctx.nat.name, ctx.xy_for(below, sx, sy).await)).await;
     }
     if let Some(def) = msl_intercept(ctx.db, &plane, PlaneChrFlags::SATELLITE, sx, sy, below,
         ctx.world_x, ctx.world_y, rng, out).await

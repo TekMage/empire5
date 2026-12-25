@@ -77,7 +77,7 @@ async fn format_nation_report(nat: &Nation, ctx: &CmdCtx<'_>) -> String {
                 s.items.get(empire_types::commodity::Item::Milit),
             )
         }
-        _ => format!("No capital sector at {},{}", nat.xcap, nat.ycap),
+        _ => format!("No capital sector at {}", ctx.format_xy(nat.xcap, nat.ycap)),
     };
     out.push_str(&format!("1 {cap_info}\n"));
 

@@ -381,7 +381,8 @@ async fn dropoff(ctx: &CmdCtx<'_>, item: Item, amt: i32, tx: Coord, ty: Coord, o
     sect.items.set(item, there as i16);
     out.push_str(&format!("1 {amt} {} landed safely at {}\n", item.name(), ctx.format_xy(tx, ty)));
     if sect.own != ctx.cnum {
-        let body = format!("{} planes drop {amt} {} in {},{}\n", ctx.nat.name, item.name(), tx, ty);
+        let body = format!("{} planes drop {amt} {} in {}\n", ctx.nat.name, item.name(),
+            ctx.xy_for(sect.own, tx, ty).await);
         let _ = telegrams::send(ctx.db, sect.own, 0, telegrams::TEL_NORM, &body).await;
     }
     let _ = sectors::put(ctx.db, &sect).await;

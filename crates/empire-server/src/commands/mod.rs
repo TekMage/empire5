@@ -211,20 +211,23 @@ const COMMAND_NAMES: &[&[&str]] = &[
     &["scuttle"],
 ];
 
-/// Resolve what the player typed to a name `dispatch` knows.  An exact
-/// name or listed abbreviation is used as is; otherwise any prefix that
+/// Resolve what the player typed to a command's full name.  An exact
+/// name or listed abbreviation comes first; otherwise any prefix that
 /// fits exactly one command means that command ("dem" -> "demobilize").
 /// ref: comtch() / stmtch() in 4.4.1, which match unique prefixes.
-fn resolve_command(typed: &str) -> Result<String, String> {
-    if typed.is_empty() || COMMAND_NAMES.iter().any(|a| a.contains(&typed)) {
-        return Ok(typed.to_string());
+pub(crate) fn resolve_command(typed: &str) -> Result<&'static str, String> {
+    if typed.is_empty() {
+        return Ok("");
     }
-    let hits: Vec<&str> = COMMAND_NAMES.iter()
+    if let Some(a) = COMMAND_NAMES.iter().find(|a| a.contains(&typed)) {
+        return Ok(a[0]);
+    }
+    let hits: Vec<&'static str> = COMMAND_NAMES.iter()
         .filter(|a| a.iter().any(|n| n.starts_with(typed)))
         .map(|a| a[0])
         .collect();
     match hits.as_slice() {
-        [one] => Ok(one.to_string()),
+        [one] => Ok(one),
         [] => Err(format!("Unknown command: {typed}")),
         many => Err(format!("Ambiguous command: {typed} (could be {})", many.join(", "))),
     }
@@ -263,7 +266,7 @@ pub async fn dispatch(
         asker,
     };
 
-    match cmd.as_str() {
+    match cmd {
         "version" | "vers"          => version::run(args, &ctx).await,
         "info"                      => info::run(args, &ctx).await,
         "echo"                      => echo_cmd(args),
@@ -386,10 +389,11 @@ mod resolve_tests {
         assert_eq!(resolve_command("dem").unwrap(), "demobilize");
         assert_eq!(resolve_command("demob").unwrap(), "demobilize");
         assert_eq!(resolve_command("para").unwrap(), "paradrop");
-        // Listed names and abbreviations are kept exactly as typed.
-        assert_eq!(resolve_command("demo").unwrap(), "demo");
-        assert_eq!(resolve_command("des").unwrap(), "des");
-        assert_eq!(resolve_command("nav").unwrap(), "nav");
+        // Listed abbreviations win over other commands they are a prefix of.
+        assert_eq!(resolve_command("demo").unwrap(), "demobilize");
+        assert_eq!(resolve_command("des").unwrap(), "designate");
+        assert_eq!(resolve_command("nav").unwrap(), "navigate");
+        assert_eq!(resolve_command("land").unwrap(), "land");
     }
 
     #[test]
@@ -405,7 +409,7 @@ mod resolve_tests {
     #[test]
     fn table_covers_every_dispatch_arm() {
         let src = include_str!("mod.rs");
-        let start = src.find("    match cmd.as_str() {").unwrap();
+        let start = src.find("    match cmd {\n        \"version\"").unwrap();
         let end = src[start..].find("        _ => response(code::BADCMD").unwrap() + start;
         for line in src[start..end].lines() {
             let Some((pat, _)) = line.split_once("=>") else { continue };
