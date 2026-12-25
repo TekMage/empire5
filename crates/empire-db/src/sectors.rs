@@ -38,6 +38,7 @@ use crate::{Db, DbError, DbResult};
 
 #[derive(FromRow)]
 struct SectorRow {
+    seqno: i64,
     uid: i64, own: i64, x: i64, y: i64,
     sector_type: i64, effic: i64, mobil: i64, off: i64,
     loyal: i64, terr0: i64, terr1: i64, terr2: i64, terr3: i64, dterr: i64,
@@ -122,6 +123,7 @@ fn thresholds_to_json(del: &[DistEntry; 26]) -> String {
 impl From<SectorRow> for Sector {
     fn from(r: SectorRow) -> Self {
         Sector {
+            seqno: empire_types::seqno::Seqno::new(r.seqno as u32),
             uid: r.uid as i32,
             own: r.own as NatId,
             x: r.x as Coord, y: r.y as Coord,
@@ -204,13 +206,14 @@ pub async fn count(db: &Db) -> DbResult<i64> {
 // ── Writes ─────────────────────────────────────────────────────────────────────
 
 pub async fn put(db: &Db, s: &Sector) -> DbResult<()> {
+    let new = crate::next_seqno(db, "sectors", s.uid as i64, s.seqno.get()).await?;
     sqlx::query(
         "INSERT OR REPLACE INTO sectors \
          (uid,own,x,y,sector_type,effic,mobil,off,loyal,\
           terr0,terr1,terr2,terr3,dterr,dist_x,dist_y,avail,flags,elev,\
           work,coastal,new_type,min_ore,gmin,fertil,oil,uran,old_own,che,che_target,\
-          items,mines,pstage,ptime,fallout,thresholds_json,road,rail,defense,updated_at) \
-         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,strftime('%s','now'))",
+          items,mines,pstage,ptime,fallout,thresholds_json,road,rail,defense,seqno,updated_at) \
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,strftime('%s','now'))",
     )
     .bind(s.uid).bind(s.own as i64)
     .bind(s.x as i64).bind(s.y as i64)
@@ -231,7 +234,9 @@ pub async fn put(db: &Db, s: &Sector) -> DbResult<()> {
     .bind(s.ptime as i64).bind(s.fallout as i64)
     .bind(thresholds_to_json(&s.del))
     .bind(s.road as i64).bind(s.rail as i64).bind(s.defense as i64)
+    .bind(new as i64)
     .execute(db.pool()).await?;
+    s.seqno.set(new);
     Ok(())
 }
 
@@ -244,8 +249,8 @@ pub async fn put_many(db: &Db, sectors: &[Sector]) -> DbResult<()> {
              (uid,own,x,y,sector_type,effic,mobil,off,loyal,\
               terr0,terr1,terr2,terr3,dterr,dist_x,dist_y,avail,flags,elev,\
               work,coastal,new_type,min_ore,gmin,fertil,oil,uran,old_own,che,che_target,\
-              items,mines,pstage,ptime,fallout,thresholds_json,road,rail,defense,updated_at) \
-             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,strftime('%s','now'))",
+              items,mines,pstage,ptime,fallout,thresholds_json,road,rail,defense,seqno,updated_at) \
+             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,strftime('%s','now'))",
         )
         .bind(s.uid).bind(s.own as i64)
         .bind(s.x as i64).bind(s.y as i64)
@@ -266,6 +271,7 @@ pub async fn put_many(db: &Db, sectors: &[Sector]) -> DbResult<()> {
         .bind(s.ptime as i64).bind(s.fallout as i64)
         .bind(thresholds_to_json(&s.del))
         .bind(s.road as i64).bind(s.rail as i64).bind(s.defense as i64)
+        .bind(s.seqno.get() as i64 + 1)
         .execute(&mut *tx).await?;
     }
     tx.commit().await?;
@@ -281,7 +287,7 @@ mod tests {
     use empire_types::commodity::Item;
 
     fn make_sector(uid: i32, x: i16, y: i16, own: u8) -> Sector {
-        let mut s = Sector {
+        let mut s = Sector { seqno: Default::default(),
             uid, own, x, y,
             sector_type: SectorType::Capital, effic: 100, mobil: 127,
             off: false, loyal: 0, terr: [0;4], dterr: 0,

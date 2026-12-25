@@ -213,7 +213,7 @@ fn row_to_nation(row: &HashMap<String, String>) -> UndumpResult<Nation> {
 }
 
 fn row_to_sector(row: &HashMap<String, String>) -> UndumpResult<Sector> {
-    Ok(Sector {
+    Ok(Sector { seqno: Default::default(),
         uid: get_i32(row, "uid")?, own: get_u8(row, "own")?,
         x: get_i16(row, "x")?, y: get_i16(row, "y")?,
         sector_type: sect_type(get_i64(row, "type")?),
@@ -238,7 +238,7 @@ fn row_to_sector(row: &HashMap<String, String>) -> UndumpResult<Sector> {
 }
 
 fn row_to_ship(row: &HashMap<String, String>) -> UndumpResult<Ship> {
-    Ok(Ship {
+    Ok(Ship { seqno: Default::default(),
         uid: get_i32(row, "uid")?, own: get_u8(row, "own")?,
         x: get_i16(row, "x")?, y: get_i16(row, "y")?,
         ship_type: get_i8(row, "type")?, effic: get_i8(row, "eff")?,
@@ -255,7 +255,7 @@ fn row_to_ship(row: &HashMap<String, String>) -> UndumpResult<Ship> {
 }
 
 fn row_to_plane(row: &HashMap<String, String>) -> UndumpResult<Plane> {
-    Ok(Plane {
+    Ok(Plane { seqno: Default::default(),
         uid: get_i32(row, "uid")?, own: get_u8(row, "own")?,
         x: get_i16(row, "x")?, y: get_i16(row, "y")?,
         plane_type: get_i8(row, "type")?, effic: get_i8(row, "eff")?,
@@ -270,7 +270,7 @@ fn row_to_plane(row: &HashMap<String, String>) -> UndumpResult<Plane> {
 }
 
 fn row_to_land(row: &HashMap<String, String>) -> UndumpResult<LandUnit> {
-    Ok(LandUnit {
+    Ok(LandUnit { seqno: Default::default(),
         uid: get_i32(row, "uid")?, own: get_u8(row, "own")?,
         x: get_i16(row, "x")?, y: get_i16(row, "y")?,
         land_type: get_i8(row, "type")?, effic: get_i8(row, "eff")?,
@@ -406,7 +406,7 @@ mod tests {
         use empire_types::sector::{DistEntry, Sector, SectorType};
 
         let db = test_db().await;
-        let s = Sector {
+        let s = Sector { seqno: Default::default(),
             uid: 0, own: 1, x: 0, y: 0,
             sector_type: SectorType::Capital, effic: 100, mobil: 60,
             off: false, loyal: 0, terr: [0; 4], dterr: 0,

@@ -87,7 +87,7 @@ mod tests {
     use super::*;
 
     fn make_plane(effic: i8, mobil: i8, launched: bool) -> Plane {
-        Plane {
+        Plane { seqno: Default::default(),
             uid: 0, own: 1, x: 0, y: 0, plane_type: 24, // landsat
             effic, mobil, off: false, tech: 245,
             wing: ' ', opx: 0, opy: 0, mission: 0, mission_radius: 0,

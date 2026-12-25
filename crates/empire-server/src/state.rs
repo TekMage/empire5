@@ -49,6 +49,13 @@ pub struct GameState {
     pub force_update: Arc<tokio::sync::Notify>,
     /// Unix timestamp (seconds) when the next update is scheduled; 0 = unknown.
     pub next_update_at: Arc<AtomicU64>,
+    /// One command at a time, server-wide.  A command reads records,
+    /// changes them and writes them back; two players' commands running
+    /// interleaved would erase each other's changes (a bot's `deliver`
+    /// once undid a paradrop's capture).  4.4.1 gets the same guarantee
+    /// from its non-preemptive threads.  Take it after the `state` read
+    /// lock, never before, or a waiting update can deadlock the queue.
+    pub cmd_lock: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl GameState {
@@ -60,6 +67,7 @@ impl GameState {
             shutdown_handle: Arc::new(Mutex::new(None)),
             force_update: Arc::new(tokio::sync::Notify::new()),
             next_update_at: Arc::new(AtomicU64::new(0)),
+            cmd_lock: Arc::new(tokio::sync::Mutex::new(())),
         }
     }
 }

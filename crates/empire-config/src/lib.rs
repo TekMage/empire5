@@ -113,6 +113,10 @@ pub struct GameConfig {
     /// sector at 9999 (set 9999 for 4.4.1 rules); our house rule lets
     /// warehouses hold up to 32767.  Other sectors always hold 9999.
     pub warehouse_item_max: i16,
+    /// Refuse a save made from an out-of-date copy of a sector, ship,
+    /// plane or land unit (another command changed it after it was read).
+    /// false: log a "stale write" warning and save anyway.
+    pub strict_writes: bool,
     /// BTUs a capital makes: etu * civ * eff * btu_build_rate, with civ
     /// capped at 1000 and eff the capital's efficiency times its work
     /// percentage (0-100 scale, at least 0.5).  4.4.1 default 0.0012.
@@ -287,6 +291,7 @@ impl Default for GameConfig {
             newcap_start_civ: 500,
             newcap_start_food: 5000,
             warehouse_item_max: 32767,
+            strict_writes: false,
             btu_build_rate: 0.0012,
             max_btus: 640,
             m_m_p_d: 1440,

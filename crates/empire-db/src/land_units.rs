@@ -47,6 +47,7 @@ fn items_to_json(inv: &Inventory) -> String {
 
 #[derive(FromRow)]
 struct LandRow {
+    seqno: i64,
     uid: i64, own: i64, x: i64, y: i64,
     land_type: i64, effic: i64, mobil: i64, off: i64, tech: i64,
     army: String,
@@ -60,6 +61,7 @@ struct LandRow {
 impl From<LandRow> for LandUnit {
     fn from(r: LandRow) -> Self {
         LandUnit {
+            seqno: empire_types::seqno::Seqno::new(r.seqno as u32),
             uid: r.uid as i32, own: r.own as NatId,
             x: r.x as Coord, y: r.y as Coord,
             land_type: r.land_type as i8, effic: r.effic as i8,
@@ -120,12 +122,13 @@ pub async fn get_at_xy(db: &Db, x: Coord, y: Coord) -> DbResult<Vec<LandUnit>> {
 }
 
 pub async fn put(db: &Db, u: &LandUnit) -> DbResult<()> {
+    let new = crate::next_seqno(db, "land_units", u.uid as i64, u.seqno.get()).await?;
     sqlx::query(
         "INSERT OR REPLACE INTO land_units \
          (uid,own,x,y,land_type,effic,mobil,off,tech,army,opx,opy,\
           mission,mission_radius,ship,harden,retreat,retreat_flags,retreat_path,\
-          scar,items,pstage,ptime,carried_by_land,access,updated_at) \
-         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,strftime('%s','now'))",
+          scar,items,pstage,ptime,carried_by_land,access,seqno,updated_at) \
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,strftime('%s','now'))",
     )
     .bind(u.uid).bind(u.own as i64).bind(u.x as i64).bind(u.y as i64)
     .bind(u.land_type as i64).bind(u.effic as i64).bind(u.mobil as i64)
@@ -137,7 +140,9 @@ pub async fn put(db: &Db, u: &LandUnit) -> DbResult<()> {
     .bind(u.scar as i64).bind(items_to_json(&u.items))
     .bind(u.pstage as i64).bind(u.ptime as i64)
     .bind(u.carried_by_land as i64).bind(u.access as i64)
+    .bind(new as i64)
     .execute(db.pool()).await?;
+    u.seqno.set(new);
     Ok(())
 }
 
@@ -153,7 +158,7 @@ mod tests {
     use crate::test_db;
 
     fn make_unit(uid: i32, own: u8) -> LandUnit {
-        LandUnit {
+        LandUnit { seqno: Default::default(),
             uid, own, x: 0, y: 0, land_type: 0, effic: 100, mobil: 60,
             off: false, tech: 50, army: ' ',
             opx: 0, opy: 0, mission: 0, mission_radius: 0,

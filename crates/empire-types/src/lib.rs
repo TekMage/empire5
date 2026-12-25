@@ -43,6 +43,7 @@ pub mod selector;
 pub mod trade;
 pub mod loan;
 pub mod news;
+pub mod seqno;
 
 pub use coords::{Coord, NatId, XyOffset, Range};
 pub use commodity::{Item, Packaging};

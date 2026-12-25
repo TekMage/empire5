@@ -52,8 +52,12 @@ pub async fn run_market_loop(state: Arc<RwLock<GameState>>, opt_market: bool) {
         ticker.tick().await;
 
         let gs = state.read().await;
+        // Takes a turn in the command queue like any player: it writes
+        // nations (money) and trade lots.  See GameState::cmd_lock.
+        let _turn = gs.cmd_lock.lock().await;
         check_market(&gs.db).await;
         check_trade(&gs.db).await;
+        drop(_turn);
         drop(gs);
     }
 }

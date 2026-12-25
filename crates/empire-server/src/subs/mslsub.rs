@@ -348,7 +348,7 @@ mod tests {
     use super::*;
 
     fn plane(ty: i8, tech: i16) -> Plane {
-        Plane {
+        Plane { seqno: Default::default(),
             uid: 0, own: 1, x: 0, y: 0, plane_type: ty, effic: 100, mobil: 100,
             off: false, tech, wing: ' ', opx: 0, opy: 0, mission: 0, mission_radius: 0,
             range: 20, harden: 0, ship: -1, land: -1, flags: PlaneFlags::empty(),

@@ -2116,7 +2116,7 @@ mod worker_tests {
     use empire_types::sector::{DistEntry, Sector};
 
     fn sector(own: u8, civ: i16, mil: i16, uw: i16) -> Sector {
-        let mut s = Sector {
+        let mut s = Sector { seqno: Default::default(),
             uid: 0, own, x: 0, y: 0,
             sector_type: SectorType::Agri, effic: 50, mobil: 0,
             off: false, loyal: 0, terr: [0; 4], dterr: 0,
@@ -2153,7 +2153,7 @@ mod worker_tests {
     }
 
     fn test_ship(own: u8, ship_type: i8) -> empire_types::ship::Ship {
-        empire_types::ship::Ship {
+        empire_types::ship::Ship { seqno: Default::default(),
             uid: 1, own, x: 0, y: 0, ship_type,
             effic: 100, mobil: 0, off: false, tech: 0,
             fleet: ' ', opx: 0, opy: 0, mission: 0, mission_radius: 0,
@@ -2240,7 +2240,7 @@ mod worker_tests {
         let mut ship = test_ship(1, 2);
         ship.items.set(Item::Milit, 1000);
         let mut ships = vec![ship];
-        let mut unit = empire_types::land::LandUnit {
+        let mut unit = empire_types::land::LandUnit { seqno: Default::default(),
             uid: 7, own: 1, x: 0, y: 0, land_type: 0, effic: 100, mobil: 0,
             off: false, tech: 0, army: ' ', opx: 0, opy: 0, mission: 0,
             mission_radius: 0, ship: 1, harden: 0, retreat: 0,

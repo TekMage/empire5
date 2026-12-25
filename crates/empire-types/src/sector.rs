@@ -116,6 +116,10 @@ impl SectorType {
 /// Full sector record.  ref: struct sctstr in sect.h
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Sector {
+    /// Database version this copy was read at; see `seqno`.  Bumped by
+    /// every save, so a save from an out-of-date copy is caught.
+    #[serde(default)]
+    pub seqno: crate::seqno::Seqno,
     /// Linear index: XYOFFSET(x, y)
     pub uid: i32,
     /// Owner country number (0 = unowned)
@@ -325,7 +329,7 @@ mod tests {
     use crate::commodity::Inventory;
 
     fn sect(t: SectorType, effic: i8) -> Sector {
-        Sector {
+        Sector { seqno: Default::default(),
             uid: 0, own: 1, x: 0, y: 0,
             sector_type: t, effic, mobil: 50,
             off: false, loyal: 0, road: 0, rail: 0, defense: 0,
@@ -419,7 +423,7 @@ mod item_max_tests {
 
     #[test]
     fn warehouse_holds_more() {
-        let mut s = Sector {
+        let mut s = Sector { seqno: Default::default(),
             uid: 0, own: 1, x: 0, y: 0, sector_type: SectorType::Warehouse,
             effic: 100, mobil: 0, off: false, loyal: 0, terr: [0; 4], dterr: 0,
             dist_x: 0, dist_y: 0, avail: 0, flags: 0, elev: 0, work: 100,

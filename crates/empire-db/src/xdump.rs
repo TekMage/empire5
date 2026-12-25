@@ -271,7 +271,7 @@ mod tests {
 
     #[test]
     fn sector_dump_format() {
-        let s = Sector {
+        let s = Sector { seqno: Default::default(),
             uid: 0, own: 1, x: 0, y: 0,
             sector_type: SectorType::Capital, effic: 100, mobil: 60,
             off: false, loyal: 0, terr: [0;4], dterr: 0,

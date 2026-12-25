@@ -38,6 +38,10 @@ pub const LAND_MIN_FIRE_EFF: i8 = 40;
 /// Full land unit record.  ref: struct lndstr in land.h
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LandUnit {
+    /// Database version this copy was read at; see `seqno`.  Bumped by
+    /// every save, so a save from an out-of-date copy is caught.
+    #[serde(default)]
+    pub seqno: crate::seqno::Seqno,
     pub uid: i32,
     pub own: NatId,
     pub x: Coord,

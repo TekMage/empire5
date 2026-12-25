@@ -177,7 +177,7 @@ mod tests {
     }
 
     fn capital(t: SectorType, own: u8, effic: i8, work: u8, civ: i16) -> Sector {
-        let mut s = Sector {
+        let mut s = Sector { seqno: Default::default(),
             uid: 0, own, x: 0, y: 0,
             sector_type: t, effic, mobil: 0,
             off: false, loyal: 0, terr: [0; 4], dterr: 0,

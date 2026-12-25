@@ -95,7 +95,21 @@ impl<'a> CmdCtx<'a> {
         }
         let prompt = format!("Do you really want to abandon {} [yn]? ",
                              self.format_xy(sect.x, sect.y));
-        self.askyn(pre, &prompt).await
+        // Other players' commands ran while we waited for the answer.
+        self.askyn(pre, &prompt).await && self.check_sect_ok(pre, sect).await
+    }
+
+    /// Is our copy of `sect` still what the database holds?  For use
+    /// after a question, when other commands have had their turn.
+    /// ref: check_sect_ok() in src/lib/subs/check.c
+    pub async fn check_sect_ok(&self, pre: &mut String, sect: &empire_types::sector::Sector) -> bool {
+        let cur = empire_db::current_seqno(self.db, "sectors", sect.uid as i64)
+            .await.ok().flatten();
+        if cur == Some(sect.seqno.get()) {
+            return true;
+        }
+        pre.push_str(&format!("1 Sector {} has changed!\n", self.format_xy(sect.x, sect.y)));
+        false
     }
 
     /// Format absolute coordinates as "x,y" relative to the player's origin.

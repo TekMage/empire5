@@ -58,6 +58,49 @@ pub enum DbError {
     NotFound(String),
     #[error("serialization error: {0}")]
     Json(#[from] serde_json::Error),
+    /// A save from a copy older than the database: someone else changed
+    /// the record after this copy was read.  ref: new_seqno() in file.c
+    #[error("{table} #{uid} has changed (copy at version {have}, database at {current})")]
+    Stale { table: &'static str, uid: i64, have: u32, current: String },
+}
+
+// ── Record versions (stale-write detection) ──────────────────────────────────
+
+static STRICT_WRITES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// true: a stale save is refused with `DbError::Stale`.  false: it is
+/// logged and written anyway (the old last-writer-wins behaviour).
+pub fn set_strict_writes(on: bool) {
+    STRICT_WRITES.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+pub fn strict_writes() -> bool {
+    STRICT_WRITES.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Current stored version of a record, or None if it doesn't exist.
+pub async fn current_seqno(db: &Db, table: &'static str, uid: i64) -> DbResult<Option<u32>> {
+    let sql = format!("SELECT seqno FROM {table} WHERE uid = ?");
+    let v: Option<i64> = sqlx::query_scalar(&sql).bind(uid).fetch_optional(db.pool()).await?;
+    Ok(v.map(|v| v as u32))
+}
+
+/// Check that a copy read at version `have` is still current, and return
+/// the version the save should store.  A record built from scratch
+/// (`have == 0`, e.g. a newly built ship reusing a uid) may always be
+/// saved.  A record that was deleted after the copy was read counts as
+/// changed, so a stale copy of a sunk ship isn't brought back.
+pub(crate) async fn next_seqno(db: &Db, table: &'static str, uid: i64, have: u32) -> DbResult<u32> {
+    let cur = current_seqno(db, table, uid).await?;
+    let ok = have == 0 || cur == Some(have);
+    if !ok {
+        let current = cur.map_or_else(|| "deleted".to_string(), |c| c.to_string());
+        tracing::warn!(table, uid, have, current = %current, strict = strict_writes(), "stale write");
+        if strict_writes() {
+            return Err(DbError::Stale { table, uid, have, current });
+        }
+    }
+    Ok(cur.unwrap_or(0).max(have) + 1)
 }
 
 pub type DbResult<T> = Result<T, DbError>;
@@ -262,6 +305,22 @@ impl Db {
                 "ALTER TABLE nations ADD COLUMN timeused INTEGER NOT NULL DEFAULT 0"
             ).execute(pool).await;
             sqlx::query("INSERT OR IGNORE INTO schema_version(version) VALUES (12)")
+                .execute(pool).await?;
+        }
+
+        let version: i64 =
+            sqlx::query_scalar("SELECT COALESCE(MAX(version), 1) FROM schema_version")
+                .fetch_one(pool).await?;
+
+        if version < 13 {
+            // Record versions for stale-write detection.  See seqno.rs in
+            // empire-types and next_seqno() above.
+            for t in ["sectors", "ships", "planes", "land_units"] {
+                let _ = sqlx::raw_sql(&format!(
+                    "ALTER TABLE {t} ADD COLUMN seqno INTEGER NOT NULL DEFAULT 1"
+                )).execute(pool).await;
+            }
+            sqlx::query("INSERT OR IGNORE INTO schema_version(version) VALUES (13)")
                 .execute(pool).await?;
         }
 

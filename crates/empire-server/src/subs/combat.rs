@@ -453,7 +453,7 @@ mod tests {
     use rand::SeedableRng;
 
     pub fn sect(t: SectorType, effic: i8) -> Sector {
-        Sector {
+        Sector { seqno: Default::default(),
             uid: 0, own: 2, x: 0, y: 0,
             sector_type: t, effic, mobil: 0,
             off: false, loyal: 0, terr: [0; 4], dterr: 0,
@@ -560,7 +560,7 @@ mod tests {
     fn unsupplied_defenders_fight_at_half_strength() {
         let mut items = Inventory::zero();
         items.set(Item::Milit, 100);
-        let u = LandUnit {
+        let u = LandUnit { seqno: Default::default(),
             uid: 1, own: 2, x: 0, y: 0, land_type: 2, effic: 100, mobil: 0,
             off: false, tech: 50, army: ' ', opx: 0, opy: 0, mission: 0,
             mission_radius: 0, ship: -1, harden: 0, retreat: 50,

@@ -408,7 +408,7 @@ mod cond_tests {
     use empire_types::sector::{DistEntry, SectorType};
 
     fn sect(t: SectorType, civ: i16, eff: i8) -> Sector {
-        let mut s = Sector {
+        let mut s = Sector { seqno: Default::default(),
             uid: 0, own: 6, x: 0, y: 0, sector_type: t, effic: eff, mobil: 40,
             off: false, loyal: 0, terr: [0; 4], dterr: 0, dist_x: 0, dist_y: 0,
             avail: 0, flags: 0, elev: 0, work: 100, coastal: false, new_type: t,

@@ -221,7 +221,7 @@ async fn build_ships(ctx: &CmdCtx<'_>, sect_spec: &str, type_idx: usize, count: 
             // become max+1 when SQLite auto-assigns if uid=0 doesn't exist yet)
             let new_uid = next_ship_uid(ctx).await;
 
-            let ship = Ship {
+            let ship = Ship { seqno: Default::default(),
                 uid: new_uid,
                 own: ctx.cnum,
                 x: sect.x,
@@ -359,7 +359,7 @@ async fn build_land(ctx: &CmdCtx<'_>, sect_spec: &str, type_idx: usize, count: u
             let new_uid = next_land_uid(ctx).await;
 
             use empire_types::ship::RetreatFlags as RF;
-            let unit = LandUnit {
+            let unit = LandUnit { seqno: Default::default(),
                 uid: new_uid,
                 own: ctx.cnum,
                 x: sect.x,
@@ -499,7 +499,7 @@ async fn build_planes(ctx: &CmdCtx<'_>, sect_spec: &str, type_idx: usize, count:
 
             let new_uid = next_plane_uid(ctx).await;
 
-            let plane = Plane {
+            let plane = Plane { seqno: Default::default(),
                 uid: new_uid,
                 own: ctx.cnum,
                 x: sect.x,

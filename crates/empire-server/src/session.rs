@@ -589,10 +589,15 @@ where
                 }
                 journal.command(thread_name, cmd_name);
                 let gs = state.read().await;
+                // Wait our turn: commands run one at a time.  The turn is
+                // handed back while the command waits on a question.
+                let turn = gs.cmd_lock.clone().lock_owned().await;
                 let asker = SessionAsker {
                     io: tokio::sync::Mutex::new((&mut *lines, &mut *writer)),
                     journal, thread_name,
                     timeout_secs: config.limits.max_idle.max(1) as u64 * 60,
+                    cmd_lock: gs.cmd_lock.clone(),
+                    turn: std::sync::Mutex::new(Some(turn)),
                 };
                 let output = run_command(&line, cmd_name, cnum, &gs, config, Some(&asker)).await;
                 drop(asker);
@@ -623,6 +628,13 @@ struct SessionAsker<'x, R, W> {
     journal: &'x Journal,
     thread_name: &'x str,
     timeout_secs: u64,
+    /// The command queue (GameState::cmd_lock) and this command's turn in
+    /// it.  Released while the player thinks, so one slow answer doesn't
+    /// stall everyone; taken back before the command goes on.  The
+    /// command must then re-check anything it read before asking.
+    /// ref: the yield in prmptrd() and check_sect_ok() in 4.4.1
+    cmd_lock: std::sync::Arc<tokio::sync::Mutex<()>>,
+    turn: std::sync::Mutex<Option<tokio::sync::OwnedMutexGuard<()>>>,
 }
 
 impl<'x, R, W> crate::commands::ctx::Asker for SessionAsker<'x, R, W>
@@ -634,6 +646,22 @@ where
         -> std::pin::Pin<Box<dyn std::future::Future<Output = Option<String>> + Send + 'b>>
     {
         Box::pin(async move {
+            drop(self.turn.lock().unwrap().take());
+            let answer = self.ask_unlocked(pre, prompt).await;
+            let turn = self.cmd_lock.clone().lock_owned().await;
+            *self.turn.lock().unwrap() = Some(turn);
+            answer
+        })
+    }
+}
+
+impl<'x, R, W> SessionAsker<'x, R, W>
+where
+    R: tokio::io::AsyncRead + Unpin + Send,
+    W: AsyncWriteExt + Unpin + Send,
+{
+    async fn ask_unlocked(&self, pre: &str, prompt: &str) -> Option<String> {
+        {
             use std::sync::atomic::Ordering;
             let mut io = self.io.lock().await;
             let (lines, writer) = &mut *io;
@@ -664,7 +692,7 @@ where
                     }
                 }
             }
-        })
+        }
     }
 }
 

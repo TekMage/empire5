@@ -277,7 +277,7 @@ mod tests {
     #[tokio::test]
     async fn scan_sectors_all() {
         let db = test_db().await;
-        let s = Sector {
+        let s = Sector { seqno: Default::default(),
             uid: 0, own: 1, x: 0, y: 0,
             sector_type: SectorType::Capital, effic: 100, mobil: 0,
             off: false, loyal: 0, terr: [0;4], dterr: 0,
@@ -297,7 +297,7 @@ mod tests {
     #[tokio::test]
     async fn scan_sectors_condition() {
         let db = test_db().await;
-        let make = |uid, own, eff| Sector {
+        let make = |uid, own, eff| Sector { seqno: Default::default(),
             uid, own, x: uid as i16, y: 0,
             sector_type: SectorType::Plains, effic: eff, mobil: 0,
             off: false, loyal: 0, terr: [0;4], dterr: 0,

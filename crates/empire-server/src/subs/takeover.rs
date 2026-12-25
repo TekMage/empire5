@@ -211,7 +211,7 @@ mod tests {
     use empire_types::commodity::Inventory;
 
     fn make_sector(own: u8, old_own: u8, loyal: u8, civs: i16) -> Sector {
-        let mut s = Sector {
+        let mut s = Sector { seqno: Default::default(),
             uid: 0, own, x: 4, y: 4,
             sector_type: SectorType::Capital, effic: 80, mobil: 0,
             off: false, loyal, terr: [0; 4], dterr: 0,

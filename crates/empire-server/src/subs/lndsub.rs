@@ -374,7 +374,7 @@ mod tests {
     use empire_types::ship::RetreatFlags;
 
     fn make_unit(effic: i8, land_type: i8) -> LandUnit {
-        LandUnit {
+        LandUnit { seqno: Default::default(),
             uid: 0, own: 1, x: 0, y: 0, land_type,
             effic, mobil: 60, off: false, tech: 50,
             army: ' ', opx: 0, opy: 0, mission: 0, mission_radius: 0,
@@ -572,7 +572,7 @@ mod tests {
 
     /// A city sector at full efficiency, with the requested road quality.
     fn ground(road: u8) -> Sector {
-        Sector {
+        Sector { seqno: Default::default(),
             uid: 0, own: 1, x: 0, y: 0,
             sector_type: SectorType::Capital, effic: 100, mobil: 50,
             off: false, loyal: 0, road, rail: 0, defense: 0,

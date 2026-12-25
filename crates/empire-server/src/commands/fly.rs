@@ -319,7 +319,7 @@ mod tests {
     use empire_types::sector::DistEntry;
 
     fn sect(t: SectorType, own: u8, effic: i8) -> Sector {
-        Sector {
+        Sector { seqno: Default::default(),
             uid: 0, own, x: 0, y: 0, sector_type: t, effic, mobil: 0,
             off: false, loyal: 0, terr: [0; 4], dterr: 0, dist_x: 0, dist_y: 0,
             avail: 0, flags: 0, elev: 0, work: 100, coastal: false, new_type: t,

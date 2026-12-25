@@ -433,7 +433,7 @@ mod tests {
 
     fn sea(x: Coord, y: Coord, oil: u8) -> Sector {
         use empire_types::sector::DistEntry;
-        Sector {
+        Sector { seqno: Default::default(),
             uid: 0, own: 0, x, y,
             sector_type: SectorType::Sea, effic: 0, mobil: 0,
             off: false, loyal: 0, terr: [0; 4], dterr: 0,
@@ -449,7 +449,7 @@ mod tests {
     }
 
     fn ship(uid: i32, ship_type: i8, x: Coord, y: Coord) -> Ship {
-        Ship {
+        Ship { seqno: Default::default(),
             uid, own: 1, x, y, ship_type,
             effic: 100, mobil: 127, off: false, tech: 200,
             fleet: ' ', opx: 0, opy: 0, mission: 0, mission_radius: 0,
@@ -597,7 +597,7 @@ mod tests {
     #[test]
     fn full_at_ninety_percent() {
         let tk = ShipChr::for_type(15).unwrap();
-        let mut s = Ship {
+        let mut s = Ship { seqno: Default::default(),
             uid: 1, own: 1, x: 0, y: 0, ship_type: 15,
             effic: 100, mobil: 60, off: false, tech: 200,
             fleet: ' ', opx: 0, opy: 0, mission: MI_FERRY, mission_radius: 0,

@@ -55,6 +55,10 @@ impl<'de> serde::Deserialize<'de> for PlaneFlags {
 /// Full plane record.  ref: struct plnstr in plane.h
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Plane {
+    /// Database version this copy was read at; see `seqno`.  Bumped by
+    /// every save, so a save from an out-of-date copy is caught.
+    #[serde(default)]
+    pub seqno: crate::seqno::Seqno,
     pub uid: i32,
     pub own: NatId,
     pub x: Coord,

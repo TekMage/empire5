@@ -17,6 +17,7 @@ start_cash        = 25000
 newcap_start_civ  = 500
 newcap_start_food = 5000
 warehouse_item_max = 32767   # each commodity a warehouse holds (9999 = 4.4.1 rules)
+strict_writes = false        # true: refuse saves made from out-of-date copies (else log "stale write")
 
 [update]
 update_interval_secs = 1800      # 30 minutes

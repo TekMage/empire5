@@ -185,7 +185,8 @@ async fn execute_move(
     // Moving the last people out abandons the sector at the update.
     // ref: abandon_askyn() call in move.c
     if !ctx.abandon_askyn(&mut out, &src, item, amount as i32).await {
-        return "1 Move cancelled.\n".to_string();
+        out.push_str("1 Move cancelled.\n");
+        return out;
     }
     // The answer may have taken a while: start from the sector as it is now.
     src = match sectors::get_at(ctx.db, src_ax, src_ay).await {

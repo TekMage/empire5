@@ -155,6 +155,7 @@ async fn main() -> anyhow::Result<()> {
 
     // Accept loop — one task per connection
     empire_types::sector::set_warehouse_item_max(config.game.warehouse_item_max);
+    empire_db::set_strict_writes(config.game.strict_writes);
     let config = Arc::new(config);
     let mut conn_id: u64 = 0;
     loop {

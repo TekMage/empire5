@@ -893,7 +893,7 @@ impl Fairland {
                 let coastal = if st == SectorType::Sea { false } else { self.is_coastal(x, y) };
                 let dterr = if self.own[o] >= 0 { (self.own[o] + 1) as u8 } else { 0 };
 
-                out.push(Sector {
+                out.push(Sector { seqno: Default::default(),
                     uid:         o as i32,
                     own:         0,
                     x:           x as Coord,

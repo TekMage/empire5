@@ -472,7 +472,7 @@ mod tests {
     use empire_types::plane::PlaneFlags;
 
     fn make_plane(plane_type: i8, tech: i16) -> Plane {
-        Plane {
+        Plane { seqno: Default::default(),
             uid: 0, own: 1, x: 0, y: 0, plane_type,
             effic: 100, mobil: 30, off: false, tech,
             wing: ' ', opx: 0, opy: 0, mission: 0, mission_radius: 0,

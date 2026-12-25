@@ -354,7 +354,7 @@ mod tests {
     use empire_types::commodity::Inventory;
 
     fn make_ship(effic: i8, tech: i16) -> Ship {
-        Ship {
+        Ship { seqno: Default::default(),
             uid: 0, own: 1, x: 0, y: 0, ship_type: 13, // battleship
             effic, mobil: 60, off: false, tech,
             fleet: ' ', opx: 0, opy: 0, mission: 0, mission_radius: 0,

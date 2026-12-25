@@ -303,7 +303,7 @@ mod tests {
     use empire_types::plane_chr::{PlaneChr, PlaneChrFlags};
 
     fn make_plane(effic: i8, mobil: i8) -> Plane {
-        Plane {
+        Plane { seqno: Default::default(),
             uid: 0, own: 1, x: 0, y: 0, plane_type: 9, // medium bomber
             effic, mobil, off: false, tech: 80,
             wing: ' ', opx: 0, opy: 0, mission: 0, mission_radius: 0,

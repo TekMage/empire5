@@ -135,7 +135,7 @@ mod tests {
     use rand::SeedableRng;
 
     fn make_sector(sector_type: SectorType, effic: i8) -> Sector {
-        Sector {
+        Sector { seqno: Default::default(),
             uid: 0, own: 2, x: 0, y: 0,
             sector_type, effic, mobil: 0,
             off: false, loyal: 50, terr: [0; 4], dterr: 0,

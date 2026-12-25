@@ -292,7 +292,7 @@ mod tests {
     #[test]
     fn spent_sector_is_forecast_with_next_updates_labor() {
         let t = SectorType::TechCenter;
-        let mut s = Sector {
+        let mut s = Sector { seqno: Default::default(),
             uid: 0, own: 1, x: 0, y: 0,
             sector_type: t, effic: 100, mobil: 0,
             off: false, loyal: 0, terr: [0; 4], dterr: 0,

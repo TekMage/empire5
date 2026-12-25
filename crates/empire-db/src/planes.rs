@@ -35,6 +35,7 @@ use crate::{Db, DbError, DbResult};
 
 #[derive(FromRow)]
 struct PlaneRow {
+    seqno: i64,
     uid: i64, own: i64, x: i64, y: i64,
     plane_type: i64, effic: i64, mobil: i64, off: i64, tech: i64,
     wing: String,
@@ -47,6 +48,7 @@ struct PlaneRow {
 impl From<PlaneRow> for Plane {
     fn from(r: PlaneRow) -> Self {
         Plane {
+            seqno: empire_types::seqno::Seqno::new(r.seqno as u32),
             uid: r.uid as i32, own: r.own as NatId,
             x: r.x as Coord, y: r.y as Coord,
             plane_type: r.plane_type as i8, effic: r.effic as i8,
@@ -102,11 +104,12 @@ pub async fn get_at_xy(db: &Db, x: Coord, y: Coord) -> DbResult<Vec<Plane>> {
 }
 
 pub async fn put(db: &Db, p: &Plane) -> DbResult<()> {
+    let new = crate::next_seqno(db, "planes", p.uid as i64, p.seqno.get()).await?;
     sqlx::query(
         "INSERT OR REPLACE INTO planes \
          (uid,own,x,y,plane_type,effic,mobil,off,tech,wing,opx,opy,\
-          mission,mission_radius,range,harden,ship,land,flags,access,theta,updated_at) \
-         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,strftime('%s','now'))",
+          mission,mission_radius,range,harden,ship,land,flags,access,theta,seqno,updated_at) \
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,strftime('%s','now'))",
     )
     .bind(p.uid).bind(p.own as i64).bind(p.x as i64).bind(p.y as i64)
     .bind(p.plane_type as i64).bind(p.effic as i64).bind(p.mobil as i64)
@@ -116,7 +119,9 @@ pub async fn put(db: &Db, p: &Plane) -> DbResult<()> {
     .bind(p.range as i64).bind(p.harden as i64)
     .bind(p.ship as i64).bind(p.land as i64)
     .bind(p.flags.bits() as i64).bind(p.access as i64).bind(p.theta as f64)
+    .bind(new as i64)
     .execute(db.pool()).await?;
+    p.seqno.set(new);
     Ok(())
 }
 
@@ -132,7 +137,7 @@ mod tests {
     use crate::test_db;
 
     fn make_plane(uid: i32, own: u8) -> Plane {
-        Plane {
+        Plane { seqno: Default::default(),
             uid, own, x: 0, y: 0, plane_type: 0, effic: 100, mobil: 60,
             off: false, tech: 100, wing: ' ',
             opx: 0, opy: 0, mission: 0, mission_radius: 0,
