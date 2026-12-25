@@ -22,8 +22,8 @@ Empire is a text-based multiplayer strategy wargame dating to 1986. Players conn
 
 ## Current Status: Feature-Complete? No — Audited Beta
 
-All major game systems work, and the server runs live on **TekBot**
-(192.168.40.95:6665) with an active 6-player game world. The original Empire C
+All major game systems work, and a live server runs an active 6-player game
+world. The original Empire C
 client connects and plays against the Rust server without modification.
 
 The command surface, however, is **not** complete. A machine-generated audit
@@ -260,7 +260,7 @@ Core commands (port of `src/lib/commands/`, 151 C files):
 - [x] `docker/empire.toml` — production config: 96×64 world, 6 nations, 60 ETU
 - [x] `docker/entrypoint.sh` — auto-runs world gen on first start, then starts server
 - [x] `scripts/bootstrap_world.py` — runs the generated `newcap_script` as deity over the wire protocol and verifies every nation can log in
-- [x] Live deployment on TekBot (`tekbot.tailf81ede.ts.net:6665`), 6 player nations with capitals placed
+- [x] Live deployment on TekBot (port 6665), 6 player nations with capitals placed
 - [x] 85 official Wolfpack Empire info pages installed in `info/`
 
 ### Phase 8 — Open Items
@@ -389,7 +389,7 @@ the layer cache makes repeat builds take seconds:
 git clone https://github.com/TekMage/empire5.git ~/empire5-build
 
 # Every deploy
-ssh tekbot.tailf81ede.ts.net 'bash -s' <<'REMOTE'
+ssh your-server 'bash -s' <<'REMOTE'
 set -e
 cd ~/empire5-build && git pull --ff-only origin main
 docker build -t empire5:improve .          # cached layers, so this is quick
@@ -419,10 +419,10 @@ job and has to happen over a live connection — `scripts/bootstrap_world.py`
 does it and then logs into every nation to prove the world is playable:
 
 ```bash
-ssh tekbot.tailf81ede.ts.net \
+ssh your-server \
   'sudo cat /mnt/4TB/var-lib-docker/volumes/tekbot-empire-data/_data/newcap_script' \
   > /tmp/newcap_script
-python3 scripts/bootstrap_world.py --host tekbot.tailf81ede.ts.net \
+python3 scripts/bootstrap_world.py --host your-server \
   --script /tmp/newcap_script   # asks for the deity password
 ```
 
