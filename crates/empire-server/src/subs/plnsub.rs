@@ -32,6 +32,12 @@ const MIN_PLANE_MOBIL: i8 = 0;
 /// Efficiency a plane needs to take off.  ref: pln_sel() ("must be 40%")
 pub const PLANE_FLY_EFF: i8 = 40;
 
+/// "<type> #<uid>".  ref: prplane()
+pub fn prplane(p: &Plane) -> String {
+    let name = PlaneChr::for_type(p.plane_type as usize).map_or("plane", |c| c.name);
+    format!("{name} #{}", p.uid)
+}
+
 /// Return true if the plane can take off: at least 40% efficient, some
 /// mobility, not stopped.  ref: pln_sel()
 pub fn pln_capable(plane: &Plane, _pchr: &PlaneChr) -> bool {

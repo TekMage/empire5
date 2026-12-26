@@ -3,14 +3,20 @@ SCRAP
   materials into the sector it's standing in.
 
 SYNTAX
-  scrap s <ship-spec>
+  scrap s <ship-spec> [force]
   scrap p <plane-spec>
-  scrap l <land-spec>
+  scrap l <land-spec> [force]
 
 DESCRIPTION
   Recovers 2/3 of the unit's LCM/HCM build cost, scaled by its current
-  efficiency, dumped into the sector it's in. Any cargo the unit is
-  carrying (ships, land units) spills into the sector too.
+  efficiency, dumped into the sector it's in. Everything aboard a ship
+  or land unit goes ashore there too: goods, people, planes and land
+  units. You get a list of what was saved.
+
+  If the sector has no room for all the goods, the command refuses and
+  lists what you would lose. Add 'force' to scrap it anyway and lose the
+  goods that don't fit. Recovered materials that don't fit are lost
+  without asking. When it refuses everything you named, it costs no BTUs.
 
   <ship-spec>/<plane-spec>/<land-spec> - uid, uid range, comma list,
                  "*" for all owned, "~" for units with no fleet/wing/
@@ -22,14 +28,8 @@ DESCRIPTION
     planes      - must be in a friendly airfield at >=60% efficiency
     land units  - must be in a friendly (same-owner) sector
 
-  Ships: scrapping drops efficiency below 20% (SHIP_MINEFF), which
-  sinks it -- ownership is cleared immediately, so it disappears from
-  your fleet for good and can't be rebuilt or re-scrapped. Planes and
-  land units don't have this rule (matches 4.4.1): they persist at 0%
-  efficiency and *will* rebuild from scratch if their sector still has
-  LCM/HCM flowing to it, exactly like a freshly laid keel. If you
-  don't want a scrapped plane/land unit coming back, scrap it
-  somewhere without spare LCM/HCM, or stop distributing those in.
+  The ship, plane or land unit is gone for good: it can't be rebuilt or
+  scrapped again.
 
   Use 'scuttle' instead if you don't care about recovering materials
   and just want it gone regardless of where it is.

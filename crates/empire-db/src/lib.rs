@@ -34,6 +34,7 @@ use std::str::FromStr;
 use thiserror::Error;
 use tracing::info;
 
+mod cargo;
 pub mod nations;
 pub mod sectors;
 pub mod ships;

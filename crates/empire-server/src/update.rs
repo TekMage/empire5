@@ -472,14 +472,15 @@ async fn update_main(
     for sec in &sectors {
         empire_db::sectors::put(&gs.db, sec).await?;
     }
-    for shp in &ships {
-        empire_db::ships::put(&gs.db, shp).await?;
-    }
+    // Cargo before carriers: a carrier that is lost takes its cargo along.
     for pln in &planes {
         empire_db::planes::put(&gs.db, pln).await?;
     }
     for lnd in &land_units {
         empire_db::land_units::put(&gs.db, lnd).await?;
+    }
+    for shp in &ships {
+        empire_db::ships::put(&gs.db, shp).await?;
     }
 
     Ok(())

@@ -29,7 +29,7 @@
 // ref: struct lndstr / land.h
 
 use sqlx::FromRow;
-use empire_types::land::LandUnit;
+use empire_types::land::{LandUnit, LAND_MIN_EFF};
 use empire_types::ship::RetreatFlags;
 use empire_types::commodity::Inventory;
 use empire_types::coords::{Coord, NatId};
@@ -121,8 +121,11 @@ pub async fn get_at_xy(db: &Db, x: Coord, y: Coord) -> DbResult<Vec<LandUnit>> {
     .fetch_all(db.pool()).await?.into_iter().map(LandUnit::from).collect())
 }
 
+/// Save a land unit.  One under LAND_MIN_EFF is gone: it is stored with no
+/// owner, like a ship under SHIP_MINEFF.  ref: lnd_prewrite()
 pub async fn put(db: &Db, u: &LandUnit) -> DbResult<()> {
     let new = crate::next_seqno(db, "land_units", u.uid as i64, u.seqno.get()).await?;
+    let (own, effic) = if u.effic < LAND_MIN_EFF { (0, 0) } else { (u.own, u.effic) };
     sqlx::query(
         "INSERT OR REPLACE INTO land_units \
          (uid,own,x,y,land_type,effic,mobil,off,tech,army,opx,opy,\
@@ -130,8 +133,8 @@ pub async fn put(db: &Db, u: &LandUnit) -> DbResult<()> {
           scar,items,pstage,ptime,carried_by_land,access,seqno,updated_at) \
          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,strftime('%s','now'))",
     )
-    .bind(u.uid).bind(u.own as i64).bind(u.x as i64).bind(u.y as i64)
-    .bind(u.land_type as i64).bind(u.effic as i64).bind(u.mobil as i64)
+    .bind(u.uid).bind(own as i64).bind(u.x as i64).bind(u.y as i64)
+    .bind(u.land_type as i64).bind(effic as i64).bind(u.mobil as i64)
     .bind(u.off as i64).bind(u.tech as i64).bind(u.army.to_string())
     .bind(u.opx as i64).bind(u.opy as i64)
     .bind(u.mission as i64).bind(u.mission_radius as i64)
@@ -143,6 +146,9 @@ pub async fn put(db: &Db, u: &LandUnit) -> DbResult<()> {
     .bind(new as i64)
     .execute(db.pool()).await?;
     u.seqno.set(new);
+    if u.own != 0 && own == 0 {
+        crate::cargo::go_down_with(db, crate::cargo::Carrier::Land(u.uid)).await?;
+    }
     Ok(())
 }
 

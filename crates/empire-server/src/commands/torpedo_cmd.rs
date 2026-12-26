@@ -298,3 +298,36 @@ fn anti_torp(
         }
     }
 }
+
+#[cfg(test)]
+mod sinking_tests {
+    use crate::commands::test_world::{TestWorld, BLUE, RED};
+    use empire_db::{planes, relations::Relation};
+    use empire_types::commodity::Item;
+
+    /// Planes and units used to outlive the ship under them.
+    #[tokio::test]
+    async fn a_carrier_takes_its_planes_down() {
+        let w = TestWorld::new("torp-cargo").await;
+        w.relate(RED, BLUE, Relation::AtWar).await;
+        w.ship(2, BLUE, 22, 4, "car", |s| s.effic = 25).await;
+        w.plane(5, BLUE, 22, 4, "f1", |p| p.ship = 2).await;
+        w.land(5, BLUE, 22, 4, "inf", |u| u.ship = 2).await;
+        for _ in 0..60 {
+            w.ship(1, RED, 20, 4, "sb", |s| {
+                s.items.set(Item::Shell, 30);
+                s.items.set(Item::Gun, 5);
+            }).await;
+            let out = w.cmd(RED, "torpedo 1 2").await;
+            if w.vessel(2).await.own != 0 {
+                assert!(planes::get(w.db(), 5).await.unwrap().is_some(), "{out}");
+                continue;
+            }
+            assert!(planes::get(w.db(), 5).await.unwrap().is_none());
+            assert_eq!(w.unit(5).await.own, 0);
+            assert!(w.mail(BLUE).await.contains("Lost with ship #2: "));
+            return;
+        }
+        panic!("never sank");
+    }
+}

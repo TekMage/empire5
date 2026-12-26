@@ -101,6 +101,8 @@ mod name_cmd;
 mod scrap_cmd;
 mod scuttle_cmd;
 mod give_cmd;
+#[cfg(test)]
+pub(crate) mod test_world;
 
 use crate::state::GameState;
 use crate::protocol::{code, response};

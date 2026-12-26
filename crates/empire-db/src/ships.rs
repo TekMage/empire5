@@ -147,6 +147,9 @@ pub async fn put(db: &Db, s: &Ship) -> DbResult<()> {
     .bind(new as i64)
     .execute(db.pool()).await?;
     s.seqno.set(new);
+    if s.own != 0 && own == 0 {
+        crate::cargo::go_down_with(db, crate::cargo::Carrier::Ship(s.uid)).await?;
+    }
     Ok(())
 }
 

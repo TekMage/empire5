@@ -350,11 +350,11 @@ pub async fn record_logout(db: &Db, cnum: u8, now: i64) -> DbResult<()> {
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::test_db;
 
-    fn make_nation(uid: i32, cnum: u8, status: NatStatus, name: &str) -> Nation {
+    pub(crate) fn make_nation(uid: i32, cnum: u8, status: NatStatus, name: &str) -> Nation {
         Nation {
             uid, cnum, status,
             flags: NatFlags::empty(),

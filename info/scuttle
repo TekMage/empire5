@@ -5,17 +5,30 @@ SCUTTLE
   airfield/sector.
 
 SYNTAX
-  scuttle s <ship-spec>
+  scuttle s <ship-spec> [force]
   scuttle p <plane-spec>
-  scuttle l <land-spec>
+  scuttle l <land-spec> [force]
 
 DESCRIPTION
-  Sets the unit's efficiency to 0% with no material recovery — usable
-  anywhere, friendly or not, any efficiency. Cargo aboard (ships, land
-  units) spills into the current sector if you still own it there;
-  otherwise it's lost with the unit.
+  The ship, plane or land unit is gone for good, and no build
+  materials come back.
 
   <ship-spec>/<plane-spec>/<land-spec> - same forms as 'scrap' accepts.
+
+  What is aboard a ship or land unit is not lost unless you say so:
+
+    In a sector you own (a ship in your harbor, for example), all of it
+    goes ashore: goods, people, planes and land units. You get a list
+    of what was saved. Land units keep what they carry themselves.
+
+    Anywhere else, or if the sector has no room for all the goods, the
+    command refuses and lists what you would lose. Add 'force' to do it
+    anyway. In a sector of yours, 'force' loses only the goods that
+    don't fit.
+
+  A ship's crew counts as aboard, so at sea you nearly always need
+  'force'. When the command refuses everything you named, it costs no
+  BTUs.
 
   Land units currently loaded onto a ship can't be scuttled — unload
   them first.
@@ -26,17 +39,12 @@ DESCRIPTION
   distance-based economy isn't ported yet, so scuttling a trade ship
   here just destroys it for nothing, same as any other ship.
 
-  Ships: scuttling sinks it immediately -- ownership is cleared
-  (efficiency below 20% always sinks a ship, matching 4.4.1), so it's
-  gone from your fleet for good. Planes and land units don't sink the
-  same way -- they persist at 0% and will rebuild from scratch if
-  their sector still has LCM/HCM flowing to it (see 'info scrap' for
-  what that means in practice).
-
 EXAMPLE
-  scuttle s 12               scuttle ship 12, wherever it is
+  scuttle s 12               scuttle ship 12; its cargo goes ashore if
+                             it is in your harbor
+  scuttle s 12 force         scuttle it at sea with everything aboard
   scuttle p 9                scuttle plane 9
   scuttle l 4                scuttle land unit 4 (must not be shipboard)
 
 SEE ALSO
-  scrap  build  ship  plane  land  fleetadd  wingadd  army
+  scrap  unload  lload  build  ship  plane  land  fleetadd  wingadd  army

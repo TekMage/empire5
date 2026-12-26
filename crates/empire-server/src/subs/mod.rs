@@ -29,6 +29,7 @@ pub mod fortsub;
 pub mod plnsub;
 pub mod satsub;
 pub mod aircombat;
+pub mod ashore;
 pub mod mslsub;
 pub mod supply;
 pub mod attsub;
